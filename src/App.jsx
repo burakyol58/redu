@@ -50,7 +50,7 @@ const parseVideoLink = raw => {
   } catch {}
   return null;
 };
-const INITIAL_DATA = {users: [], choirs: [], songs: [], announcements: []};
+const INITIAL_DATA = {users: [], choirs: [], songs: [], announcements: [], lists: []};
 const REDIRECT_URL = window.location.origin + window.location.pathname;
 const checked = ({data,error}) => { if(error) throw error; return data; };
 const toUser = async (user) => {
@@ -59,10 +59,10 @@ const toUser = async (user) => {
 };
 const mediaUrl = async (r,bucket) => r.path ? {...r,url:checked(await supabase.storage.from(bucket).createSignedUrl(r.path,3600)).signedUrl} : r;
 async function loadStore(){
- const [users,choirs,members,songs,anns] = (await Promise.all([
- supabase.from('profiles').select('id,full_name,role,is_admin'),supabase.from('choirs').select('*'),supabase.from('choir_members').select('*'),supabase.from('songs').select('*').order('created_at',{ascending:false}),supabase.from('announcements').select('*').order('created_at',{ascending:false})])).map(checked);
+ const [users,choirs,members,songs,anns,lists] = (await Promise.all([
+ supabase.from('profiles').select('id,full_name,role,is_admin'),supabase.from('choirs').select('*'),supabase.from('choir_members').select('*'),supabase.from('songs').select('*').order('created_at',{ascending:false}),supabase.from('announcements').select('*').order('created_at',{ascending:false}),supabase.from('choir_lists').select('*').order('created_at') ])).map(checked);
  const name=id=>users.find(u=>u.id===id)?.full_name||'Kullanıcı';
- return {users:users.map(u=>({...u,name:u.full_name})),choirs:choirs.map(c=>({...c,conductorId:c.conductor_id,conductorName:name(c.conductor_id),memberIds:members.filter(m=>m.choir_id===c.id&&m.status==='approved').map(m=>m.user_id),pendingRequests:members.filter(m=>m.choir_id===c.id&&m.status==='pending').map(m=>({userId:m.user_id,userName:name(m.user_id),date:new Date(m.created_at).toLocaleDateString('tr-TR')}))})),songs:await Promise.all(songs.map(async r=>({...r,choirId:r.choir_id,toneTempo:r.tone_tempo||'',region:r.region||'',sheets:await Promise.all((r.sheets||[]).map(x=>mediaUrl(x,'choir-sheets'))),vocalRecords:await Promise.all((r.vocal_records||[]).map(x=>mediaUrl(x,'choir-media'))),instrumentRecords:await Promise.all((r.instrument_records||[]).map(x=>mediaUrl(x,'choir-media')))}))),announcements:anns.map(a=>({...a,choirId:a.choir_id,readBy:a.read_by||[],createdAt:new Date(a.created_at).toLocaleString('tr-TR')}))};
+ return {lists,users:users.map(u=>({...u,name:u.full_name})),choirs:choirs.map(c=>({...c,conductorId:c.conductor_id,conductorName:name(c.conductor_id),memberIds:members.filter(m=>m.choir_id===c.id&&m.status==='approved').map(m=>m.user_id),pendingRequests:members.filter(m=>m.choir_id===c.id&&m.status==='pending').map(m=>({userId:m.user_id,userName:name(m.user_id),date:new Date(m.created_at).toLocaleDateString('tr-TR')}))})),songs:await Promise.all(songs.map(async r=>({...r,choirId:r.choir_id,toneTempo:r.tone_tempo||'',region:r.region||'',sheets:await Promise.all((r.sheets||[]).map(x=>mediaUrl(x,'choir-sheets'))),vocalRecords:await Promise.all((r.vocal_records||[]).map(x=>mediaUrl(x,'choir-media'))),instrumentRecords:await Promise.all((r.instrument_records||[]).map(x=>mediaUrl(x,'choir-media')))}))),announcements:anns.map(a=>({...a,choirId:a.choir_id,readBy:a.read_by||[],createdAt:new Date(a.created_at).toLocaleString('tr-TR')}))};
 }
 
 export default function App() {
@@ -79,6 +79,8 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('wall');
   const [selectedChoirId, setSelectedChoirId] = useState('choir-1');
+  const [listDraft,setListDraft]=useState(null);
+  const [openLists,setOpenLists]=useState({});
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Tümü');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
@@ -253,6 +255,22 @@ export default function App() {
     });
   }, [store.songs, activeChoir, statusFilter, searchQuery]);
 
+  const allChoirSongs=store.songs.filter(s=>s.choirId===activeChoir?.id);
+  const choirLists=(store.lists||[]).filter(l=>l.choir_id===activeChoir?.id);
+  const visibleLists=choirLists.filter(l=>l.published||currentUser?.role==='conductor');
+  const assignedIds=new Set(visibleLists.flatMap(l=>l.song_ids));
+  const groups=[...visibleLists.map(l=>({...l,items:l.song_ids.map(id=>choirSongs.find(s=>s.id===id)).filter(Boolean)})),{id:'pool',name:currentUser?.role==='conductor'?'Eser Havuzu':'Diğer Eserler',items:currentUser?.role==='conductor'?choirSongs:choirSongs.filter(s=>!assignedIds.has(s.id))}];
+  useEffect(()=>{setListDraft(null);setOpenLists({});},[activeChoir?.id,currentUser?.id]);
+  const saveList=()=>{
+    if(!listDraft?.name.trim()||!activeChoir||listDraft.choir_id!==activeChoir.id)return;
+    const d=listDraft;
+    mutate(async()=>{
+      const values={choir_id:activeChoir.id,name:d.name.trim(),song_ids:d.song_ids.filter(id=>allChoirSongs.some(s=>s.id===id)),published:d.published};
+      checked(await (d.id?supabase.from('choir_lists').update(values).eq('id',d.id).eq('choir_id',activeChoir.id):supabase.from('choir_lists').insert(values)).select().single());
+      setListDraft(null);
+      if(d.published&&!d.wasPublished){const ann=checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:'Yeni repertuvar: '+values.name,body:'Yeni repertuvar yayımlandı. Koro ekranından eserleri inceleyebilirsiniz.',created_by:currentUser.id}).select('id').single());return await notifyChoir({type:'announcement',choir_id:activeChoir.id,announcement_id:ann.id});}
+    },'Repertuvar kaydedildi.');
+  };
   const choirAnnouncements = useMemo(() => {
     if (!activeChoir) return [];
     return store.announcements
@@ -820,6 +838,19 @@ export default function App() {
               </div>
             ) : (
               <>
+                <div className="bg-white rounded-2xl p-4 text-center border border-slate-200"><h2 className="text-xl font-extrabold text-red-800">{activeChoir.name}</h2><p className="text-xs text-slate-500">{visibleLists.length} repertuvar · {allChoirSongs.length} eser</p></div>
+                {isConductor && <div className="bg-white rounded-2xl p-4 space-y-3 border border-slate-200">
+                  <button disabled={busy} className="bg-red-700 text-white rounded-xl p-3 w-full font-bold" onClick={()=>setListDraft({choir_id:activeChoir.id,name:'',song_ids:[],published:false,wasPublished:false})}>+ Yeni Repertuvar Oluştur</button>
+                  {listDraft?.choir_id===activeChoir.id && <div className="space-y-2">
+                    <input className="border rounded-xl p-2 w-full" placeholder="Repertuvar adı" value={listDraft.name} onChange={e=>setListDraft(d=>({...d,name:e.target.value}))}/>
+                    <p className="text-xs font-bold">Eser seçin</p>
+                    {allChoirSongs.map(song=><label key={song.id} className="flex gap-2 items-center text-sm"><input type="checkbox" checked={listDraft.song_ids.includes(song.id)} onChange={e=>setListDraft(d=>({...d,song_ids:e.target.checked?[...d.song_ids,song.id]:d.song_ids.filter(id=>id!==song.id)}))}/>{song.title}</label>)}
+                    <p className="text-xs font-bold">Eser sırası</p>
+                    {listDraft.song_ids.map((id,i)=><div key={id} className="flex gap-2 items-center text-sm"><span className="flex-1">{i+1}. {allChoirSongs.find(s=>s.id===id)?.title||'Silinmiş eser'}</span>{[-1,1].map(delta=><button key={delta} disabled={i+delta<0||i+delta>=listDraft.song_ids.length} className="border rounded p-2 disabled:opacity-30" onClick={()=>setListDraft(d=>{const ids=[...d.song_ids];[ids[i],ids[i+delta]]=[ids[i+delta],ids[i]];return {...d,song_ids:ids};})}>{delta===-1?'↑':'↓'}</button>)}</div>)}
+                    <label className="flex gap-2 text-sm"><input type="checkbox" checked={listDraft.published} onChange={e=>setListDraft(d=>({...d,published:e.target.checked}))}/>Koristlere yayımla</label>
+                    <button disabled={busy||!listDraft.name.trim()} onClick={saveList} className="bg-red-700 text-white rounded p-2 disabled:opacity-50">Kaydet</button> <button onClick={()=>setListDraft(null)} className="border rounded p-2">Vazgeç</button>
+                  </div>}
+                </div>}
                 {/* Arama ve Filtreleme */}
                 <div className="bg-white rounded-2xl p-3 border border-slate-200/80 shadow-xs space-y-2.5">
                   <div className="relative">
@@ -848,12 +879,17 @@ export default function App() {
                 </div>
 
                 {/* Eser Kartları */}
-                {choirSongs.length === 0 ? (
+                {groups.map(group=><section key={group.id} className="space-y-3">
+                  <div className="bg-white border border-slate-200 rounded-2xl p-3">
+                    <button className="w-full flex justify-between text-left font-bold text-red-800" aria-expanded={!!openLists[group.id]} onClick={()=>setOpenLists(o=>({...o,[group.id]:!o[group.id]}))}><span>{group.name} · {group.items.length} eser {group.id!=='pool'&&!group.published?'(Taslak)':''}</span><span>{openLists[group.id]?'▲':'▼'}</span></button>
+                    {isConductor&&group.id!=='pool'&&<div className="flex gap-3 mt-2 text-xs"><button onClick={()=>setListDraft({...group,wasPublished:group.published})}>Düzenle</button><button disabled={busy} className="text-red-700" onClick={()=>{if(confirm('Repertuvar silinsin mi? Eserler korunacak.'))mutate(async()=>{checked(await supabase.from('choir_lists').delete().eq('id',group.id).eq('choir_id',activeChoir.id));},'Repertuvar silindi.');}}>Sil</button></div>}
+                  </div>
+                {openLists[group.id] && (group.items.length === 0 ? (
                   <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-xs text-slate-500">
                     Bu filtreye uygun eser bulunamadı.
                   </div>
                 ) : (
-                  choirSongs.map((song) => {
+                  group.items.map((song,index) => {
                     const filteredVocals = song.vocalRecords;
                     return (
                       <article key={song.id} className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
@@ -861,7 +897,7 @@ export default function App() {
                           <div>
                             <div className="flex items-center gap-2">
                               <TrebleClef className="w-4 h-4 text-red-700 shrink-0" />
-                              <h3 className="font-extrabold text-base text-slate-900">{song.title}</h3>
+                              <h3 className="font-extrabold text-base text-slate-900">{index+1}. {song.title}</h3>
                             </div>
                             <p className="text-xs text-slate-500 mt-0.5">
                               {song.region} • {song.toneTempo}
@@ -1032,7 +1068,8 @@ export default function App() {
                       </article>
                     );
                   })
-                )}
+                ))}
+                </section>)}
               </>
             )}
           </>
