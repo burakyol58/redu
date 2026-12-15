@@ -491,7 +491,7 @@ export default function App() {
       const id=crypto.randomUUID(), ext=file.name.split('.').pop().replace(/[^a-zA-Z0-9]/g,'');
       const path=`${song.choirId}/${id}.${ext}`;
       const record=category==='sheet'?{id,path,name:file.name,mimeType:isPdfSheet({name:file.name})?'application/pdf':file.type}:{id,path,title:file.name,ext,part:'Tümü',duration:'Kayıt',mediaType:category==='instrument'&&(/^video\//.test(file.type)||/\.(mp4|webm|mov|mkv|avi|m4v|3gp)$/i.test(file.name))?'video':'audio'};
-      checked(await supabase.storage.from(bucket).upload(path,file));
+      checked(await supabase.storage.from(bucket).upload(path,file,/\.aac$/i.test(file.name)?{contentType:'audio/aac'}:undefined));
       try {checked(await supabase.from('songs').update({[column]:[...(latest[column]||[]),record]}).eq('id',song.id).select('id').single());}
       catch(e){await supabase.storage.from(bucket).remove([path]);throw e;}
       if(category!=='sheet')return await notifyChoir({type:category==='vocal'?'vocal_record':'instrument_record',choir_id:song.choirId,song_id:song.id});
@@ -550,7 +550,7 @@ export default function App() {
       const {file,url,...meta}=r;
       setUploadProgress(`Dosya ${count+1}/${total} yükleniyor: ${file.name}`);
       const path=`${activeChoir.id}/${crypto.randomUUID()}.${(file.name.split('.').pop()||'bin').replace(/[^a-zA-Z0-9]/g,'')}`;
-      checked(await supabase.storage.from(bucket).upload(path,file,r.mimeType?{contentType:r.mimeType}:undefined));
+      checked(await supabase.storage.from(bucket).upload(path,file,/\.aac$/i.test(file.name)?{contentType:'audio/aac'}:r.mimeType?{contentType:r.mimeType}:undefined));
       uploaded.push({bucket,path});count++;return {...meta,path};
     };
     try{
@@ -1048,7 +1048,7 @@ export default function App() {
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-xs font-extrabold text-red-700 flex items-center gap-1.5">
                                 <Mic className="w-3.5 h-3.5" /> SES KAYDI ({filteredVocals.length})
-                              </span>{uploadControl('vocal','audio/*,.mp3,.wav,.m4a')}
+                              </span>{uploadControl('vocal','audio/*,.mp3,.wav,.m4a,.aac')}
                               {canEdit&&<VoiceRecorder busy={busy} save={file=>saveVoice(song,file)}/>} 
 
                             </div>
@@ -1099,7 +1099,7 @@ export default function App() {
                           {/* SAZ KAYDI */}
                           <div className="pt-3 border-t border-slate-100">
                             <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5 mb-2">
-                              <Guitar className="w-3.5 h-3.5 text-red-700" /> SAZ KAYDI ({song.instrumentRecords.filter(r=>r.mediaType!=='external').length}) {uploadControl('instrument','audio/*,video/*,.mp3,.wav,.m4a,.mp4')}
+                              <Guitar className="w-3.5 h-3.5 text-red-700" /> SAZ KAYDI ({song.instrumentRecords.filter(r=>r.mediaType!=='external').length}) {uploadControl('instrument','audio/*,video/*,.mp3,.wav,.m4a,.aac,.mp4')}
                             </span>
                             <div className="space-y-2">
                               {song.instrumentRecords.filter(r=>r.mediaType!=='external').length === 0 ? (
@@ -1283,7 +1283,7 @@ export default function App() {
                 <label className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-red-700 text-white text-xs font-bold cursor-pointer">
                   <FileAudio className="w-3.5 h-3.5" />
                   <span>Ses Kaydı Yükle</span>
-                  <input type="file" accept="audio/*" onChange={(e) => handleAudioUpload(e, 'vocal')} className="hidden" />
+                  <input type="file" accept="audio/*,.aac" onChange={(e) => handleAudioUpload(e, 'vocal')} className="hidden" />
                 </label>
               </div>
 
@@ -1295,7 +1295,7 @@ export default function App() {
                 <label className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
                   <Video className="w-3.5 h-3.5" />
                   <span>Ses / Video Kaydı Yükle</span>
-                  <input type="file" accept="audio/*,video/*" onChange={(e) => handleAudioUpload(e, 'instrument')} className="hidden" />
+                  <input type="file" accept="audio/*,video/*,.aac" onChange={(e) => handleAudioUpload(e, 'instrument')} className="hidden" />
                 </label>
                 <div className="border-t border-slate-200 pt-2 space-y-2">
                   <label className="text-xs font-bold text-slate-700" htmlFor="external-video">YouTube / Instagram Link Ekle</label>
