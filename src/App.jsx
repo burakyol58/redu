@@ -90,13 +90,18 @@ async function sendSupabasePasswordReset(email) {
     );
   }
   const cleanUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const headers = {
+    'Content-Type': 'application/json',
+    apikey: SUPABASE_ANON_KEY
+  };
+
+  if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  }
+
   const res = await fetch(`${cleanUrl}/auth/v1/recover`, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-    },
+    headers,
     body: JSON.stringify({
       email: email.trim().toLowerCase(),
       redirect_to: REDIRECT_URL
@@ -104,10 +109,15 @@ async function sendSupabasePasswordReset(email) {
   });
 
   if (!res.ok) {
-    let errMsg = 'Şifre sıfırlama isteği gönderilemedi.';
+    let errMsg = `Şifre sıfırlama isteği gönderilemedi (HTTP ${res.status}).`;
     try {
       const errData = await res.json();
-      errMsg = errData.msg || errData.message || errData.error_description || errMsg;
+      errMsg =
+        errData.msg ||
+        errData.message ||
+        errData.error_description ||
+        errData.error ||
+        errMsg;
     } catch {}
     throw new Error(errMsg);
   }
