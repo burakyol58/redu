@@ -390,6 +390,30 @@ export default function App() {
   const handleJoinRequest=id=>mutate(async()=>checked(await supabase.from('choir_members').insert({choir_id:id,user_id:currentUser.id,status:'pending'})),'Katılım talebi gönderildi.');
   const handleRequestDecision=(id,uid,approve)=>mutate(async()=>{checked(await (approve?supabase.from('choir_members').update({status:'approved'}):supabase.from('choir_members').delete()).eq('choir_id',id).eq('user_id',uid).eq('status','pending').select().single());if(approve)return await notifyChoir({type:'membership_approved',choir_id:id,target_user_id:uid});},approve?'Korist onaylandı.':'Talep reddedildi.');
   const handleRemoveMember=(id,uid)=>mutate(async()=>checked(await supabase.from('choir_members').delete().eq('choir_id',id).eq('user_id',uid).select().single()),'Üye çıkarıldı.');
+  const appendSongFile = (song, category, event) => {
+    const file=event.target.files?.[0]; event.target.value='';
+    if(!file || busy || activeChoir?.conductorId!==currentUser.id || song.choirId!==activeChoir.id)return;
+    const warning=fileIssue(file,category); if(warning){setFileWarnings([warning]);return;}
+    const column=category==='sheet'?'sheets':category==='vocal'?'vocal_records':'instrument_records';
+    const bucket=category==='sheet'?'choir-sheets':'choir-media';
+    mutate(async()=>{
+      const latest=checked(await supabase.from('songs').select(column).eq('id',song.id).single());
+      const id=crypto.randomUUID(), ext=file.name.split('.').pop().replace(/[^a-zA-Z0-9]/g,'');
+      const path=`${song.choirId}/${id}.${ext}`;
+      const record=category==='sheet'?{id,path,name:file.name,mimeType:isPdfSheet({name:file.name})?'application/pdf':file.type}:{id,path,title:file.name,ext,part:'Tümü',duration:'Kayıt',mediaType:category==='instrument'&&(/^video\//.test(file.type)||/\.(mp4|webm|mov|mkv|avi|m4v|3gp)$/i.test(file.name))?'video':'audio'};
+      checked(await supabase.storage.from(bucket).upload(path,file));
+      try {checked(await supabase.from('songs').update({[column]:[...(latest[column]||[]),record]}).eq('id',song.id).select('id').single());}
+      catch(e){await supabase.storage.from(bucket).remove([path]);throw e;}
+      if(category!=='sheet')return await notifyChoir({type:category==='vocal'?'vocal_record':'instrument_record',choir_id:song.choirId,song_id:song.id});
+    },'Dosya esere eklendi.');
+  };
+  const addExistingVideo = song => {
+    const raw=window.prompt('YouTube veya Instagram bağlantısı'); if(!raw)return;
+    const link=parseVideoLink(raw); if(!link){showToast('Geçersiz video bağlantısı.');return;}
+    mutate(async()=>{const latest=checked(await supabase.from('songs').select('instrument_records').eq('id',song.id).single());const records=latest.instrument_records||[];if(records.some(r=>r.externalUrl===link.externalUrl))throw new Error('Bağlantı zaten mevcut.');checked(await supabase.from('songs').update({instrument_records:[...records,{...link,id:crypto.randomUUID(),mediaType:'external',title:link.provider==='youtube'?'YouTube Videosu':'Instagram Videosu'}]}).eq('id',song.id).select('id').single());return await notifyChoir({type:'instrument_record',choir_id:song.choirId,song_id:song.id});},'Video bağlantısı eklendi.');
+  };
+  const editSongField=(song,column,value)=>{const next=window.prompt(column==='note'?'Şefin notları':'Eser adı',value||'');if(next===null||(column==='title'&&!next.trim()))return;mutate(async()=>checked(await supabase.from('songs').update({[column]:next.trim()}).eq('id',song.id).select('id').single()),'Eser güncellendi.');};
+  const deleteExistingSong=song=>{if(!window.confirm('Bu eser ve içerikleri silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('songs').delete().eq('id',song.id).select('id').single());for(const [bucket,records] of [['choir-sheets',song.sheets],['choir-media',[...song.vocalRecords,...song.instrumentRecords]]]){const paths=records.map(r=>r.path).filter(Boolean);if(paths.length)checked(await supabase.storage.from(bucket).remove(paths));}setOpenSong(null);},'Eser silindi.');};
   const handleSheetUpload=e=>{
     const files=Array.from(e.target.files||[]); e.target.value='';
     if(busy || publishing)return;
@@ -842,6 +866,8 @@ export default function App() {
                 ) : (
                   choirSongs.map((song,index) => {
                     const filteredVocals = song.vocalRecords;
+                    const canEdit=isConductor && activeChoir.conductorId===currentUser.id;
+                    const uploadControl=(category,accept)=>canEdit&&<label className="text-xs font-bold text-red-700 cursor-pointer ml-2">+ Ekle<input type="file" className="sr-only" disabled={busy} accept={accept} onChange={e=>appendSongFile(song,category,e)}/></label>;
                     return (
                       <article key={song.id}>
                         <button type="button" aria-expanded={openSong===song.id} onClick={()=>setOpenSong(v=>v===song.id?null:song.id)} className="w-full text-left py-3 flex items-center gap-2">
@@ -851,18 +877,13 @@ export default function App() {
                         </button>
                         {openSong===song.id && <div className="ml-3 border-l border-slate-200 bg-slate-50/40">
 
-                        {song.note && (
-                          <div className="px-4 py-2.5 bg-amber-50/70 border-b border-amber-100 text-xs text-slate-700">
-                            <span className="font-bold text-red-800">Şef Notu:</span> {song.note}
-                          </div>
-                        )}
-
-                        {/* Nota Görselleri */}
-                        {song.sheets?.length > 0 && (
-                          <div className="p-4 border-b border-slate-100">
-                            <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                              Nota Dosyaları ({song.sheets.length})
-                            </div>
+                        <div className="p-4 border-b border-slate-100">
+                          <div className="flex justify-between text-xs font-bold mb-2"><span>ŞEFİN NOTLARI</span>{canEdit&&<button onClick={()=>editSongField(song,'note',song.note)}>+ Düzenle</button>}</div>
+                          <p className="text-xs text-slate-600 whitespace-pre-wrap">{song.note||'Henüz not eklenmedi.'}</p>
+                        </div>
+                        <div className="p-4 border-b border-slate-100">
+                          <div className="flex justify-between text-xs font-bold mb-2"><span>NOTA ({song.sheets.length})</span>{uploadControl('sheet','.pdf,.jpg,.jpeg,.png,.webp,.gif')}</div>
+                          {!song.sheets.length&&<p className="text-xs text-slate-400">Henüz nota eklenmedi.</p>}
                             <div className="flex gap-2 overflow-x-auto pb-1">
                               {song.sheets.map((sh, idx) => (
                                 <div key={sh.id} className="shrink-0 w-28 space-y-1">
@@ -880,7 +901,6 @@ export default function App() {
                               ))}
                             </div>
                           </div>
-                        )}
 
                         {/* İki Bağımsız Kategori: SES KAYDI ve SAZ KAYDI */}
                         <div className="p-4 space-y-4">
@@ -889,7 +909,7 @@ export default function App() {
                             <div className="flex items-center justify-between mb-2">
                               <span className="text-xs font-extrabold text-red-700 flex items-center gap-1.5">
                                 <Mic className="w-3.5 h-3.5" /> SES KAYDI ({filteredVocals.length})
-                              </span>
+                              </span>{uploadControl('vocal','audio/*,.mp3,.wav,.m4a')}
 
                             </div>
                             <div className="space-y-2">
@@ -939,13 +959,13 @@ export default function App() {
                           {/* SAZ KAYDI */}
                           <div className="pt-3 border-t border-slate-100">
                             <span className="text-xs font-extrabold text-slate-800 flex items-center gap-1.5 mb-2">
-                              <Guitar className="w-3.5 h-3.5 text-red-700" /> SAZ KAYDI ({song.instrumentRecords.length})
+                              <Guitar className="w-3.5 h-3.5 text-red-700" /> SAZ KAYDI ({song.instrumentRecords.filter(r=>r.mediaType!=='external').length}) {uploadControl('instrument','audio/*,video/*,.mp3,.wav,.m4a,.mp4')}
                             </span>
                             <div className="space-y-2">
-                              {song.instrumentRecords.length === 0 ? (
+                              {song.instrumentRecords.filter(r=>r.mediaType!=='external').length === 0 ? (
                                 <p className="text-[11px] text-slate-400 italic">Saz eşlik kaydı henüz eklenmedi.</p>
                               ) : (
-                                song.instrumentRecords.map((rec) => {
+                                song.instrumentRecords.filter(r=>r.mediaType!=='external').map((rec) => {
                                   const isVid = rec.mediaType === 'video';
                                   const link = rec.mediaType === 'external' ? parseVideoLink(rec.externalUrl || '') : null;
                                   return (
@@ -1007,12 +1027,17 @@ export default function App() {
                               )}
                             </div>
                           </div>
+                        <div className="border-t pt-3 space-y-2"><div className="flex justify-between text-xs font-bold"><span>VİDEO BAĞLANTILARI</span>{canEdit&&<button onClick={()=>addExistingVideo(song)}>+ Ekle</button>}</div>
+                        {!song.instrumentRecords.some(r=>r.mediaType==='external')&&<p className="text-xs text-slate-400">Henüz bağlantı eklenmedi.</p>}
+                        {song.instrumentRecords.filter(r=>r.mediaType==='external').map(r=>{const link=parseVideoLink(r.externalUrl||'');return <div key={r.id} className="flex gap-2 text-xs">{link&&<a className="flex-1 underline text-red-700" href={link.externalUrl} target="_blank" rel="noopener noreferrer">{r.title}</a>}{canEdit&&<button onClick={()=>handleDeleteSongRecord(song.id,'instrument',r.id)}>Sil</button>}</div>;})}</div>
+                        {canEdit&&<div className="flex justify-end gap-4 border-t pt-3 text-xs font-bold"><button onClick={()=>editSongField(song,'title',song.title)}>Düzenle</button><button className="text-red-700" onClick={()=>deleteExistingSong(song)}>Eseri sil</button></div>}
                         </div>
                         </div>}
                       </article>
                     );
                   })
                 )}
+                    {isConductor&&c.conductorId===currentUser.id&&<button className="p-3 text-xs font-bold text-red-700" onClick={()=>setActiveTab('add')}>+ Yeni Eser Ekle</button>}
                     </div>}
                   </section>;
                 })}
