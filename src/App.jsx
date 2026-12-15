@@ -71,6 +71,108 @@ const INITIAL_DATA = {
 
 const STORAGE_KEY = 'reduvar_sef_clean_v1';
 
+const SUPABASE_URL =
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_SUPABASE_URL) ||
+  (typeof window !== 'undefined' && window.__REDUVAR_SUPABASE__ && window.__REDUVAR_SUPABASE__.url) ||
+  '';
+
+const SUPABASE_ANON_KEY =
+  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_SUPABASE_ANON_KEY) ||
+  (typeof window !== 'undefined' && window.__REDUVAR_SUPABASE__ && window.__REDUVAR_SUPABASE__.anonKey) ||
+  '';
+
+const REDIRECT_URL = 'https://reduvar.online/';
+
+async function sendSupabasePasswordReset(email) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error(
+      'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
+    );
+  }
+  const cleanUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const res = await fetch(`${cleanUrl}/auth/v1/recover`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+    },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      redirect_to: REDIRECT_URL
+    })
+  });
+
+  if (!res.ok) {
+    let errMsg = 'Şifre sıfırlama isteği gönderilemedi.';
+    try {
+      const errData = await res.json();
+      errMsg = errData.msg || errData.message || errData.error_description || errMsg;
+    } catch {}
+    throw new Error(errMsg);
+  }
+}
+
+async function signUpWithSupabase({ email, password, name, role }) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error(
+      'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
+    );
+  }
+  const cleanUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const res = await fetch(`${cleanUrl}/auth/v1/signup`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
+      RedirectTo: REDIRECT_URL
+    },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password,
+      data: {
+        full_name: name.trim(),
+        role
+      }
+    })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.msg || data.message || data.error_description || 'Kayıt işlemi başarısız oldu.');
+  }
+  return data;
+}
+
+async function signInWithSupabase({ email, password }) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error(
+      'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
+    );
+  }
+  const cleanUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const res = await fetch(`${cleanUrl}/auth/v1/token?grant_type=password`, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: SUPABASE_ANON_KEY,
+      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
+    },
+    body: JSON.stringify({
+      email: email.trim().toLowerCase(),
+      password
+    })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(data.msg || data.message || data.error_description || 'Giriş bilgileri doğrulanamadı.');
+  }
+  return data;
+}
+
+
 export default function App() {
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
@@ -291,8 +393,10 @@ export default function App() {
     );
   }
 
-  // Giriş / Kayıt / Sıfırlama İşlemi
-  const handleAuthSubmit = (e) => {
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  // Giriş / Kayıt / Sıfırlama İşlemi (Gerçek Supabase Auth İsteği)
+  const handleAuthSubmit = async (e) => {
     e.preventDefault();
     setAuthFeedback('');
     const normalizedEmail = authForm.email.trim().toLowerCase();
@@ -302,31 +406,17 @@ export default function App() {
         setAuthFeedback('Lütfen kayıtlı e-posta adresinizi yazın.');
         return;
       }
-      let userIndex = store.users.findIndex(
-        (u) => u.email.trim().toLowerCase() === normalizedEmail && u.role === authPortal
-      );
-      if (userIndex === -1) {
-        userIndex = store.users.findIndex(
-          (u) => u.email.trim().toLowerCase() === normalizedEmail
+      setAuthSubmitting(true);
+      try {
+        await sendSupabasePasswordReset(normalizedEmail);
+        setAuthFeedback(
+          'Şifre sıfırlama talebi Supabase Auth üzerinden gönderildi. E-posta kutunuzu (ve spam klasörünü) kontrol edin.'
         );
+      } catch (err) {
+        setAuthFeedback(err?.message || 'Şifre sıfırlama isteği gönderilirken hata oluştu.');
+      } finally {
+        setAuthSubmitting(false);
       }
-      if (userIndex === -1) {
-        setAuthFeedback('Bu e-posta adresiyle kayıtlı bir hesap bulunamadı. Önce "Yeni Hesap Oluştur" ile kayıt olmalısınız.');
-        return;
-      }
-      if (!authForm.password || authForm.password.trim().length < 3) {
-        setAuthFeedback('Lütfen hesabınız için yeni şifrenizi (en az 3 karakter) girin.');
-        return;
-      }
-      const updatedUsers = [...store.users];
-      updatedUsers[userIndex] = {
-        ...updatedUsers[userIndex],
-        password: authForm.password.trim()
-      };
-      setStore((prev) => ({ ...prev, users: updatedUsers }));
-      setAuthMode('login');
-      setAuthFeedback('Şifreniz başarıyla güncellendi! Yeni şifrenizle giriş yapabilirsiniz.');
-      showToast('Şifreniz güncellendi.');
       return;
     }
 
@@ -335,67 +425,72 @@ export default function App() {
         setAuthFeedback('Lütfen ad soyad, e-posta ve şifre alanlarını doldurun.');
         return;
       }
-      const existing = store.users.find(
-        (u) => u.role === authPortal && u.email.trim().toLowerCase() === normalizedEmail
-      );
-      if (existing) {
-        // Zaten bu e-posta varsa şifresini ve adını güncelleyip doğrudan giriş yaptır
-        const updatedUser = {
-          ...existing,
-          name: authForm.name.trim(),
-          password: authForm.password.trim()
-        };
-        setStore((prev) => ({
-          ...prev,
-          users: prev.users.map((u) => (u.id === existing.id ? updatedUser : u))
-        }));
-        setCurrentUser(updatedUser);
-        setActiveTab(authPortal === 'conductor' ? 'wall' : 'choirs');
-        showToast(`Hesabınız güncellendi ve giriş yapıldı: ${updatedUser.name}`);
-        return;
-      }
+      setAuthSubmitting(true);
+      try {
+        const data = await signUpWithSupabase({
+          email: normalizedEmail,
+          password: authForm.password,
+          name: authForm.name,
+          role: authPortal
+        });
 
-      const created = {
-        id: `user-${Date.now()}`,
-        name: authForm.name.trim(),
-        email: normalizedEmail,
-        password: authForm.password.trim(),
-        role: authPortal
-      };
-      const nextUsers = [...store.users, created];
-      const nextStore = { ...store, users: nextUsers };
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStore));
-      setStore(nextStore);
-      setCurrentUser(created);
-      setActiveTab(authPortal === 'conductor' ? 'wall' : 'choirs');
-      showToast(`Hoş geldiniz, ${created.name}!`);
+        const supaUser = data.user || data;
+        if (data.access_token && supaUser?.id) {
+          const loggedIn = {
+            id: supaUser.id,
+            name: supaUser.user_metadata?.full_name || authForm.name.trim(),
+            email: supaUser.email || normalizedEmail,
+            role: supaUser.user_metadata?.role || authPortal,
+            accessToken: data.access_token
+          };
+          setCurrentUser(loggedIn);
+          setActiveTab(loggedIn.role === 'conductor' ? 'wall' : 'choirs');
+        } else {
+          setAuthFeedback(
+            'Kayıt isteği alındı. E-posta doğrulama açıksa gelen doğrulama bağlantısına tıkladıktan sonra giriş yapın.'
+          );
+        }
+      } catch (err) {
+        setAuthFeedback(err?.message || 'Kayıt işlemi sırasında hata oluştu.');
+      } finally {
+        setAuthSubmitting(false);
+      }
       return;
     }
 
     // Giriş Yap (login)
-    const found = store.users.find(
-      (u) => u.role === authPortal && u.email.trim().toLowerCase() === normalizedEmail
-    );
-    if (!found) {
-      const otherRoleUser = store.users.find((u) => u.email.trim().toLowerCase() === normalizedEmail);
-      if (otherRoleUser) {
+    if (!normalizedEmail || !authForm.password) {
+      setAuthFeedback('Lütfen e-posta ve şifrenizi girin.');
+      return;
+    }
+    setAuthSubmitting(true);
+    try {
+      const data = await signInWithSupabase({
+        email: normalizedEmail,
+        password: authForm.password
+      });
+      const supaUser = data.user || {};
+      const resolvedRole = supaUser.user_metadata?.role || authPortal;
+      if (authPortal && supaUser.user_metadata?.role && supaUser.user_metadata.role !== authPortal) {
         setAuthFeedback(
-          `Bu e-posta "${otherRoleUser.role === 'conductor' ? 'Şef' : 'Korist'}" hesabına kayıtlı. Lütfen geri dönüp doğru giriş türünü seçin.`
+          `Bu hesap "${supaUser.user_metadata.role === 'conductor' ? 'Şef' : 'Korist'}" rolünde kayıtlı.`
         );
-      } else {
-        setAuthFeedback('Bu e-posta ile kayıtlı hesap bulunamadı. "Yeni Hesap Oluştur" seçeneğini kullanabilirsiniz.');
+        return;
       }
-      return;
+      const loggedIn = {
+        id: supaUser.id || `user-${Date.now()}`,
+        name: supaUser.user_metadata?.full_name || normalizedEmail.split('@')[0],
+        email: supaUser.email || normalizedEmail,
+        role: resolvedRole,
+        accessToken: data.access_token
+      };
+      setCurrentUser(loggedIn);
+      setActiveTab('wall');
+    } catch (err) {
+      setAuthFeedback(err?.message || 'Giriş yapılamadı.');
+    } finally {
+      setAuthSubmitting(false);
     }
-
-    if (found.password && authForm.password.trim() && found.password !== authForm.password.trim()) {
-      setAuthFeedback('Girdiğiniz şifre hatalı. Dilerseniz aşağıdan "Şifremi Unuttum" ile yeni şifre belirleyebilirsiniz.');
-      return;
-    }
-
-    setCurrentUser(found);
-    setActiveTab('wall');
-    showToast(`Giriş yapıldı: ${found.name}`);
   };
 
   const handleQuickDemo = (role) => {
@@ -420,7 +515,11 @@ export default function App() {
       memberIds: [],
       pendingRequests: []
     };
-    setStore((prev) => ({ ...prev, choirs: [...prev.choirs, created] }));
+    setStore((prev) => {
+      const next = { ...prev, choirs: [...prev.choirs, created] };
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
+      return next;
+    });
     setSelectedChoirId(created.id);
     setNewChoirName('');
     setNewChoirDesc('');
@@ -716,24 +815,23 @@ export default function App() {
                 />
               </div>
 
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">
-                  {authMode === 'reset' ? 'Yeni Şifre Belirle' : 'Şifre'}
-                </label>
-                <input
-                  type="password"
-                  required
-                  value={authForm.password}
-                  onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
-                  placeholder={authMode === 'reset' ? 'Yeni şifrenizi yazın' : '••••••••'}
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
-                />
-                {authMode === 'reset' && (
-                  <p className="text-[11px] text-slate-500 mt-1">
-                    Bu uygulama tarayıcı üzerinde çalışır; e-posta göndermez. Kayıtlı e-postanızı ve yeni şifrenizi yazıp butona bastığınızda şifreniz anında değişir.
-                  </p>
-                )}
-              </div>
+              {authMode !== 'reset' ? (
+                <div>
+                  <label className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
+                  <input
+                    type="password"
+                    required
+                    value={authForm.password}
+                    onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                    placeholder="••••••••"
+                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
+                  />
+                </div>
+              ) : (
+                <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                  Kayıtlı e-posta adresinize Supabase Auth üzerinden şifre sıfırlama bağlantısı gönderilir.
+                </p>
+              )}
 
               {authFeedback && (
                 <div className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-medium">
@@ -743,9 +841,10 @@ export default function App() {
 
               <button
                 type="submit"
-                className="w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-sm shadow-sm transition"
+                disabled={authSubmitting}
+                className="w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white font-bold text-sm shadow-sm transition"
               >
-                {authMode === 'login' ? 'Giriş Yap' : authMode === 'register' ? 'Hesap Oluştur' : 'Şifreyi Güncelle'}
+                {authSubmitting ? 'Gönderiliyor...' : authMode === 'login' ? 'Giriş Yap' : authMode === 'register' ? 'Hesap Oluştur' : 'Sıfırlama Bağlantısı Gönder'}
               </button>
 
               <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
