@@ -23,9 +23,9 @@ const STAFF_BG_STYLE = {
 
 const INITIAL_DATA = {
   users: [
-    { id: 'sef-1', name: 'O. Erdem', email: 'sef@reduvar.app', role: 'conductor' },
-    { id: 'korist-1', name: 'Ayşe Yılmaz', email: 'ayse@reduvar.app', role: 'chorister' },
-    { id: 'korist-2', name: 'Mehmet Kaya', email: 'mehmet@reduvar.app', role: 'chorister' }
+    { id: 'sef-1', name: 'O. Erdem', email: 'sef@reduvar.app', password: '123', role: 'conductor' },
+    { id: 'korist-1', name: 'Ayşe Yılmaz', email: 'ayse@reduvar.app', password: '123', role: 'chorister' },
+    { id: 'korist-2', name: 'Mehmet Kaya', email: 'mehmet@reduvar.app', password: '123', role: 'chorister' }
   ],
   choirs: [
     {
@@ -77,13 +77,28 @@ export default function App() {
   const [store, setStore] = useState(() => {
     try {
       const saved = localStorage.getItem(STORAGE_KEY);
-      return saved ? JSON.parse(saved) : INITIAL_DATA;
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        return {
+          ...INITIAL_DATA,
+          ...parsed,
+          users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : INITIAL_DATA.users
+        };
+      }
+      return INITIAL_DATA;
     } catch {
       return INITIAL_DATA;
     }
   });
 
-  const [currentUser, setCurrentUser] = useState(null);
+  const [currentUser, setCurrentUser] = useState(() => {
+    try {
+      const savedUser = localStorage.getItem(`${STORAGE_KEY}_active_user`);
+      return savedUser ? JSON.parse(savedUser) : null;
+    } catch {
+      return null;
+    }
+  });
   const [authPortal, setAuthPortal] = useState(null); // null | 'conductor' | 'chorister'
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register' | 'reset'
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
@@ -118,6 +133,18 @@ export default function App() {
       console.warn('Yerel depolama limiti:', e);
     }
   }, [store]);
+
+  useEffect(() => {
+    try {
+      if (currentUser) {
+        localStorage.setItem(`${STORAGE_KEY}_active_user`, JSON.stringify(currentUser));
+      } else {
+        localStorage.removeItem(`${STORAGE_KEY}_active_user`);
+      }
+    } catch (e) {
+      console.warn('Kullanıcı oturumu kaydedilemedi:', e);
+    }
+  }, [currentUser]);
 
   // Ana Ekrana Ekle (PWA) için manifest ve ikon bağlantılarının eksiksiz yüklenmesi
   useEffect(() => {
@@ -268,37 +295,102 @@ export default function App() {
   const handleAuthSubmit = (e) => {
     e.preventDefault();
     setAuthFeedback('');
+    const normalizedEmail = authForm.email.trim().toLowerCase();
+
     if (authMode === 'reset') {
-      setAuthFeedback('Şifre sıfırlama bağlantısı e-posta adresinize gönderildi.');
-      return;
-    }
-    if (authMode === 'register') {
-      if (!authForm.name.trim() || !authForm.email.trim()) {
-        setAuthFeedback('Lütfen ad soyad ve e-posta alanlarını doldurun.');
+      if (!normalizedEmail) {
+        setAuthFeedback('Lütfen kayıtlı e-posta adresinizi yazın.');
         return;
       }
+      const userIndex = store.users.findIndex(
+        (u) => u.email.trim().toLowerCase() === normalizedEmail && (!authPortal || u.role === authPortal)
+      );
+      if (userIndex === -1) {
+        setAuthFeedback('Bu e-posta adresiyle kayıtlı bir hesap bulunamadı.');
+        return;
+      }
+      if (!authForm.password || authForm.password.trim().length < 3) {
+        setAuthFeedback('Lütfen hesabınız için yeni şifrenizi (en az 3 karakter) girin.');
+        return;
+      }
+      const updatedUsers = [...store.users];
+      updatedUsers[userIndex] = {
+        ...updatedUsers[userIndex],
+        password: authForm.password.trim()
+      };
+      setStore((prev) => ({ ...prev, users: updatedUsers }));
+      setAuthMode('login');
+      setAuthFeedback('Şifreniz başarıyla güncellendi! Yeni şifrenizle giriş yapabilirsiniz.');
+      showToast('Şifreniz güncellendi.');
+      return;
+    }
+
+    if (authMode === 'register') {
+      if (!authForm.name.trim() || !normalizedEmail || !authForm.password.trim()) {
+        setAuthFeedback('Lütfen ad soyad, e-posta ve şifre alanlarını doldurun.');
+        return;
+      }
+      const existing = store.users.find(
+        (u) => u.role === authPortal && u.email.trim().toLowerCase() === normalizedEmail
+      );
+      if (existing) {
+        // Zaten bu e-posta varsa şifresini ve adını güncelleyip doğrudan giriş yaptır
+        const updatedUser = {
+          ...existing,
+          name: authForm.name.trim(),
+          password: authForm.password.trim()
+        };
+        setStore((prev) => ({
+          ...prev,
+          users: prev.users.map((u) => (u.id === existing.id ? updatedUser : u))
+        }));
+        setCurrentUser(updatedUser);
+        setActiveTab(authPortal === 'conductor' ? 'wall' : 'choirs');
+        showToast(`Hesabınız güncellendi ve giriş yapıldı: ${updatedUser.name}`);
+        return;
+      }
+
       const created = {
         id: `user-${Date.now()}`,
         name: authForm.name.trim(),
-        email: authForm.email.trim(),
+        email: normalizedEmail,
+        password: authForm.password.trim(),
         role: authPortal
       };
-      setStore((prev) => ({ ...prev, users: [...prev.users, created] }));
+      const nextUsers = [...store.users, created];
+      const nextStore = { ...store, users: nextUsers };
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(nextStore));
+      setStore(nextStore);
       setCurrentUser(created);
       setActiveTab(authPortal === 'conductor' ? 'wall' : 'choirs');
       showToast(`Hoş geldiniz, ${created.name}!`);
       return;
     }
+
+    // Giriş Yap (login)
     const found = store.users.find(
-      (u) => u.role === authPortal && u.email.toLowerCase() === authForm.email.trim().toLowerCase()
+      (u) => u.role === authPortal && u.email.trim().toLowerCase() === normalizedEmail
     );
-    if (found) {
-      setCurrentUser(found);
-      setActiveTab('wall');
-      showToast(`Giriş yapıldı: ${found.name}`);
-    } else {
-      setAuthFeedback('Bu rolde kayıtlı e-posta bulunamadı. Yeni hesap oluşturabilir veya hızlı önizlemeyi kullanabilirsiniz.');
+    if (!found) {
+      const otherRoleUser = store.users.find((u) => u.email.trim().toLowerCase() === normalizedEmail);
+      if (otherRoleUser) {
+        setAuthFeedback(
+          `Bu e-posta "${otherRoleUser.role === 'conductor' ? 'Şef' : 'Korist'}" hesabına kayıtlı. Lütfen geri dönüp doğru giriş türünü seçin.`
+        );
+      } else {
+        setAuthFeedback('Bu e-posta ile kayıtlı hesap bulunamadı. "Yeni Hesap Oluştur" seçeneğini kullanabilirsiniz.');
+      }
+      return;
     }
+
+    if (found.password && authForm.password.trim() && found.password !== authForm.password.trim()) {
+      setAuthFeedback('Girdiğiniz şifre hatalı. Dilerseniz aşağıdan "Şifremi Unuttum" ile yeni şifre belirleyebilirsiniz.');
+      return;
+    }
+
+    setCurrentUser(found);
+    setActiveTab('wall');
+    showToast(`Giriş yapıldı: ${found.name}`);
   };
 
   const handleQuickDemo = (role) => {
@@ -619,19 +711,19 @@ export default function App() {
                 />
               </div>
 
-              {authMode !== 'reset' && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
-                  <input
-                    type="password"
-                    required
-                    value={authForm.password}
-                    onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
-                    placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
-                  />
-                </div>
-              )}
+              <div>
+                <label className="block text-xs font-semibold text-slate-600 mb-1">
+                  {authMode === 'reset' ? 'Yeni Şifre Belirle' : 'Şifre'}
+                </label>
+                <input
+                  type="password"
+                  required
+                  value={authForm.password}
+                  onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                  placeholder={authMode === 'reset' ? 'Yeni şifrenizi yazın' : '••••••••'}
+                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
+                />
+              </div>
 
               {authFeedback && (
                 <div className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-medium">
@@ -643,7 +735,7 @@ export default function App() {
                 type="submit"
                 className="w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 text-white font-bold text-sm shadow-sm transition"
               >
-                {authMode === 'login' ? 'Giriş Yap' : authMode === 'register' ? 'Hesap Oluştur' : 'Sıfırlama Bağlantısı Gönder'}
+                {authMode === 'login' ? 'Giriş Yap' : authMode === 'register' ? 'Hesap Oluştur' : 'Şifreyi Güncelle'}
               </button>
 
               <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
@@ -656,9 +748,13 @@ export default function App() {
                     Zaten Hesabım Var
                   </button>
                 )}
-                {authMode !== 'reset' && (
-                  <button type="button" onClick={() => setAuthMode('reset')} className="hover:text-slate-800">
+                {authMode !== 'reset' ? (
+                  <button type="button" onClick={() => { setAuthMode('reset'); setAuthFeedback(''); }} className="hover:text-slate-800">
                     Şifremi Unuttum
+                  </button>
+                ) : (
+                  <button type="button" onClick={() => { setAuthMode('login'); setAuthFeedback(''); }} className="hover:text-slate-800 font-semibold">
+                    Giriş Yapmaya Dön
                   </button>
                 )}
               </div>
