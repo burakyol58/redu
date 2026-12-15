@@ -109,15 +109,22 @@ async function sendSupabasePasswordReset(email) {
   });
 
   if (!res.ok) {
-    let errMsg = `Şifre sıfırlama isteği gönderilemedi (HTTP ${res.status}).`;
+    let errMsg = `Şifre sıfırlama isteği gönderilemedi (HTTP ${res.status} - ${res.statusText || 'Method Not Allowed'}).`;
     try {
-      const errData = await res.json();
-      errMsg =
-        errData.msg ||
-        errData.message ||
-        errData.error_description ||
-        errData.error ||
-        errMsg;
+      const text = await res.text();
+      if (text) {
+        try {
+          const errData = JSON.parse(text);
+          errMsg =
+            errData.msg ||
+            errData.message ||
+            errData.error_description ||
+            errData.error ||
+            errMsg;
+        } catch {
+          errMsg = `${errMsg} | ${text.slice(0, 140)}`;
+        }
+      }
     } catch {}
     throw new Error(errMsg);
   }
