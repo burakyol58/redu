@@ -74,12 +74,12 @@ const STORAGE_KEY = 'reduvar_sef_clean_v1';
 const SUPABASE_URL =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_SUPABASE_URL) ||
   (typeof window !== 'undefined' && window.__REDUVAR_SUPABASE__ && window.__REDUVAR_SUPABASE__.url) ||
-  '';
+  'https://yqwgmgqpjzdzshiiceuz.supabase.co';
 
 const SUPABASE_ANON_KEY =
   (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_SUPABASE_ANON_KEY) ||
   (typeof window !== 'undefined' && window.__REDUVAR_SUPABASE__ && window.__REDUVAR_SUPABASE__.anonKey) ||
-  '';
+  'sb_publishable_xJ1UlRgVJFOJOSEoWluhRA_DQyhjTqY';
 
 const REDIRECT_URL = 'https://reduvar.online/';
 
