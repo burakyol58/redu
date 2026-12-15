@@ -636,6 +636,12 @@ export default function AdminPanel({ onClose, onDataChange }) {
 </>
   );
 }
+function Avatar({id,name,size=36,version=0}) {
+ const [url,setUrl]=useState('');
+ useEffect(()=>{let alive=true;setUrl('');if(id)supabase.storage.from('profile-photos').createSignedUrl(`${id}/avatar.jpg`,3600).then(({data,error})=>{if(alive&&!error)setUrl(data.signedUrl);}).catch(()=>{});return()=>{alive=false;};},[id,version]);
+ const initials=(name||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toLocaleUpperCase('tr');
+ return <span className="inline-flex rounded-full bg-red-100 text-red-800 font-bold items-center justify-center overflow-hidden shrink-0 align-middle" style={{width:size,height:size}}>{url?<img src={url} alt={name||'Profil'} className="w-full h-full object-cover" onError={()=>setUrl('')}/>:initials}</span>;
+}
 function ManagementCenter({actor}) {
  const [memberOpen,setMemberOpen]=useState({}),[memberTarget,setMemberTarget]=useState({});
  const [query,setQuery]=useState(''),[details,setDetails]=useState(null),[targets,setTargets]=useState({});
@@ -651,7 +657,7 @@ function ManagementCenter({actor}) {
  <div className="flex flex-wrap gap-2">{[['users','Kullanıcılar'],['choirs','Korolar'],['requests','Şeflik Başvuruları'],['admins','Yöneticiler'],['announcement','Genel Duyuru'],['audit','İşlem Geçmişi']].map(([k,v])=><button key={k} className={btn+(tab===k?' !bg-red-700 text-white':'')} onClick={()=>setTab(k)}>{v}</button>)}<button className={btn} onClick={()=>refresh().catch(e=>setMessage(e.message))}>Yenile</button></div>
  {message&&<p role="status" className="p-3 bg-white border rounded">{message}</p>}
  {!data?<p>Veriler yükleniyor veya bağlantı bekleniyor.</p>:<>
- {['users','admins','requests'].includes(tab)&&users.filter(u=>tab==='requests'?u.requested: true).map(u=><div key={u.id} className="p-3 bg-white border rounded-xl space-y-2"><b>{u.full_name}</b> <span className="text-xs">{u.email} · {u.role==='conductor'?'Şef':'Korist'} {u.is_admin?'· Yönetici':''} {u.suspended?'· Askıda':''}</span><div className="flex flex-wrap gap-2">
+ {['users','admins','requests'].includes(tab)&&users.filter(u=>tab==='requests'?u.requested: true).map(u=><div key={u.id} className="p-3 bg-white border rounded-xl space-y-2"><Avatar id={u.id} name={u.full_name}/> <b>{u.full_name}</b> <span className="text-xs">{u.email} · {u.role==='conductor'?'Şef':'Korist'} {u.is_admin?'· Yönetici':''} {u.suspended?'· Askıda':''}</span><div className="flex flex-wrap gap-2">
  {tab==='users'&&!u.is_admin&&u.id!==actor&&!u.requested&&<><button disabled={busy} className={btn} onClick={()=>run('role',u.id,u.role==='conductor'?'chorister':'conductor')}>Rol değiştir</button><button disabled={busy} className={btn} onClick={()=>run(u.suspended?'restore':'suspend',u.id)}>{u.suspended?'Etkinleştir':'Askıya al'}</button><button disabled={busy} className={btn+' text-red-700'} onClick={()=>run('delete',u.id)}>Hesabı sil</button></>}
  {tab==='admins'&&u.id!==actor&&<button disabled={busy} className={btn} onClick={()=>run('admin',u.id,!u.is_admin)}>{u.is_admin?'Yetkiyi kaldır':'Yönetici yap'}</button>}
  {tab==='requests'&&<><button disabled={busy} className={btn} onClick={()=>run('approve_request',u.id)}>Onayla</button><button disabled={busy} className={btn} onClick={()=>run('reject',u.id)}>Reddet</button></>}
