@@ -89,14 +89,16 @@ async function sendSupabasePasswordReset(email) {
       'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
     );
   }
-  const cleanUrl = SUPABASE_URL.replace(/\/+$/, '');
+  const cleanUrl = SUPABASE_URL.trim()
+    .replace(/^['"\[]+|['"\]]+$/g, '')
+    .replace(/\/+$/, '');
   const headers = {
     'Content-Type': 'application/json',
-    apikey: SUPABASE_ANON_KEY
+    apikey: SUPABASE_ANON_KEY.trim().replace(/^['"]+|['"]+$/g, '')
   };
 
-  if (SUPABASE_ANON_KEY.startsWith('eyJ')) {
-    headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
+  if (headers.apikey.startsWith('eyJ')) {
+    headers.Authorization = `Bearer ${headers.apikey}`;
   }
 
   const targetUrl = `${cleanUrl}/auth/v1/recover`;
