@@ -302,11 +302,16 @@ export default function App() {
         setAuthFeedback('Lütfen kayıtlı e-posta adresinizi yazın.');
         return;
       }
-      const userIndex = store.users.findIndex(
-        (u) => u.email.trim().toLowerCase() === normalizedEmail && (!authPortal || u.role === authPortal)
+      let userIndex = store.users.findIndex(
+        (u) => u.email.trim().toLowerCase() === normalizedEmail && u.role === authPortal
       );
       if (userIndex === -1) {
-        setAuthFeedback('Bu e-posta adresiyle kayıtlı bir hesap bulunamadı.');
+        userIndex = store.users.findIndex(
+          (u) => u.email.trim().toLowerCase() === normalizedEmail
+        );
+      }
+      if (userIndex === -1) {
+        setAuthFeedback('Bu e-posta adresiyle kayıtlı bir hesap bulunamadı. Önce "Yeni Hesap Oluştur" ile kayıt olmalısınız.');
         return;
       }
       if (!authForm.password || authForm.password.trim().length < 3) {
@@ -723,6 +728,11 @@ export default function App() {
                   placeholder={authMode === 'reset' ? 'Yeni şifrenizi yazın' : '••••••••'}
                   className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
                 />
+                {authMode === 'reset' && (
+                  <p className="text-[11px] text-slate-500 mt-1">
+                    Bu uygulama tarayıcı üzerinde çalışır; e-posta göndermez. Kayıtlı e-postanızı ve yeni şifrenizi yazıp butona bastığınızda şifreniz anında değişir.
+                  </p>
+                )}
               </div>
 
               {authFeedback && (
