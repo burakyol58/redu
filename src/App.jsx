@@ -118,7 +118,13 @@ async function sendSupabasePasswordReset(email) {
       if (text && !text.trim().toLowerCase().startsWith('<html')) {
         try {
           const errData = JSON.parse(text);
-          errMsg = `${errData.msg || errData.message || errData.error_description || errData.error || errMsg} (${targetUrl})`;
+          const rawMsg =
+            errData.msg || errData.message || errData.error_description || errData.error || '';
+          if (/rate limit exceeded/i.test(rawMsg)) {
+            errMsg = 'Kısa sürede çok fazla e-posta gönderim isteği yapıldı. Lütfen biraz bekleyip tekrar deneyin.';
+          } else {
+            errMsg = rawMsg ? `${rawMsg} (${targetUrl})` : errMsg;
+          }
         } catch {
           errMsg = `${errMsg} | ${text.slice(0, 120)}`;
         }
@@ -126,6 +132,38 @@ async function sendSupabasePasswordReset(email) {
     } catch {}
     throw new Error(errMsg);
   }
+}
+
+async function updateSupabasePassword({ accessToken, newPassword }) {
+  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
+    throw new Error(
+      'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
+    );
+  }
+  const cleanUrl = SUPABASE_URL.trim()
+    .replace(/^['"\[]+|['"\]]+$/g, '')
+    .replace(/\/+$/, '');
+  const cleanKey = SUPABASE_ANON_KEY.trim().replace(/^['"]+|['"]+$/g, '');
+
+  const res = await fetch(`${cleanUrl}/auth/v1/user`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+      apikey: cleanKey,
+      Authorization: `Bearer ${accessToken}`
+    },
+    body: JSON.stringify({
+      password: newPassword
+    })
+  });
+
+  const data = await res.json().catch(() => ({}));
+  if (!res.ok) {
+    throw new Error(
+      data.msg || data.message || data.error_description || 'Yeni şifre güncellenemedi.'
+    );
+  }
+  return data;
 }
 
 async function signUpWithSupabase({ email, password, name, role }) {
@@ -443,6 +481,40 @@ export default function App() {
     return choirAnnouncements.filter((a) => !a.readBy?.includes(currentUser.id)).length;
   }, [choirAnnouncements, currentUser]);
 
+  const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [recoveryToken, setRecoveryToken] = useState('');
+  const [newPasswordForm, setNewPasswordForm] = useState({ password: '', confirmPassword: '' });
+
+  useEffect(() => {
+    try {
+      const hashStr = window.location.hash ? window.location.hash.slice(1) : '';
+      const searchStr = window.location.search ? window.location.search.slice(1) : '';
+      const hashParams = new URLSearchParams(hashStr);
+      const queryParams = new URLSearchParams(searchStr);
+
+      const type = hashParams.get('type') || queryParams.get('type');
+      const accessToken =
+        hashParams.get('access_token') ||
+        queryParams.get('access_token') ||
+        queryParams.get('token');
+      const errorDesc =
+        hashParams.get('error_description') || queryParams.get('error_description');
+
+      if (errorDesc) {
+        setAuthPortal((prev) => prev || 'conductor');
+        setAuthMode('reset');
+        setAuthFeedback(decodeURIComponent(errorDesc.replace(/\+/g, ' ')));
+      } else if ((type === 'recovery' && accessToken) || accessToken) {
+        setRecoveryToken(accessToken);
+        setAuthPortal((prev) => prev || 'conductor');
+        setAuthMode('update_password');
+        setAuthFeedback('');
+      }
+    } catch (e) {
+      console.warn('Sıfırlama bağlantısı okunamadı:', e);
+    }
+  }, []);
+
   if (showAdminPanel) {
     return (
       <AdminPanel
@@ -451,7 +523,55 @@ export default function App() {
     );
   }
 
-  const [authSubmitting, setAuthSubmitting] = useState(false);
+
+  const handleNewPasswordSubmit = async (e) => {
+    e.preventDefault();
+    setAuthFeedback('');
+
+    if (!newPasswordForm.password || newPasswordForm.password.length < 6) {
+      setAuthFeedback('Yeni şifre en az 6 karakter olmalıdır.');
+      return;
+    }
+    if (newPasswordForm.password !== newPasswordForm.confirmPassword) {
+      setAuthFeedback('Şifreler birbiriyle eşleşmiyor.');
+      return;
+    }
+    if (!recoveryToken) {
+      setAuthFeedback('Geçerli bir şifre sıfırlama oturumu bulunamadı. Lütfen yeni bir sıfırlama bağlantısı isteyin.');
+      return;
+    }
+
+    setAuthSubmitting(true);
+    try {
+      const data = await updateSupabasePassword({
+        accessToken: recoveryToken,
+        newPassword: newPasswordForm.password
+      });
+      const supaUser = data.user || data;
+      const resolvedRole = supaUser.user_metadata?.role || authPortal || 'conductor';
+      const loggedIn = {
+        id: supaUser.id || `user-${Date.now()}`,
+        name: supaUser.user_metadata?.full_name || supaUser.email?.split('@')[0] || 'Kullanıcı',
+        email: supaUser.email || authForm.email.trim().toLowerCase(),
+        role: resolvedRole,
+        accessToken: recoveryToken
+      };
+
+      if (window.location.hash) {
+        window.history.replaceState(null, '', window.location.pathname + window.location.search);
+      }
+
+      setRecoveryToken('');
+      setNewPasswordForm({ password: '', confirmPassword: '' });
+      setCurrentUser(loggedIn);
+      setActiveTab('wall');
+      showToast('Yeni şifreniz güncellendi ve giriş yapıldı.');
+    } catch (err) {
+      setAuthFeedback(err?.message || 'Şifre güncellenirken bir hata oluştu.');
+    } finally {
+      setAuthSubmitting(false);
+    }
+  };
 
   // Giriş / Kayıt / Sıfırlama İşlemi (Gerçek Supabase Auth İsteği)
   const handleAuthSubmit = async (e) => {
@@ -813,62 +933,103 @@ export default function App() {
               </div>
             </div>
           ) : (
-            <form onSubmit={handleAuthSubmit} className="p-6 space-y-4">
+            <form
+              onSubmit={authMode === 'update_password' ? handleNewPasswordSubmit : handleAuthSubmit}
+              className="p-6 space-y-4"
+            >
               <div className="flex items-center justify-between">
                 <button
                   type="button"
-                  onClick={() => setAuthPortal(null)}
+                  onClick={() => { setAuthPortal(null); setAuthFeedback(''); }}
                   className="text-xs font-semibold text-slate-500 hover:text-slate-900"
                 >
                   ← Seçime Dön
                 </button>
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${authPortal === 'conductor' ? 'bg-red-100 text-red-800' : 'bg-slate-200 text-slate-800'}`}>
-                  {authPortal === 'conductor' ? 'Şef Paneli' : 'Korist Paneli'}
+                  {authMode === 'update_password'
+                    ? 'Yeni Şifre Belirle'
+                    : authPortal === 'conductor'
+                    ? 'Şef Paneli'
+                    : 'Korist Paneli'}
                 </span>
               </div>
 
-              {authMode === 'register' && (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Ad Soyad</label>
-                  <input
-                    type="text"
-                    required
-                    value={authForm.name}
-                    onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
-                    placeholder="Örn: O. Erdem"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
-                  />
-                </div>
-              )}
-
-              <div>
-                <label className="block text-xs font-semibold text-slate-600 mb-1">E-posta</label>
-                <input
-                  type="email"
-                  required
-                  value={authForm.email}
-                  onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
-                  placeholder="ornek@reduvar.app"
-                  className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
-                />
-              </div>
-
-              {authMode !== 'reset' ? (
-                <div>
-                  <label className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
-                  <input
-                    type="password"
-                    required
-                    value={authForm.password}
-                    onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
-                    placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
-                  />
-                </div>
+              {authMode === 'update_password' ? (
+                <>
+                  <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                    Sıfırlama bağlantınız doğrulandı. Yeni şifrenizi belirleyerek uygulamaya doğrudan giriş yapabilirsiniz.
+                  </p>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Yeni Şifre</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={newPasswordForm.password}
+                      onChange={(e) => setNewPasswordForm({ ...newPasswordForm, password: e.target.value })}
+                      placeholder="En az 6 karakter"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
+                    />
+                  </div>
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">Yeni Şifre (Tekrar)</label>
+                    <input
+                      type="password"
+                      required
+                      minLength={6}
+                      value={newPasswordForm.confirmPassword}
+                      onChange={(e) => setNewPasswordForm({ ...newPasswordForm, confirmPassword: e.target.value })}
+                      placeholder="Yeni şifrenizi tekrar girin"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
+                    />
+                  </div>
+                </>
               ) : (
-                <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                  Kayıtlı e-posta adresinize Supabase Auth üzerinden şifre sıfırlama bağlantısı gönderilir.
-                </p>
+                <>
+                  {authMode === 'register' && (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Ad Soyad</label>
+                      <input
+                        type="text"
+                        required
+                        value={authForm.name}
+                        onChange={(e) => setAuthForm({ ...authForm, name: e.target.value })}
+                        placeholder="Örn: O. Erdem"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
+                      />
+                    </div>
+                  )}
+
+                  <div>
+                    <label className="block text-xs font-semibold text-slate-600 mb-1">E-posta</label>
+                    <input
+                      type="email"
+                      required
+                      value={authForm.email}
+                      onChange={(e) => setAuthForm({ ...authForm, email: e.target.value })}
+                      placeholder="ornek@reduvar.app"
+                      className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
+                    />
+                  </div>
+
+                  {authMode !== 'reset' ? (
+                    <div>
+                      <label className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
+                      <input
+                        type="password"
+                        required
+                        value={authForm.password}
+                        onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
+                        placeholder="••••••••"
+                        className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
+                      Kayıtlı e-posta adresinize Supabase Auth üzerinden şifre sıfırlama bağlantısı gönderilir.
+                    </p>
+                  )}
+                </>
               )}
 
               {authFeedback && (
@@ -882,16 +1043,24 @@ export default function App() {
                 disabled={authSubmitting}
                 className="w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white font-bold text-sm shadow-sm transition"
               >
-                {authSubmitting ? 'Gönderiliyor...' : authMode === 'login' ? 'Giriş Yap' : authMode === 'register' ? 'Hesap Oluştur' : 'Sıfırlama Bağlantısı Gönder'}
+                {authSubmitting
+                  ? 'Gönderiliyor...'
+                  : authMode === 'update_password'
+                  ? 'Yeni Şifreyi Kaydet ve Giriş Yap'
+                  : authMode === 'login'
+                  ? 'Giriş Yap'
+                  : authMode === 'register'
+                  ? 'Hesap Oluştur'
+                  : 'Sıfırlama Bağlantısı Gönder'}
               </button>
 
               <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
                 {authMode !== 'register' ? (
-                  <button type="button" onClick={() => setAuthMode('register')} className="hover:text-red-700 font-semibold">
+                  <button type="button" onClick={() => { setAuthMode('register'); setAuthFeedback(''); }} className="hover:text-red-700 font-semibold">
                     Yeni Hesap Oluştur
                   </button>
                 ) : (
-                  <button type="button" onClick={() => setAuthMode('login')} className="hover:text-red-700 font-semibold">
+                  <button type="button" onClick={() => { setAuthMode('login'); setAuthFeedback(''); }} className="hover:text-red-700 font-semibold">
                     Zaten Hesabım Var
                   </button>
                 )}
