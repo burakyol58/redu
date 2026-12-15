@@ -99,7 +99,8 @@ async function sendSupabasePasswordReset(email) {
     headers.Authorization = `Bearer ${SUPABASE_ANON_KEY}`;
   }
 
-  const res = await fetch(`${cleanUrl}/auth/v1/recover`, {
+  const targetUrl = `${cleanUrl}/auth/v1/recover`;
+  const res = await fetch(targetUrl, {
     method: 'POST',
     headers,
     body: JSON.stringify({
@@ -109,20 +110,15 @@ async function sendSupabasePasswordReset(email) {
   });
 
   if (!res.ok) {
-    let errMsg = `Şifre sıfırlama isteği gönderilemedi (HTTP ${res.status} - ${res.statusText || 'Method Not Allowed'}).`;
+    let errMsg = `Şifre sıfırlama isteği gönderilemedi (HTTP ${res.status} | URL: ${targetUrl}).`;
     try {
       const text = await res.text();
-      if (text) {
+      if (text && !text.trim().toLowerCase().startsWith('<html')) {
         try {
           const errData = JSON.parse(text);
-          errMsg =
-            errData.msg ||
-            errData.message ||
-            errData.error_description ||
-            errData.error ||
-            errMsg;
+          errMsg = `${errData.msg || errData.message || errData.error_description || errData.error || errMsg} (${targetUrl})`;
         } catch {
-          errMsg = `${errMsg} | ${text.slice(0, 140)}`;
+          errMsg = `${errMsg} | ${text.slice(0, 120)}`;
         }
       }
     } catch {}
