@@ -21,6 +21,8 @@ const EMPTY_FORM = {
 };
 
 export default function AdminPanel({ onClose, onDataChange }) {
+  const [isAdmin,setIsAdmin]=useState(null);
+  const [users,setUsers]=useState([]);
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
   const [email, setEmail] = useState('');
@@ -56,11 +58,9 @@ export default function AdminPanel({ onClose, onDataChange }) {
     return () => listener?.subscription?.unsubscribe();
   }, []);
 
-  useEffect(() => {
-    if (session) {
-      loadItems();
-    }
-  }, [session]);
+  useEffect(()=>{let alive=true;setIsAdmin(null);if(session?.user){supabase.from('profiles').select('is_admin').eq('id',session.user.id).single().then(({data,error})=>{if(!alive)return;if(error){setErrorMsg(error.message);setIsAdmin(false);return;}setIsAdmin(data.is_admin===true);if(data.is_admin){loadItems();loadUsers();}});}return()=>{alive=false;};},[session]);
+  async function loadUsers(){const {data,error}=await supabase.from('profiles').select('id,full_name,role,is_admin');if(error)setErrorMsg(error.message);else setUsers(data);}
+  async function changeRole(id,role){const {error}=await supabase.rpc('admin_set_user_role',{p_user_id:id,p_role:role});if(error)setErrorMsg(error.message);else await loadUsers();}
 
   async function loadItems() {
     setLoadingList(true);
@@ -251,12 +251,16 @@ export default function AdminPanel({ onClose, onDataChange }) {
     );
   }
 
-  if (authLoading) {
+  if (authLoading || (session && isAdmin === null)) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-white text-sm font-medium text-slate-600">
         Şef paneli hazırlanıyor...
       </div>
     );
+  }
+
+  if (session && !isAdmin) {
+    return <div className="p-8 text-center"><p>Yönetici yetkiniz bulunmuyor.</p><button onClick={onClose}>Geri dön</button><button className="ml-4" onClick={handleLogout}>Çıkış yap</button></div>;
   }
 
   if (!session) {
@@ -327,7 +331,7 @@ export default function AdminPanel({ onClose, onDataChange }) {
   }
 
   return (
-    <div className="min-h-screen bg-slate-50 pb-12 text-slate-900">
+    <><section className="max-w-5xl mx-auto p-4 bg-white"><h2 className="font-bold">Kullanıcı yönetimi</h2>{users.map(u=><div key={u.id} className="flex justify-between p-2 border-b"><span>{u.full_name} {u.is_admin?'(Yönetici)':''}</span><select disabled={u.is_admin} value={u.role} onChange={e=>changeRole(u.id,e.target.value)}><option value="chorister">Korist</option><option value="conductor">Şef</option></select></div>)}</section><div className="min-h-screen bg-slate-50 pb-12 text-slate-900">
       {/* Üst Bar */}
       <header className="sticky top-0 z-20 border-b border-red-900/10 bg-red-700 text-white shadow-sm">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
@@ -629,5 +633,6 @@ export default function AdminPanel({ onClose, onDataChange }) {
         </section>
       </main>
     </div>
+</>
   );
 }

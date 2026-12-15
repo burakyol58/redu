@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { supabase } from './lib/supabase';
 import AdminPanel from './components/AdminPanel';
 import {
   Music, Users, Bell, Settings, Plus, Home, LogOut, Check, X,
@@ -21,239 +22,28 @@ const STAFF_BG_STYLE = {
   backgroundSize: '420px 210px',
 };
 
-const INITIAL_DATA = {
-  users: [
-    { id: 'sef-1', name: 'O. Erdem', email: 'sef@reduvar.app', password: '123', role: 'conductor' },
-    { id: 'korist-1', name: 'Ayşe Yılmaz', email: 'ayse@reduvar.app', password: '123', role: 'chorister' },
-    { id: 'korist-2', name: 'Mehmet Kaya', email: 'mehmet@reduvar.app', password: '123', role: 'chorister' }
-  ],
-  choirs: [
-    {
-      id: 'choir-1',
-      name: 'Sivas Türk Halk Müziği Korosu',
-      description: 'Haftalık repertuvar ve çok sesli türkü çalışmaları',
-      conductorId: 'sef-1',
-      conductorName: 'O. Erdem',
-      memberIds: ['korist-1'],
-      pendingRequests: [{ userId: 'korist-2', userName: 'Mehmet Kaya', date: '13.12.2026' }]
-    }
-  ],
-  songs: [
-    {
-      id: 'song-1',
-      choirId: 'choir-1',
-      title: 'Sivas Halayı',
-      region: 'Sivas',
-      toneTempo: 'La Minör • 104 BPM',
-      status: 'Bu Hafta Çalışılacaklar',
-      note: '12-20. ölçüler arasındaki ritim geçişlerini 0.75x hızda çalışalım.',
-      sheets: [],
-      vocalRecords: [
-        { id: 'vr-1', title: 'Koro Genel Okuma', part: 'Tümü', duration: '02:12', url: '' }
-      ],
-      instrumentRecords: [
-        { id: 'ir-1', title: 'Bağlama & Ritim Eşlik', duration: '02:15', url: '' }
-      ]
-    }
-  ],
-  announcements: [
-    {
-      id: 'ann-1',
-      choirId: 'choir-1',
-      title: 'Haftalık Prova Hatırlatması',
-      body: 'Bu hafta Sivas Halayı ve uzun hava geçişleri üzerinde duracağız. Notalarınızı gözden geçirerek gelin.',
-      pinned: true,
-      createdAt: '13.12.2026 14:30',
-      readBy: ['korist-1']
-    }
-  ]
+const INITIAL_DATA = {users: [], choirs: [], songs: [], announcements: []};
+const REDIRECT_URL = window.location.origin + window.location.pathname;
+const checked = ({data,error}) => { if(error) throw error; return data; };
+const toUser = async (user) => {
+  const p = checked(await supabase.from('profiles').select('id,full_name,role,is_admin').eq('id',user.id).single());
+  return {id:p.id,name:p.full_name,email:user.email,role:p.role,isAdmin:p.is_admin};
 };
-
-const STORAGE_KEY = 'reduvar_sef_clean_v1';
-
-const SUPABASE_URL =
-  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_SUPABASE_URL) ||
-  (typeof window !== 'undefined' && window.__REDUVAR_SUPABASE__ && window.__REDUVAR_SUPABASE__.url) ||
-  'https://yqwgmgqpjzdzshiiceuz.supabase.co';
-
-const SUPABASE_ANON_KEY =
-  (typeof import.meta !== 'undefined' && import.meta.env && import.meta.env.VITE_SUPABASE_ANON_KEY) ||
-  (typeof window !== 'undefined' && window.__REDUVAR_SUPABASE__ && window.__REDUVAR_SUPABASE__.anonKey) ||
-  'sb_publishable_xJ1UlRgVJFOJOSEoWluhRA_DQyhjTqY';
-
-const REDIRECT_URL = 'https://reduvar.online/';
-
-async function sendSupabasePasswordReset(email) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error(
-      'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
-    );
-  }
-  const cleanUrl = SUPABASE_URL.trim()
-    .replace(/^['"\[]+|['"\]]+$/g, '')
-    .replace(/\/+$/, '');
-  const headers = {
-    'Content-Type': 'application/json',
-    apikey: SUPABASE_ANON_KEY.trim().replace(/^['"]+|['"]+$/g, '')
-  };
-
-  if (headers.apikey.startsWith('eyJ')) {
-    headers.Authorization = `Bearer ${headers.apikey}`;
-  }
-
-  const targetUrl = `${cleanUrl}/auth/v1/recover`;
-  const res = await fetch(targetUrl, {
-    method: 'POST',
-    headers,
-    body: JSON.stringify({
-      email: email.trim().toLowerCase(),
-      redirect_to: REDIRECT_URL
-    })
-  });
-
-  if (!res.ok) {
-    let errMsg = `Şifre sıfırlama isteği gönderilemedi (HTTP ${res.status} | URL: ${targetUrl}).`;
-    try {
-      const text = await res.text();
-      if (text && !text.trim().toLowerCase().startsWith('<html')) {
-        try {
-          const errData = JSON.parse(text);
-          const rawMsg =
-            errData.msg || errData.message || errData.error_description || errData.error || '';
-          if (/rate limit exceeded/i.test(rawMsg)) {
-            errMsg = 'Kısa sürede çok fazla e-posta gönderim isteği yapıldı. Lütfen biraz bekleyip tekrar deneyin.';
-          } else {
-            errMsg = rawMsg ? `${rawMsg} (${targetUrl})` : errMsg;
-          }
-        } catch {
-          errMsg = `${errMsg} | ${text.slice(0, 120)}`;
-        }
-      }
-    } catch {}
-    throw new Error(errMsg);
-  }
+const mediaUrl = async (r,bucket) => r.path ? {...r,url:checked(await supabase.storage.from(bucket).createSignedUrl(r.path,3600)).signedUrl} : r;
+async function loadStore(){
+ const [users,choirs,members,songs,anns] = (await Promise.all([
+ supabase.from('profiles').select('id,full_name,role,is_admin'),supabase.from('choirs').select('*'),supabase.from('choir_members').select('*'),supabase.from('songs').select('*').order('created_at',{ascending:false}),supabase.from('announcements').select('*').order('created_at',{ascending:false})])).map(checked);
+ const name=id=>users.find(u=>u.id===id)?.full_name||'Kullanıcı';
+ return {users:users.map(u=>({...u,name:u.full_name})),choirs:choirs.map(c=>({...c,conductorId:c.conductor_id,conductorName:name(c.conductor_id),memberIds:members.filter(m=>m.choir_id===c.id&&m.status==='approved').map(m=>m.user_id),pendingRequests:members.filter(m=>m.choir_id===c.id&&m.status==='pending').map(m=>({userId:m.user_id,userName:name(m.user_id),date:new Date(m.created_at).toLocaleDateString('tr-TR')}))})),songs:await Promise.all(songs.map(async r=>({...r,choirId:r.choir_id,toneTempo:r.tone_tempo||'',region:r.region||'',sheets:await Promise.all((r.sheets||[]).map(x=>mediaUrl(x,'choir-sheets'))),vocalRecords:await Promise.all((r.vocal_records||[]).map(x=>mediaUrl(x,'choir-media'))),instrumentRecords:await Promise.all((r.instrument_records||[]).map(x=>mediaUrl(x,'choir-media')))}))),announcements:anns.map(a=>({...a,choirId:a.choir_id,readBy:a.read_by||[],createdAt:new Date(a.created_at).toLocaleString('tr-TR')}))};
 }
-
-async function updateSupabasePassword({ accessToken, newPassword }) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error(
-      'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
-    );
-  }
-  const cleanUrl = SUPABASE_URL.trim()
-    .replace(/^['"\[]+|['"\]]+$/g, '')
-    .replace(/\/+$/, '');
-  const cleanKey = SUPABASE_ANON_KEY.trim().replace(/^['"]+|['"]+$/g, '');
-
-  const res = await fetch(`${cleanUrl}/auth/v1/user`, {
-    method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: cleanKey,
-      Authorization: `Bearer ${accessToken}`
-    },
-    body: JSON.stringify({
-      password: newPassword
-    })
-  });
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(
-      data.msg || data.message || data.error_description || 'Yeni şifre güncellenemedi.'
-    );
-  }
-  return data;
-}
-
-async function signUpWithSupabase({ email, password, name, role }) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error(
-      'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
-    );
-  }
-  const cleanUrl = SUPABASE_URL.replace(/\/+$/, '');
-  const res = await fetch(`${cleanUrl}/auth/v1/signup`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`,
-      RedirectTo: REDIRECT_URL
-    },
-    body: JSON.stringify({
-      email: email.trim().toLowerCase(),
-      password,
-      data: {
-        full_name: name.trim(),
-        role
-      }
-    })
-  });
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.msg || data.message || data.error_description || 'Kayıt işlemi başarısız oldu.');
-  }
-  return data;
-}
-
-async function signInWithSupabase({ email, password }) {
-  if (!SUPABASE_URL || !SUPABASE_ANON_KEY) {
-    throw new Error(
-      'Supabase bağlantı ayarları (VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY) tanımlanmamış.'
-    );
-  }
-  const cleanUrl = SUPABASE_URL.replace(/\/+$/, '');
-  const res = await fetch(`${cleanUrl}/auth/v1/token?grant_type=password`, {
-    method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-      apikey: SUPABASE_ANON_KEY,
-      Authorization: `Bearer ${SUPABASE_ANON_KEY}`
-    },
-    body: JSON.stringify({
-      email: email.trim().toLowerCase(),
-      password
-    })
-  });
-
-  const data = await res.json().catch(() => ({}));
-  if (!res.ok) {
-    throw new Error(data.msg || data.message || data.error_description || 'Giriş bilgileri doğrulanamadı.');
-  }
-  return data;
-}
-
 
 export default function App() {
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
-  const [store, setStore] = useState(() => {
-    try {
-      const saved = localStorage.getItem(STORAGE_KEY);
-      if (saved) {
-        const parsed = JSON.parse(saved);
-        return {
-          ...INITIAL_DATA,
-          ...parsed,
-          users: Array.isArray(parsed.users) && parsed.users.length > 0 ? parsed.users : INITIAL_DATA.users
-        };
-      }
-      return INITIAL_DATA;
-    } catch {
-      return INITIAL_DATA;
-    }
-  });
-
-  const [currentUser, setCurrentUser] = useState(() => {
-    try {
-      const savedUser = localStorage.getItem(`${STORAGE_KEY}_active_user`);
-      return savedUser ? JSON.parse(savedUser) : null;
-    } catch {
-      return null;
-    }
-  });
+  const [store, setStore] = useState(INITIAL_DATA);
+  const [busy,setBusy]=useState(false);
+  const [currentUser, setCurrentUser] = useState(null);
+  const [sessionLoading, setSessionLoading] = useState(true);
   const [authPortal, setAuthPortal] = useState(null); // null | 'conductor' | 'chorister'
   const [authMode, setAuthMode] = useState('login'); // 'login' | 'register' | 'reset'
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
@@ -263,7 +53,6 @@ export default function App() {
   const [selectedChoirId, setSelectedChoirId] = useState('choir-1');
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('Tümü');
-  const [partFilter, setPartFilter] = useState('Tümü');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState(null);
   const [waitingWorker, setWaitingWorker] = useState(null);
@@ -275,7 +64,6 @@ export default function App() {
   const [newSong, setNewSong] = useState({
     title: '', region: '', toneTempo: '', status: 'Bu Hafta Çalışılacaklar', note: '', sheets: [], vocalRecords: [], instrumentRecords: []
   });
-  const [vocalPart, setVocalPart] = useState('Tümü');
 
   // Yeni Koro & Duyuru Formları
   const [newChoirName, setNewChoirName] = useState('');
@@ -283,24 +71,26 @@ export default function App() {
   const [annForm, setAnnForm] = useState({ title: '', body: '', pinned: false });
 
   useEffect(() => {
-    try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
-    } catch (e) {
-      console.warn('Yerel depolama limiti:', e);
-    }
-  }, [store]);
-
-  useEffect(() => {
-    try {
-      if (currentUser) {
-        localStorage.setItem(`${STORAGE_KEY}_active_user`, JSON.stringify(currentUser));
-      } else {
-        localStorage.removeItem(`${STORAGE_KEY}_active_user`);
-      }
-    } catch (e) {
-      console.warn('Kullanıcı oturumu kaydedilemedi:', e);
-    }
-  }, [currentUser]);
+    let alive=true; let revision=0;
+    const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{
+      const ticket=++revision;
+      if(event==='PASSWORD_RECOVERY'){setRecoveryToken('active');setAuthPortal('chorister');setAuthMode('update_password');setCurrentUser(null);setSessionLoading(false);return;}
+      if(event==='SIGNED_OUT'){setCurrentUser(null);setStore(INITIAL_DATA);setShowAdminPanel(false);setSessionLoading(false);return;}
+      if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED') setTimeout(async()=>{
+        try {const u=session?.user?await toUser(session.user):null;if(alive&&ticket===revision)setCurrentUser(u);}
+        catch(e){if(alive&&ticket===revision)setAuthFeedback(e.message);}
+        finally{if(alive&&ticket===revision)setSessionLoading(false);}
+      },0);
+    });
+    return ()=>{alive=false;listener.subscription.unsubscribe();};
+  },[]);
+  useEffect(()=>{
+    if(!currentUser){setStore(INITIAL_DATA);return;}
+    let alive=true;
+    const refresh=()=>loadStore().then(x=>{if(alive)setStore(x);}).catch(e=>{if(alive)showToast(e.message);});
+    refresh(); const timer=setInterval(refresh,30000);
+    return ()=>{alive=false;clearInterval(timer);};
+  },[currentUser?.id]);
 
   // Ana Ekrana Ekle (PWA) için manifest ve ikon bağlantılarının eksiksiz yüklenmesi
   useEffect(() => {
@@ -485,371 +275,61 @@ export default function App() {
   const [recoveryToken, setRecoveryToken] = useState('');
   const [newPasswordForm, setNewPasswordForm] = useState({ password: '', confirmPassword: '' });
 
-  useEffect(() => {
-    try {
-      const hashStr = window.location.hash ? window.location.hash.slice(1) : '';
-      const searchStr = window.location.search ? window.location.search.slice(1) : '';
-      const hashParams = new URLSearchParams(hashStr);
-      const queryParams = new URLSearchParams(searchStr);
-
-      const type = hashParams.get('type') || queryParams.get('type');
-      const accessToken =
-        hashParams.get('access_token') ||
-        queryParams.get('access_token') ||
-        queryParams.get('token');
-      const errorDesc =
-        hashParams.get('error_description') || queryParams.get('error_description');
-
-      if (errorDesc) {
-        setAuthPortal((prev) => prev || 'conductor');
-        setAuthMode('reset');
-        setAuthFeedback(decodeURIComponent(errorDesc.replace(/\+/g, ' ')));
-      } else if ((type === 'recovery' && accessToken) || accessToken) {
-        setRecoveryToken(accessToken);
-        setAuthPortal((prev) => prev || 'conductor');
-        setAuthMode('update_password');
-        setAuthFeedback('');
-      }
-    } catch (e) {
-      console.warn('Sıfırlama bağlantısı okunamadı:', e);
-    }
-  }, []);
-
-  if (showAdminPanel) {
-    return (
-      <AdminPanel
-        onClose={() => setShowAdminPanel(false)}
-      />
-    );
-  }
-
-
   const handleNewPasswordSubmit = async (e) => {
     e.preventDefault();
-    setAuthFeedback('');
-
-    if (!newPasswordForm.password || newPasswordForm.password.length < 6) {
-      setAuthFeedback('Yeni şifre en az 6 karakter olmalıdır.');
-      return;
+    if (newPasswordForm.password.length < 8 || newPasswordForm.password !== newPasswordForm.confirmPassword) {
+      setAuthFeedback('Şifre en az 8 karakter olmalı ve iki alan eşleşmelidir.'); return;
     }
-    if (newPasswordForm.password !== newPasswordForm.confirmPassword) {
-      setAuthFeedback('Şifreler birbiriyle eşleşmiyor.');
-      return;
-    }
-    if (!recoveryToken) {
-      setAuthFeedback('Geçerli bir şifre sıfırlama oturumu bulunamadı. Lütfen yeni bir sıfırlama bağlantısı isteyin.');
-      return;
-    }
-
     setAuthSubmitting(true);
     try {
-      const data = await updateSupabasePassword({
-        accessToken: recoveryToken,
-        newPassword: newPasswordForm.password
-      });
-      const supaUser = data.user || data;
-      const resolvedRole = supaUser.user_metadata?.role || authPortal || 'conductor';
-      const loggedIn = {
-        id: supaUser.id || `user-${Date.now()}`,
-        name: supaUser.user_metadata?.full_name || supaUser.email?.split('@')[0] || 'Kullanıcı',
-        email: supaUser.email || authForm.email.trim().toLowerCase(),
-        role: resolvedRole,
-        accessToken: recoveryToken
-      };
-
-      if (window.location.hash) {
-        window.history.replaceState(null, '', window.location.pathname + window.location.search);
-      }
-
-      setRecoveryToken('');
-      setNewPasswordForm({ password: '', confirmPassword: '' });
-      setCurrentUser(loggedIn);
-      setActiveTab('wall');
-      showToast('Yeni şifreniz güncellendi ve giriş yapıldı.');
-    } catch (err) {
-      setAuthFeedback(err?.message || 'Şifre güncellenirken bir hata oluştu.');
-    } finally {
-      setAuthSubmitting(false);
-    }
+      const { error } = await supabase.auth.updateUser({ password: newPasswordForm.password });
+      if (error) throw error;
+      await supabase.auth.signOut();
+      setRecoveryToken(''); setAuthMode('login'); setAuthFeedback('Şifreniz güncellendi. Tekrar giriş yapın.');
+    } catch (err) { setAuthFeedback(err.message); } finally { setAuthSubmitting(false); }
   };
-
-  // Giriş / Kayıt / Sıfırlama İşlemi (Gerçek Supabase Auth İsteği)
   const handleAuthSubmit = async (e) => {
-    e.preventDefault();
-    setAuthFeedback('');
-    const normalizedEmail = authForm.email.trim().toLowerCase();
-
-    if (authMode === 'reset') {
-      if (!normalizedEmail) {
-        setAuthFeedback('Lütfen kayıtlı e-posta adresinizi yazın.');
-        return;
-      }
-      setAuthSubmitting(true);
-      try {
-        await sendSupabasePasswordReset(normalizedEmail);
-        setAuthFeedback(
-          'Şifre sıfırlama talebi gönderildi, E-posta kutunuzu (ve spam klasörünü) kontrol edin.'
-        );
-      } catch (err) {
-        setAuthFeedback(err?.message || 'Şifre sıfırlama isteği gönderilirken hata oluştu.');
-      } finally {
-        setAuthSubmitting(false);
-      }
-      return;
-    }
-
-    if (authMode === 'register') {
-      if (!authForm.name.trim() || !normalizedEmail || !authForm.password.trim()) {
-        setAuthFeedback('Lütfen ad soyad, e-posta ve şifre alanlarını doldurun.');
-        return;
-      }
-      setAuthSubmitting(true);
-      try {
-        const data = await signUpWithSupabase({
-          email: normalizedEmail,
-          password: authForm.password,
-          name: authForm.name,
-          role: authPortal
-        });
-
-        const supaUser = data.user || data;
-        if (data.access_token && supaUser?.id) {
-          const loggedIn = {
-            id: supaUser.id,
-            name: supaUser.user_metadata?.full_name || authForm.name.trim(),
-            email: supaUser.email || normalizedEmail,
-            role: supaUser.user_metadata?.role || authPortal,
-            accessToken: data.access_token
-          };
-          setCurrentUser(loggedIn);
-          setActiveTab(loggedIn.role === 'conductor' ? 'wall' : 'choirs');
-        } else {
-          setAuthFeedback(
-            'Kayıt isteği alındı. E-posta doğrulama açıksa gelen doğrulama bağlantısına tıkladıktan sonra giriş yapın.'
-          );
-        }
-      } catch (err) {
-        setAuthFeedback(err?.message || 'Kayıt işlemi sırasında hata oluştu.');
-      } finally {
-        setAuthSubmitting(false);
-      }
-      return;
-    }
-
-    // Giriş Yap (login)
-    if (!normalizedEmail || !authForm.password) {
-      setAuthFeedback('Lütfen e-posta ve şifrenizi girin.');
-      return;
-    }
-    setAuthSubmitting(true);
+    e.preventDefault(); setAuthFeedback(''); setAuthSubmitting(true);
+    const email = authForm.email.trim().toLowerCase();
     try {
-      const data = await signInWithSupabase({
-        email: normalizedEmail,
-        password: authForm.password
-      });
-      const supaUser = data.user || {};
-      const resolvedRole = supaUser.user_metadata?.role || authPortal;
-      if (authPortal && supaUser.user_metadata?.role && supaUser.user_metadata.role !== authPortal) {
-        setAuthFeedback(
-          `Bu hesap "${supaUser.user_metadata.role === 'conductor' ? 'Şef' : 'Korist'}" rolünde kayıtlı.`
-        );
-        return;
+      if (authMode === 'reset') {
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL });
+        if (error) throw error;
+        setAuthFeedback('Şifre sıfırlama bağlantısı için e-postanızı kontrol edin.'); return;
       }
-      const loggedIn = {
-        id: supaUser.id || `user-${Date.now()}`,
-        name: supaUser.user_metadata?.full_name || normalizedEmail.split('@')[0],
-        email: supaUser.email || normalizedEmail,
-        role: resolvedRole,
-        accessToken: data.access_token
-      };
-      setCurrentUser(loggedIn);
-      setActiveTab('wall');
-    } catch (err) {
-      setAuthFeedback(err?.message || 'Giriş yapılamadı.');
-    } finally {
-      setAuthSubmitting(false);
-    }
+      if (authMode === 'register') {
+        if (!authForm.name.trim() || authForm.password.length < 8) throw new Error('Adınızı girin; şifre en az 8 karakter olmalı.');
+        const { data, error } = await supabase.auth.signUp({ email, password: authForm.password, options: { emailRedirectTo: REDIRECT_URL, data: { full_name: authForm.name.trim(), requested_role: authPortal } } });
+        if (error) throw error;
+        if (data.session) await supabase.auth.signOut();
+        setAuthMode('login'); setAuthFeedback(authPortal === 'conductor' ? 'Şef hesabı için yönetici onayı gerekir.' : 'E-posta doğrulamasından sonra giriş yapabilirsiniz.'); return;
+      }
+      const { data, error } = await supabase.auth.signInWithPassword({ email, password: authForm.password });
+      if (error) throw error;
+      let user; try { user = await toUser(data.user); } catch(e) { await supabase.auth.signOut(); throw e; }
+      if (user.role !== authPortal) { await supabase.auth.signOut(); throw new Error('Bu hesap seçilen giriş türü için yetkili değil.'); }
+      setCurrentUser(user); setActiveTab(user.role === 'conductor' ? 'wall' : 'choirs');
+    } catch (err) { setAuthFeedback(err.message || 'İşlem başarısız.'); } finally { setAuthSubmitting(false); }
   };
+  if (showAdminPanel && currentUser?.isAdmin) return <AdminPanel onClose={() => setShowAdminPanel(false)} />;
+  if (sessionLoading) return <div className="p-8 text-center">Oturum kontrol ediliyor…</div>;
 
   // Koro İşlemleri
-  const handleCreateChoir = (e) => {
-    e.preventDefault();
-    if (!newChoirName.trim()) return;
-    const created = {
-      id: `choir-${Date.now()}`,
-      name: newChoirName.trim(),
-      description: newChoirDesc.trim() || 'Koro çalışma grubu',
-      conductorId: currentUser.id,
-      conductorName: currentUser.name,
-      memberIds: [],
-      pendingRequests: []
-    };
-    setStore((prev) => {
-      const next = { ...prev, choirs: [...prev.choirs, created] };
-      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(next)); } catch {}
-      return next;
-    });
-    setSelectedChoirId(created.id);
-    setNewChoirName('');
-    setNewChoirDesc('');
-    showToast(`"${created.name}" korosu oluşturuldu.`);
-  };
-
-  const handleDeleteChoir = (choirId) => {
-    setStore((prev) => ({
-      ...prev,
-      choirs: prev.choirs.filter((c) => c.id !== choirId)
-    }));
-    showToast('Koro silindi.');
-  };
-
-  const handleJoinRequest = (choirId) => {
-    setStore((prev) => ({
-      ...prev,
-      choirs: prev.choirs.map((c) => {
-        if (c.id !== choirId) return c;
-        if (c.memberIds.includes(currentUser.id) || c.pendingRequests.some((r) => r.userId === currentUser.id)) {
-          return c;
-        }
-        return {
-          ...c,
-          pendingRequests: [
-            ...c.pendingRequests,
-            { userId: currentUser.id, userName: currentUser.name, date: new Date().toLocaleDateString('tr-TR') }
-          ]
-        };
-      })
-    }));
-    showToast('Katılım talebiniz şefe iletildi.');
-  };
-
-  const handleRequestDecision = (choirId, userId, approve) => {
-    setStore((prev) => ({
-      ...prev,
-      choirs: prev.choirs.map((c) => {
-        if (c.id !== choirId) return c;
-        return {
-          ...c,
-          pendingRequests: c.pendingRequests.filter((r) => r.userId !== userId),
-          memberIds: approve ? [...new Set([...c.memberIds, userId])] : c.memberIds
-        };
-      })
-    }));
-    showToast(approve ? 'Korist onaylandı.' : 'Talep reddedildi.');
-  };
-
-  const handleRemoveMember = (choirId, userId) => {
-    setStore((prev) => ({
-      ...prev,
-      choirs: prev.choirs.map((c) =>
-        c.id === choirId ? { ...c, memberIds: c.memberIds.filter((id) => id !== userId) } : c
-      )
-    }));
-    showToast('Üye korodan çıkarıldı.');
-  };
-
-  // Dosya Yükleme Yardımcıları
-  const handleSheetUpload = (e) => {
-    const files = Array.from(e.target.files || []);
-    files.forEach((file) => {
-      const reader = new FileReader();
-      reader.onload = () => {
-        setNewSong((prev) => ({
-          ...prev,
-          sheets: [...prev.sheets, { id: `sh-${Date.now()}-${Math.random()}`, name: file.name, url: reader.result }]
-        }));
-      };
-      reader.readAsDataURL(file);
-    });
-  };
-
-  const handleAudioUpload = (e, category) => {
-    const file = e.target.files?.[0];
-    if (!file) return;
-    const isVideo = file.type.startsWith('video/');
-    const url = URL.createObjectURL(file);
-    const entry = {
-      id: `aud-${Date.now()}`,
-      title: file.name.replace(/\.[^/.]+$/, ''),
-      part: category === 'vocal' ? vocalPart : 'Saz',
-      mediaType: isVideo ? 'video' : 'audio',
-      ext: file.name.split('.').pop() || (isVideo ? 'mp4' : 'mp3'),
-      duration: isVideo ? 'Video Kaydı' : 'Ses Dosyası',
-      url
-    };
-    setNewSong((prev) => ({
-      ...prev,
-      [category === 'vocal' ? 'vocalRecords' : 'instrumentRecords']: [
-        ...prev[category === 'vocal' ? 'vocalRecords' : 'instrumentRecords'],
-        entry
-      ]
-    }));
-  };
-
-  const handlePublishSong = (e) => {
-    e.preventDefault();
-    if (!activeChoir || !newSong.title.trim()) return;
-    const created = {
-      ...newSong,
-      id: `song-${Date.now()}`,
-      choirId: activeChoir.id
-    };
-    setStore((prev) => ({ ...prev, songs: [created, ...prev.songs] }));
-    setNewSong({ title: '', region: '', toneTempo: '', status: 'Bu Hafta Çalışılacaklar', note: '', sheets: [], vocalRecords: [], instrumentRecords: [] });
-    setActiveTab('wall');
-    showToast(`"${created.title}" repertuvara eklendi.`);
-  };
-
-  const handleDeleteSongRecord = (songId, category, recordId) => {
-    setStore((prev) => ({
-      ...prev,
-      songs: prev.songs.map((s) => {
-        if (s.id !== songId) return s;
-        const key = category === 'vocal' ? 'vocalRecords' : 'instrumentRecords';
-        return { ...s, [key]: s[key].filter((r) => r.id !== recordId) };
-      })
-    }));
-    showToast('Ses kaydı silindi.');
-  };
-
-  // Duyuru ve Bildirim
-  const handlePublishAnnouncement = async (e) => {
-    e.preventDefault();
-    if (!activeChoir || !annForm.title.trim() || !annForm.body.trim()) return;
-    const created = {
-      id: `ann-${Date.now()}`,
-      choirId: activeChoir.id,
-      title: annForm.title.trim(),
-      body: annForm.body.trim(),
-      pinned: annForm.pinned,
-      createdAt: new Date().toLocaleString('tr-TR', { dateStyle: 'short', timeStyle: 'short' }),
-      readBy: []
-    };
-    setStore((prev) => ({ ...prev, announcements: [created, ...prev.announcements] }));
-    setAnnForm({ title: '', body: '', pinned: false });
-
-    if ('Notification' in window) {
-      if (Notification.permission === 'granted') {
-        new Notification(`REduvar ŞEF • ${activeChoir.name}`, {
-          body: `${created.title}: ${created.body}`,
-          icon: '/icons/icon-192.png'
-        });
-      } else if (Notification.permission !== 'denied') {
-        await Notification.requestPermission();
-      }
-    }
-    showToast('Duyuru yayınlandı ve koristlere bildirim gönderildi.');
-  };
-
-  const handleMarkAnnRead = (annId) => {
-    if (!currentUser) return;
-    setStore((prev) => ({
-      ...prev,
-      announcements: prev.announcements.map((a) =>
-        a.id === annId ? { ...a, readBy: [...new Set([...(a.readBy || []), currentUser.id])] } : a
-      )
-    }));
-  };
+  const mutate = async (fn,msg) => {if(busy)return;setBusy(true);try{await fn();setStore(await loadStore());if(msg)showToast(msg);}catch(e){showToast(e.message||'İşlem başarısız.');}finally{setBusy(false);}};
+  const handleCreateChoir=e=>{e.preventDefault();if(!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');},'Koro oluşturuldu.');};
+  const handleDeleteChoir=id=>{if(window.confirm('Koro silinsin mi?'))mutate(async()=>checked(await supabase.from('choirs').delete().eq('id',id).select().single()),'Koro silindi.');};
+  const handleJoinRequest=id=>mutate(async()=>checked(await supabase.from('choir_members').insert({choir_id:id,user_id:currentUser.id,status:'pending'})),'Katılım talebi gönderildi.');
+  const handleRequestDecision=(id,uid,approve)=>mutate(async()=>checked(await (approve?supabase.from('choir_members').update({status:'approved'}):supabase.from('choir_members').delete()).eq('choir_id',id).eq('user_id',uid).eq('status','pending').select().single()),approve?'Korist onaylandı.':'Talep reddedildi.');
+  const handleRemoveMember=(id,uid)=>mutate(async()=>checked(await supabase.from('choir_members').delete().eq('choir_id',id).eq('user_id',uid).select().single()),'Üye çıkarıldı.');
+  const handleSheetUpload=e=>{const files=Array.from(e.target.files||[]);setNewSong(p=>({...p,sheets:[...p.sheets,...files.map(file=>({id:crypto.randomUUID(),name:file.name,file,url:URL.createObjectURL(file)}))]}));};
+  const handleAudioUpload=(e,category)=>{const file=e.target.files?.[0];if(!file)return;const key=category==='vocal'?'vocalRecords':'instrumentRecords';setNewSong(p=>({...p,[key]:[...p[key],{id:crypto.randomUUID(),title:file.name,part:'Tümü',mediaType:file.type.startsWith('video/')?'video':'audio',ext:file.name.split('.').pop(),duration:'Kayıt',file,url:URL.createObjectURL(file)}]}));};
+  const handlePublishSong=e=>{e.preventDefault();if(!activeChoir||!newSong.title.trim())return;mutate(async()=>{
+    const uploaded=[]; const upload=async(r,bucket)=>{const {file,url,...meta}=r;const path=`${activeChoir.id}/${crypto.randomUUID()}.${(file.name.split('.').pop()||'bin').replace(/[^a-zA-Z0-9]/g,'')}`;checked(await supabase.storage.from(bucket).upload(path,file));uploaded.push({bucket,path});return {...meta,path};};
+    try{const sheets=[];const vocals=[];const instruments=[];for(const r of newSong.sheets)sheets.push(await upload(r,'choir-sheets'));for(const r of newSong.vocalRecords)vocals.push(await upload(r,'choir-media'));for(const r of newSong.instrumentRecords)instruments.push(await upload(r,'choir-media'));checked(await supabase.from('songs').insert({choir_id:activeChoir.id,title:newSong.title.trim(),region:newSong.region,tone_tempo:newSong.toneTempo,status:newSong.status,note:newSong.note,sheets,vocal_records:vocals,instrument_records:instruments,created_by:currentUser.id}));}catch(e){for(const r of uploaded)await supabase.storage.from(r.bucket).remove([r.path]);throw e;}
+    setNewSong({title:'',region:'',toneTempo:'',status:'Bu Hafta Çalışılacaklar',note:'',sheets:[],vocalRecords:[],instrumentRecords:[]});setActiveTab('wall');},'Eser yayınlandı.');};
+  const handleDeleteSongRecord=(id,category,rid)=>mutate(async()=>{const song=store.songs.find(s=>s.id===id);const key=category==='vocal'?'vocalRecords':'instrumentRecords';const column=category==='vocal'?'vocal_records':'instrument_records';const rec=song[key].find(r=>r.id===rid);checked(await supabase.from('songs').update({[column]:song[key].filter(r=>r.id!==rid).map(({url,...r})=>r)}).eq('id',id).select().single());if(rec?.path)checked(await supabase.storage.from('choir-media').remove([rec.path]));},'Kayıt silindi.');
+  const handlePublishAnnouncement=e=>{e.preventDefault();if(!activeChoir||!annForm.title.trim()||!annForm.body.trim())return;mutate(async()=>{checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,created_by:currentUser.id}));setAnnForm({title:'',body:'',pinned:false});},'Duyuru yayınlandı.');};
+  const handleMarkAnnRead=id=>mutate(async()=>checked(await supabase.rpc('mark_announcement_read',{p_announcement_id:id})));
 
   const handleInstallPwa = async () => {
     if (installPrompt) {
@@ -916,21 +396,12 @@ export default function App() {
                   </div>
                   <div>
                     <div className="font-bold text-slate-900">Korist Girişi</div>
-                    <div className="text-xs text-slate-500">Korolara katıl, notaları ve parti kayıtlarını çalış</div>
+                    <div className="text-xs text-slate-500">Korolara katıl, notaları ve kayıtları çalış</div>
                   </div>
                 </div>
                 <span className="text-slate-700 font-bold group-hover:translate-x-1 transition">→</span>
               </button>
 
-              <div className="pt-2 flex justify-end">
-                <button
-                  type="button"
-                  onClick={() => setShowAdminPanel(true)}
-                  className="text-[11px] font-medium text-slate-400 hover:text-red-700 transition px-2 py-1 rounded-lg hover:bg-slate-50"
-                >
-                  Yönetici Girişi
-                </button>
-              </div>
             </div>
           ) : (
             <form
@@ -1120,19 +591,19 @@ export default function App() {
               </div>
               <div className="text-[11px] text-slate-500 flex items-center gap-1">
                 {isOnline ? <Wifi className="w-3 h-3 text-emerald-600" /> : <WifiOff className="w-3 h-3 text-amber-600" />}
-                <span>{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı Önbellek'}</span>
+                <span>{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı'}</span>
               </div>
             </div>
           </div>
 
           <div className="flex items-center gap-2">
-            <button
+            {currentUser.isAdmin && (            <button
               type="button"
               onClick={() => setShowAdminPanel(true)}
               className="px-2.5 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold transition"
             >
               Yönetim Paneli
-            </button>
+            </button>)}
             <button
               onClick={handleInstallPwa}
               title="Uygulamayı Yükle"
@@ -1142,7 +613,7 @@ export default function App() {
               <span className="hidden sm:inline">Uygulamayı Yükle</span>
             </button>
             <button
-              onClick={() => setCurrentUser(null)}
+              onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }}
               title="Çıkış Yap"
               className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
             >
@@ -1252,9 +723,7 @@ export default function App() {
                   </div>
                 ) : (
                   choirSongs.map((song) => {
-                    const filteredVocals = song.vocalRecords.filter(
-                      (r) => partFilter === 'Tümü' || r.part === partFilter || r.part === 'Tümü'
-                    );
+                    const filteredVocals = song.vocalRecords;
                     return (
                       <article key={song.id} className="bg-white rounded-3xl border border-slate-200/90 shadow-xs overflow-hidden">
                         <div className="p-4 border-b border-slate-100 flex items-start justify-between gap-2">
@@ -1309,19 +778,7 @@ export default function App() {
                               <span className="text-xs font-extrabold text-red-700 flex items-center gap-1.5">
                                 <Mic className="w-3.5 h-3.5" /> SES KAYDI ({filteredVocals.length})
                               </span>
-                              <div className="flex gap-1 overflow-x-auto">
-                                {['Tümü', 'Soprano', 'Alto', 'Tenor', 'Bas'].map((p) => (
-                                  <button
-                                    key={p}
-                                    onClick={() => setPartFilter(p)}
-                                    className={`px-2 py-0.5 rounded text-[10px] font-bold ${
-                                      partFilter === p ? 'bg-slate-800 text-white' : 'bg-slate-100 text-slate-600'
-                                    }`}
-                                  >
-                                    {p}
-                                  </button>
-                                ))}
-                              </div>
+
                             </div>
                             <div className="space-y-2">
                               {filteredVocals.length === 0 ? (
@@ -1331,9 +788,7 @@ export default function App() {
                                   <div key={rec.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-center justify-between gap-2">
                                     <div className="min-w-0 flex-1">
                                       <div className="flex items-center gap-1.5">
-                                        <span className="px-1.5 py-0.5 rounded bg-red-100 text-red-800 text-[10px] font-bold">
-                                          {rec.part || 'Tümü'}
-                                        </span>
+
                                         <span className="text-xs font-bold text-slate-800 truncate">{rec.title}</span>
                                       </div>
                                       {rec.url ? (
@@ -1522,17 +977,7 @@ export default function App() {
                 <div className="text-xs font-extrabold text-red-700 flex items-center gap-1">
                   <Mic className="w-3.5 h-3.5" /> SES KAYDI ({newSong.vocalRecords.length})
                 </div>
-                <select
-                  value={vocalPart}
-                  onChange={(e) => setVocalPart(e.target.value)}
-                  className="w-full px-2.5 py-1.5 rounded-lg border border-slate-200 text-xs bg-white"
-                >
-                  <option value="Tümü">Parti: Tümü (Koro Geneli)</option>
-                  <option value="Soprano">Parti: Soprano</option>
-                  <option value="Alto">Parti: Alto</option>
-                  <option value="Tenor">Parti: Tenor</option>
-                  <option value="Bas">Parti: Bas</option>
-                </select>
+
                 <label className="flex items-center justify-center gap-1.5 py-2 px-3 rounded-xl bg-red-700 text-white text-xs font-bold cursor-pointer">
                   <FileAudio className="w-3.5 h-3.5" />
                   <span>Ses Kaydı Yükle</span>
@@ -1565,6 +1010,7 @@ export default function App() {
         {/* 3. ÜYELER (ŞEF) */}
         {activeTab === 'members' && isConductor && activeChoir && (
           <div className="space-y-4">
+            <div className="bg-white rounded-2xl p-4 space-y-2"><h3 className="font-bold">Korist ekle</h3><select className="w-full border rounded p-2" value="" onChange={e=>{const uid=e.target.value;if(uid)mutate(async()=>checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'})),'Korist eklendi.');}}><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
             <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
               <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-red-700" />
@@ -1668,7 +1114,7 @@ export default function App() {
             {isConductor && activeChoir && (
               <form onSubmit={handlePublishAnnouncement} className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
                 <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
-                  <Bell className="w-4 h-4 text-red-700" /> Yeni Duyuru Yayınla (Koristlere Bildirim Gider)
+                  <Bell className="w-4 h-4 text-red-700" /> Yeni Duyuru Yayınla
                 </h3>
                 <input
                   required
