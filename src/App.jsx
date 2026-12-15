@@ -468,7 +468,7 @@ export default function App() {
       try {
         await sendSupabasePasswordReset(normalizedEmail);
         setAuthFeedback(
-          'Şifre sıfırlama talebi Supabase Auth üzerinden gönderildi. E-posta kutunuzu (ve spam klasörünü) kontrol edin.'
+          'Şifre sıfırlama talebi gönderildi, E-posta kutunuzu (ve spam klasörünü) kontrol edin.'
         );
       } catch (err) {
         setAuthFeedback(err?.message || 'Şifre sıfırlama isteği gönderilirken hata oluştu.');
