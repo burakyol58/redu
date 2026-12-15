@@ -119,6 +119,74 @@ export default function App() {
     }
   }, [store]);
 
+  // Ana Ekrana Ekle (PWA) için manifest ve ikon bağlantılarının eksiksiz yüklenmesi
+  useEffect(() => {
+    const svgLogo = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><circle cx='256' cy='256' r='248' fill='#ffffff' stroke='#b91c1c' stroke-width='16'/><g stroke='#94a3b8' stroke-opacity='0.35' stroke-width='4' fill='none'><line x1='70' y1='170' x2='442' y2='170'/><line x1='70' y1='190' x2='442' y2='190'/><line x1='70' y1='210' x2='442' y2='210'/><line x1='70' y1='230' x2='442' y2='230'/><line x1='70' y1='250' x2='442' y2='250'/></g><path d='M295 385c-24 12-56 7-73-13-18-21-16-54 4-73 18-16 45-18 65-3 14 10 20 27 17 44-3 12-11 21-22 25-6 2-12-2-14-8-2-6 2-12 8-14 4-2 7-5 8-9 2-7-2-15-8-19-10-8-25-7-34 2-11 10-12 27-3 39 10 12 28 15 42 7 21-11 31-36 27-61l-20-116c-36 25-61 64-61 108 0 66 54 120 120 120 30 0 58-11 80-30 4-4 11-3 15 1 4 4 3 11-1 15-26 23-59 36-94 36-78 0-142-64-142-142 0-55 32-104 79-128l-17-98c-6-33 8-68 35-88 5-3 12-2 15 3 2 3 3 6 2 9l-24 123 21 121c7 38-9 75-42 92z' fill='#b91c1c'/><text x='256' y='452' text-anchor='middle' font-family='Arial, sans-serif' font-weight='900' font-size='54' fill='#0f172a'>REduvar ŞEF</text></svg>`;
+    const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgLogo)}`;
+
+    const setLink = (rel, href, sizes = '', type = '') => {
+      let el = document.querySelector(`link[rel="${rel}"]${sizes ? `[sizes="${sizes}"]` : ''}`);
+      if (!el) {
+        el = document.createElement('link');
+        el.rel = rel;
+        if (sizes) el.sizes = sizes;
+        document.head.appendChild(el);
+      }
+      if (type) el.type = type;
+      el.href = href;
+    };
+
+    setLink('icon', '/icons/icon-192.png', '', 'image/png');
+    setLink('apple-touch-icon', '/icons/icon-192.png', '192x192', 'image/png');
+
+    const manifestObj = {
+      name: 'REduvar ŞEF – Koro Stüdyosu',
+      short_name: 'REduvar ŞEF',
+      description: 'Koro Repertuvar, Nota ve Ses/Video Stüdyosu',
+      start_url: './',
+      scope: './',
+      display: 'standalone',
+      background_color: '#f8fafc',
+      theme_color: '#b91c1c',
+      icons: [
+        {
+          src: '/icons/icon-192.png',
+          sizes: '192x192',
+          type: 'image/png',
+          purpose: 'any maskable'
+        },
+        {
+          src: '/icons/icon-512.png',
+          sizes: '512x512',
+          type: 'image/png',
+          purpose: 'any maskable'
+        },
+        {
+          src: svgDataUrl,
+          sizes: 'any',
+          type: 'image/svg+xml',
+          purpose: 'any'
+        }
+      ]
+    };
+
+    const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
+    const manifestUrl = URL.createObjectURL(blob);
+    setLink('manifest', manifestUrl);
+
+    let themeMeta = document.querySelector('meta[name="theme-color"]');
+    if (!themeMeta) {
+      themeMeta = document.createElement('meta');
+      themeMeta.name = 'theme-color';
+      document.head.appendChild(themeMeta);
+    }
+    themeMeta.content = '#b91c1c';
+
+    return () => {
+      URL.revokeObjectURL(manifestUrl);
+    };
+  }, []);
+
   useEffect(() => {
     const onOnline = () => setIsOnline(true);
     const onOffline = () => setIsOnline(false);
