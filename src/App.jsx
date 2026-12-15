@@ -84,7 +84,7 @@ function NotaStudio({choir,songs,editable}) {
  const [pageView,setPageView]=useState(false);
  const ordered=(ids||[]).map(id=>songs.find(s=>s.id===id)).filter(Boolean);const pages=ordered.flatMap(s=>s.sheets.map(sh=>({s,sh})));const item=pages[page];
  const move=(i,d)=>setIds(old=>{const a=old.filter(id=>songs.some(s=>s.id===id));[a[i],a[i+d]]=[a[i+d],a[i]];return a;});
- return <section className="p-3 space-y-2"><button className={toolButton} onClick={()=>setOpen(!open)}>Nota Stüdyosu</button>{open&&<div className="space-y-2">{error&&<p className="text-red-700 text-xs">{error}</p>}{ids===null?<p>Liste yükleniyor…</p>:<>{ordered.map((s,i)=><div key={s.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{i+1}. {s.title}</span>{editable&&<><button disabled={i===0||busy} onClick={()=>move(i,-1)}>↑</button><button disabled={i===ordered.length-1||busy} onClick={()=>move(i,1)}>↓</button><button disabled={busy} onClick={()=>setIds(ids.filter(id=>id!==s.id))}>✕</button></>}</div>)}{editable&&<><select className="w-full border rounded p-2" value="" disabled={busy} onChange={e=>{if(e.target.value)setIds([...ids,e.target.value]);}}><option value="">Konser listesine eser ekle</option>{songs.filter(s=>!ids.includes(s.id)).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><button className={toolButton} disabled={busy} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_concert_orders').upsert({choir_id:choir.id,song_ids:ordered.map(s=>s.id)}));setError('Sıralama kaydedildi.');}catch(e){setError(e.message);}finally{setBusy(false);}}}>Sıralamayı Kaydet</button></>} <button className={toolButton} disabled={!pages.length} onClick={()=>{setPage(0);setZoom(1);setPageView(true);}}>Notaları Aç</button></>}</div>}{pageView&&item&&<div className="fixed inset-0 z-[90] bg-white flex flex-col"><div className="flex flex-wrap gap-2 p-3 items-center"><strong className="flex-1">{item.s.title} · {page+1}/{pages.length}</strong><button onClick={()=>setPageView(false)}>Kapat ✕</button><button disabled={!page} onClick={()=>setPage(page-1)}>Önceki</button><button disabled={page>=pages.length-1} onClick={()=>setPage(page+1)}>Sonraki</button><button onClick={()=>setZoom(Math.max(.5,zoom-.25))}>−</button><button onClick={()=>setZoom(Math.min(3,zoom+.25))}>+</button></div><div className="flex-1 overflow-auto">{isPdfSheet(item.sh)?<iframe title={item.sh.name} src={item.sh.url} style={{width:`${zoom*100}%`,height:'100%'}}/>:<img src={item.sh.url} alt={item.sh.name} style={{width:`${zoom*100}%`,maxWidth:'none'}}/>}</div></div>}</section>;
+ return <section className="p-3 space-y-2"><button className={toolButton} onClick={()=>setOpen(!open)}>Nota Stüdyosu</button>{open&&<div className="space-y-2">{error&&<p className="text-red-700 text-xs">{error}</p>}{ids===null?<p>Liste yükleniyor…</p>:<>{ordered.map((s,i)=><div key={s.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{i+1}. {s.title}</span>{editable&&<><button disabled={i===0||busy} onClick={()=>move(i,-1)}>↑</button><button disabled={i===ordered.length-1||busy} onClick={()=>move(i,1)}>↓</button><button disabled={busy} onClick={()=>setIds(ids.filter(id=>id!==s.id))}>✕</button></>}</div>)}{editable&&<><select className="w-full border rounded p-2" value="" disabled={busy} onChange={e=>{if(e.target.value)setIds([...ids,e.target.value]);}}><option value="">Konser listesine eser ekle</option>{songs.filter(s=>!ids.includes(s.id)).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><button className={toolButton} disabled={busy} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_concert_orders').upsert({choir_id:choir.id,song_ids:ordered.map(s=>s.id)}));setError('Sıralama kaydedildi.');}catch(e){setError(e.message);}finally{setBusy(false);}}}>Sıralamayı Kaydet</button></>} <button className={toolButton} disabled={!pages.length} onClick={()=>{setPage(0);setZoom(1);setPageView(true);}}>Notaları Aç</button></>}</div>}{pageView&&item&&<div className="fixed inset-0 z-[90] bg-white flex flex-col"><div className="flex flex-wrap gap-2 p-3 items-center"><strong className="flex-1">{item.s.title} · {page+1}/{pages.length}</strong><button onClick={()=>setPageView(false)}>Kapat ✕</button><button disabled={!page} onClick={()=>setPage(page-1)}>Önceki</button><button disabled={page>=pages.length-1} onClick={()=>setPage(page+1)}>Sonraki</button><button onClick={()=>setZoom(Math.max(.5,zoom-.25))}>−</button><button onClick={()=>setZoom(1)}>{Math.round(zoom*100)}%</button><button onClick={()=>setZoom(Math.min(3,zoom+.25))}>+</button></div><div className="flex-1 overflow-auto">{isPdfSheet(item.sh)?<iframe title={item.sh.name} src={item.sh.url} style={{width:`${zoom*100}%`,height:'100%'}}/>:<img src={item.sh.url} alt={item.sh.name} style={{width:`${zoom*100}%`,maxWidth:'none'}}/>}</div></div>}</section>;
 }
 function Attendance({choir,user,users}) {
  const [date,setDate]=useState(()=>new Date().toLocaleDateString('sv-SE')),[rows,setRows]=useState(null),[draft,setDraft]=useState({}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);const edit=choir.conductorId===user.id;
@@ -925,8 +925,8 @@ export default function App() {
                             <div className="flex gap-2 overflow-x-auto pb-1">
                               {song.sheets.map((sh, idx) => (
                                 <div key={sh.id} className="shrink-0 w-28 space-y-1">
-                                {isPdfSheet(sh) ? <a href={sh.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center w-full h-32 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-bold p-2 break-all"><span>PDF</span><span>{sh.name}</span><span>Notayı Aç</span></a> : <button
-                                  onClick={() => { setZoomImage(sh.url); setZoomLevel(1); }}
+                                {isPdfSheet(sh) ? <button type="button" onClick={()=>{setZoomImage(sh);setZoomLevel(1);}} className="flex flex-col items-center justify-center w-full h-32 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-bold p-2 break-all"><span>PDF</span><span>{sh.name}</span><span>Notayı Aç</span></button> : <button
+                                  onClick={() => { setZoomImage(sh); setZoomLevel(1); }}
                                   className="relative shrink-0 w-24 h-32 rounded-xl border border-slate-200 overflow-hidden group"
                                 >
                                   <img src={sh.url} alt={`Sayfa ${idx + 1}`} className="w-full h-full object-cover" />
@@ -1466,11 +1466,11 @@ export default function App() {
         <div className="fixed inset-0 z-50 bg-slate-950/90 flex flex-col">
           <div className="p-4 flex items-center justify-between text-white">
             <div className="flex items-center gap-2">
-              <button onClick={() => setZoomLevel((z) => Math.max(1, z - 0.5))} className="p-2 rounded-xl bg-white/10">
+              <button onClick={() => setZoomLevel((z) => Math.max(.5, z - .25))} className="p-2 rounded-xl bg-white/10">
                 <ZoomOut className="w-4 h-4" />
               </button>
-              <span className="text-xs font-bold">%{Math.round(zoomLevel * 100)}</span>
-              <button onClick={() => setZoomLevel((z) => Math.min(2.5, z + 0.5))} className="p-2 rounded-xl bg-white/10">
+              <button onClick={()=>setZoomLevel(1)} className="text-xs font-bold p-2">%{Math.round(zoomLevel * 100)}</button>
+              <button onClick={() => setZoomLevel((z) => Math.min(3, z + .25))} className="p-2 rounded-xl bg-white/10">
                 <ZoomIn className="w-4 h-4" />
               </button>
             </div>
@@ -1478,13 +1478,8 @@ export default function App() {
               <X className="w-4 h-4" />
             </button>
           </div>
-          <div className="flex-1 overflow-auto flex items-center justify-center p-4">
-            <img
-              src={zoomImage}
-              alt="Nota Yakın Görünüm"
-              style={{ transform: `scale(${zoomLevel})`, transformOrigin: 'center center' }}
-              className="max-w-full rounded-xl transition-transform"
-            />
+          <div className="flex-1 min-h-0 overflow-auto bg-white">
+            {isPdfSheet(zoomImage) ? <><a className="block p-2 text-sm text-red-700" href={zoomImage.url} target="_blank" rel="noopener noreferrer">PDF ayrı aç</a><iframe title={zoomImage.name} src={zoomImage.url} style={{width:`${zoomLevel*100}%`,height:'95%',border:0}} /></> : <img src={zoomImage.url} alt={zoomImage.name} style={{width:`${zoomLevel*100}%`,maxWidth:'none',height:'auto'}} />}
           </div>
         </div>
       )}
