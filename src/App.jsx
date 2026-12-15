@@ -50,6 +50,29 @@ const parseVideoLink = raw => {
   } catch {}
   return null;
 };
+// Load the YouTube player only after the user clicks the preview.
+const VideoPreview = ({record, onDelete}) => {
+  const link = parseVideoLink(record.externalUrl || '');
+  const [playing,setPlaying] = useState(false);
+  const [imageFailed,setImageFailed] = useState(false);
+  if (!link) return <div className="text-xs text-slate-500">Geçersiz video bağlantısı {onDelete && <button onClick={onDelete}>Sil</button>}</div>;
+  return <div className="w-full max-w-md overflow-hidden rounded-xl border border-slate-200 bg-white">
+    {link.provider === 'youtube' && (playing ?
+      <iframe title={record.title || 'YouTube Videosu'} src={`https://www.youtube-nocookie.com/embed/${link.videoId}?autoplay=1&playsinline=1`} className="block w-full aspect-video bg-black" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" /> :
+      <button type="button" onClick={()=>setPlaying(true)} aria-label="YouTube videosunu oynat" className="relative block w-full aspect-video overflow-hidden bg-slate-900">
+        {!imageFailed && <img src={`https://i.ytimg.com/vi/${link.videoId}/hqdefault.jpg`} alt="Video kapak görseli" loading="lazy" onError={()=>setImageFailed(true)} className="absolute inset-0 w-full h-full object-cover" />}
+        <span className="absolute inset-0 flex items-center justify-center"><span className="rounded-xl bg-red-700 px-5 py-3 text-white shadow-lg" aria-hidden="true">▶</span></span>
+      </button>)}
+    <div className="p-3 space-y-2 text-xs">
+      <p className="font-bold text-slate-800">{record.title || (link.provider==='youtube'?'YouTube Videosu':'Instagram Videosu')}</p>
+      <div className="flex flex-wrap items-center gap-3">
+        <a href={link.externalUrl} target="_blank" rel="noopener noreferrer" className="text-red-700 font-bold underline">{link.provider==='youtube'?"YouTube'da Aç":"Instagram'da Aç"}</a>
+        {playing && <button type="button" onClick={()=>setPlaying(false)} className="text-slate-600">Videoyu Kapat</button>}
+        {onDelete && <button type="button" onClick={onDelete} className="ml-auto text-red-700">Sil</button>}
+      </div>
+    </div>
+  </div>;
+};
 const INITIAL_DATA = {users: [], choirs: [], songs: [], announcements: []};
 const REDIRECT_URL = window.location.origin + window.location.pathname;
 const checked = ({data,error}) => { if(error) throw error; return data; };
@@ -1075,7 +1098,7 @@ export default function App() {
                           </div>
                         <div className="border-t pt-3 space-y-2"><div className="flex justify-between text-xs font-bold"><span>VİDEO BAĞLANTILARI</span>{canEdit&&<button onClick={()=>addExistingVideo(song)}>+ Ekle</button>}</div>
                         {!song.instrumentRecords.some(r=>r.mediaType==='external')&&<p className="text-xs text-slate-400">Henüz bağlantı eklenmedi.</p>}
-                        {song.instrumentRecords.filter(r=>r.mediaType==='external').map(r=>{const link=parseVideoLink(r.externalUrl||'');return <div key={r.id} className="flex gap-2 text-xs">{link&&<a className="flex-1 underline text-red-700" href={link.externalUrl} target="_blank" rel="noopener noreferrer">{r.title}</a>}{canEdit&&<button onClick={()=>handleDeleteSongRecord(song.id,'instrument',r.id)}>Sil</button>}</div>;})}</div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{song.instrumentRecords.filter(r=>r.mediaType==='external').map(r=><VideoPreview key={`${r.id}-${r.externalUrl}`} record={r} onDelete={canEdit?()=>handleDeleteSongRecord(song.id,'instrument',r.id):undefined}/>)}</div></div>
                         {canEdit&&<div className="flex justify-end gap-4 border-t pt-3 text-xs font-bold"><button onClick={()=>editSongField(song,'title',song.title)}>Düzenle</button><button disabled={busy} onClick={()=>archiveSong(song)}>Arşivle</button><button className="text-red-700" onClick={()=>deleteExistingSong(song)}>Eseri sil</button></div>}
                         </div>
                         </div>}
