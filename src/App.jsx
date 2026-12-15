@@ -5,8 +5,19 @@ import {
   Music, Users, Bell, Settings, Plus, Home, LogOut, Check, X,
   Download, Trash2, Search, ZoomIn, ZoomOut,
   Upload, Pin, Wifi, WifiOff, Smartphone, ShieldCheck, ChevronDown,
-  Folder, FolderOpen, FileAudio, Mic, Guitar, UserPlus, Clock, CheckCircle2, Eye, Video
+  Folder, FolderOpen, FileAudio, Mic, Guitar, UserPlus, Clock, CheckCircle2, Eye, EyeOff, Video
 } from 'lucide-react';
+
+// Şifre alanlarında bağımsız göster/gizle kontrolü.
+function PasswordInput({ className = '', ...props }) {
+  const [visible, setVisible] = useState(false);
+  return <div className="relative">
+    <input {...props} type={visible ? 'text' : 'password'} className={`${className} w-full`} style={{paddingRight: '3rem'}} />
+    <button type="button" onClick={() => setVisible(v => !v)} aria-label={visible ? 'Şifreyi gizle' : 'Şifreyi göster'} aria-pressed={visible} className="absolute inset-y-0 right-0 w-11 flex items-center justify-center text-slate-500 hover:text-slate-900">
+      {visible ? <EyeOff size={19} aria-hidden="true" /> : <Eye size={19} aria-hidden="true" />}
+    </button>
+  </div>;
+}
 
 // Özel SVG Sol Anahtarı ve Müzikal Motifler
 const TrebleClef = ({ className = "w-5 h-5" }) => (
@@ -122,7 +133,7 @@ function AccountDetails({user,onSaved}) {
  const save=async e=>{e.preventDefault();if(busy||!ready)return;setBusy(true);setMessage('');try{const handle=username.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(handle))throw new Error('Kullanıcı adı 3–30 karakter, küçük İngilizce harf, rakam veya alt çizgi olmalı.');checked(await supabase.rpc('save_account_details',{p_name:name.trim(),p_username:handle,p_phone:phone.trim()}));onSaved({name:name.trim(),username:handle});setUsername(handle);setMessage('Bilgiler kaydedildi.');}catch(e){setMessage(e.code==='23505'?'Bu kullanıcı adı kullanılıyor.':e.message);}finally{setBusy(false);}};
  const password=async e=>{e.preventDefault();if(busy)return;setBusy(true);setMessage('');try{if(next.length<8||next!==repeat)throw new Error('Yeni şifre en az 8 karakter olmalı ve tekrar alanıyla eşleşmeli.');const result=checked(await supabase.auth.signInWithPassword({email:user.email,password:old}));if(result.user?.id!==user.id)throw new Error('Hesap doğrulanamadı.');checked(await supabase.auth.updateUser({password:next}));setOld('');setNext('');setRepeat('');setMessage('Şifreniz değiştirildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
  const field='w-full border border-slate-200 rounded-xl p-3 text-sm';const button='w-full bg-red-700 text-white rounded-xl p-3 font-bold disabled:opacity-50';
- return <div className="space-y-4"><form onSubmit={save} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Kişisel Bilgiler</h3><label className="block text-sm">Ad Soyad<input className={field} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Kullanıcı Adı<input className={field} required value={username} maxLength={30} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label className="block text-sm">E-posta<input className={field} value={user.email||''} readOnly/></label><label className="block text-sm">Telefon Numarası<input className={field} type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><button className={button} disabled={busy||!ready}>Bilgilerimi Kaydet</button></form><form onSubmit={password} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Şifre ve Güvenlik</h3><label className="block text-sm">Mevcut Şifre<input className={field} type="password" autoComplete="current-password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block text-sm">Yeni Şifre<input className={field} type="password" autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label className="block text-sm">Yeni Şifre Tekrar<input className={field} type="password" autoComplete="new-password" required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button className={button} disabled={busy}>Şifremi Değiştir</button></form>{message&&<p role="status" className="bg-white rounded-xl p-3 text-sm">{message}</p>}</div>;
+ return <div className="space-y-4"><form onSubmit={save} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Kişisel Bilgiler</h3><label className="block text-sm">Ad Soyad<input className={field} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Kullanıcı Adı<input className={field} required value={username} maxLength={30} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label className="block text-sm">E-posta<input className={field} value={user.email||''} readOnly/></label><label className="block text-sm">Telefon Numarası<input className={field} type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><button className={button} disabled={busy||!ready}>Bilgilerimi Kaydet</button></form><form onSubmit={password} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Şifre ve Güvenlik</h3><label className="block text-sm">Mevcut Şifre<PasswordInput className={field}  autoComplete="current-password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block text-sm">Yeni Şifre<PasswordInput className={field}  autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label className="block text-sm">Yeni Şifre Tekrar<PasswordInput className={field}  autoComplete="new-password" required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button className={button} disabled={busy}>Şifremi Değiştir</button></form>{message&&<p role="status" className="bg-white rounded-xl p-3 text-sm">{message}</p>}</div>;
 }
 
 function Avatar({id,name,size=36,version=0}) {
@@ -690,8 +701,8 @@ export default function App() {
                   </p>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">Yeni Şifre</label>
-                    <input
-                      type="password"
+                    <PasswordInput
+                      
                       required
                       minLength={8}
                       value={newPasswordForm.password}
@@ -702,8 +713,8 @@ export default function App() {
                   </div>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">Yeni Şifre (Tekrar)</label>
-                    <input
-                      type="password"
+                    <PasswordInput
+                      
                       required
                       minLength={8}
                       value={newPasswordForm.confirmPassword}
@@ -744,8 +755,8 @@ export default function App() {
                   {authMode !== 'reset' ? (
                     <div>
                       <label className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
-                      <input
-                        type="password"
+                      <PasswordInput
+                        
                         required
                         value={authForm.password}
                         onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
