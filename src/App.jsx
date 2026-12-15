@@ -493,15 +493,6 @@ export default function App() {
     }
   };
 
-  const handleQuickDemo = (role) => {
-    const demoUser = store.users.find((u) => u.role === role);
-    if (demoUser) {
-      setCurrentUser(demoUser);
-      setActiveTab('wall');
-      showToast(`${demoUser.name} (${role === 'conductor' ? 'Şef' : 'Korist'}) olarak bağlandınız.`);
-    }
-  };
-
   // Koro İşlemleri
   const handleCreateChoir = (e) => {
     e.preventDefault();
@@ -713,13 +704,7 @@ export default function App() {
               <TrebleClef className="w-3.5 h-3.5 text-red-700" />
               Koro Repertuvar, Nota ve Ses Stüdyosu
             </p>
-            <button
-              type="button"
-              onClick={() => setShowAdminPanel(true)}
-              className="mt-3 inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold transition"
-            >
-              Yönetim Panelini Aç
-            </button>
+
           </div>
 
           {!authPortal ? (
@@ -759,18 +744,13 @@ export default function App() {
                 <span className="text-slate-700 font-bold group-hover:translate-x-1 transition">→</span>
               </button>
 
-              <div className="pt-3 border-t border-slate-100 flex gap-2">
+              <div className="pt-2 flex justify-end">
                 <button
-                  onClick={() => handleQuickDemo('conductor')}
-                  className="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition"
+                  type="button"
+                  onClick={() => setShowAdminPanel(true)}
+                  className="text-[11px] font-medium text-slate-400 hover:text-red-700 transition px-2 py-1 rounded-lg hover:bg-slate-50"
                 >
-                  Hızlı Şef Önizleme
-                </button>
-                <button
-                  onClick={() => handleQuickDemo('chorister')}
-                  className="flex-1 py-2 px-3 rounded-xl bg-slate-100 hover:bg-slate-200 text-xs font-semibold text-slate-700 transition"
-                >
-                  Hızlı Korist Önizleme
+                  Yönetici Girişi
                 </button>
               </div>
             </div>
