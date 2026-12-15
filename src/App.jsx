@@ -54,8 +54,8 @@ const INITIAL_DATA = {users: [], choirs: [], songs: [], announcements: []};
 const REDIRECT_URL = window.location.origin + window.location.pathname;
 const checked = ({data,error}) => { if(error) throw error; return data; };
 const toUser = async (user) => {
-  const p = checked(await supabase.from('profiles').select('id,full_name,role,is_admin').eq('id',user.id).single());
-  return {id:p.id,name:p.full_name,email:user.email,role:p.role,isAdmin:p.is_admin};
+  const p = checked(await supabase.from('profiles').select('id,full_name,role,is_admin,conductor_request').eq('id',user.id).single());
+  return {id:p.id,name:p.full_name,email:user.email,role:p.role,isAdmin:p.is_admin,conductorRequest:p.conductor_request};
 };
 const mediaUrl = async (r,bucket) => r.path ? {...r,url:checked(await supabase.storage.from(bucket).createSignedUrl(r.path,3600)).signedUrl} : r;
 async function loadStore(){
@@ -394,6 +394,8 @@ export default function App() {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password: authForm.password });
       if (error) throw error;
       let user; try { user = await toUser(data.user); } catch(e) { await supabase.auth.signOut(); throw e; }
+      if(authPortal==='conductor' && user.conductorRequest==='pending'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz yönetici onayı bekliyor.');}
+      if(authPortal==='conductor' && user.conductorRequest==='rejected'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz reddedildi.');}
       if (user.role !== authPortal) { await supabase.auth.signOut(); throw new Error('Bu hesap seçilen giriş türü için yetkili değil.'); }
       setCurrentUser(user); setActiveTab(user.role === 'conductor' ? 'wall' : 'choirs');
     } catch (err) { setAuthFeedback(err.message || 'İşlem başarısız.'); } finally { setAuthSubmitting(false); }
