@@ -75,6 +75,11 @@ const VideoPreview = ({record, onDelete}) => {
 };
 const INITIAL_DATA = {users: [], choirs: [], songs: [], announcements: []};
 const REDIRECT_URL = window.location.origin + window.location.pathname;
+const RECOVERY_URL = REDIRECT_URL + '?recovery=1';
+const recoveryParams = new URLSearchParams(window.location.hash.slice(1));
+const recoveryQuery = new URLSearchParams(window.location.search);
+const recoveryEntry = recoveryQuery.get('recovery') === '1' || recoveryParams.get('type') === 'recovery';
+const recoveryError = recoveryParams.has('error') || recoveryQuery.has('error');
 const checked = ({data,error}) => { if(error) throw error; return data; };
 const toUser = async (user) => {
   const p = checked(await supabase.from('profiles').select('id,full_name,role,is_admin,conductor_request,username').eq('id',user.id).single());
@@ -153,8 +158,8 @@ export default function App() {
   const [currentUser, setCurrentUser] = useState(null);
   const [avatarVersion,setAvatarVersion]=useState(0);
   const [sessionLoading, setSessionLoading] = useState(true);
-  const [authPortal, setAuthPortal] = useState(null); // null | 'conductor' | 'chorister'
-  const [authMode, setAuthMode] = useState('login'); // 'login' | 'register' | 'reset'
+  const [authPortal, setAuthPortal] = useState(recoveryEntry ? 'chorister' : null); // null | 'conductor' | 'chorister'
+  const [authMode, setAuthMode] = useState(recoveryEntry ? 'update_password' : 'login');
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
   const [authFeedback, setAuthFeedback] = useState('');
 
@@ -188,11 +193,19 @@ export default function App() {
   const [annForm, setAnnForm] = useState({ title: '', body: '', pinned: false });
 
   useEffect(() => {
-    let alive=true; let revision=0;
+    let alive=true; let revision=0; let recovering=recoveryEntry;
     const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{
       const ticket=++revision;
-      if(event==='PASSWORD_RECOVERY'){setRecoveryToken('active');setAuthPortal('chorister');setAuthMode('update_password');setCurrentUser(null);setSessionLoading(false);return;}
-      if(event==='SIGNED_OUT'){setCurrentUser(null);setStore(INITIAL_DATA);setShowAdminPanel(false);setSessionLoading(false);return;}
+      if(event==='PASSWORD_RECOVERY'){recovering=true;setRecoveryToken('active');setAuthPortal('chorister');setAuthMode('update_password');setCurrentUser(null);setSessionLoading(false);return;}
+      if(event==='SIGNED_OUT'){recovering=false;setCurrentUser(null);setStore(INITIAL_DATA);setShowAdminPanel(false);setSessionLoading(false);return;}
+      if(recovering){
+        if(event==='INITIAL_SESSION'){
+          setSessionLoading(false);
+          if(recoveryError || !session) setAuthFeedback('Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.');
+          else setAuthFeedback('Bağlantı doğrulaması bekleniyor. Açılmazsa yeni bağlantı isteyin.');
+        }
+        return;
+      }
       if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED') setTimeout(async()=>{
         try {const u=session?.user?await toUser(session.user):null;if(alive&&ticket===revision)setCurrentUser(u);}
         catch(e){if(alive&&ticket===revision)setAuthFeedback(e.message);}
@@ -415,6 +428,7 @@ export default function App() {
 
   const handleNewPasswordSubmit = async (e) => {
     e.preventDefault();
+    if(recoveryToken !== 'active'){setAuthFeedback('Geçerli bir sıfırlama bağlantısı gerekli.');return;}
     if (newPasswordForm.password.length < 8 || newPasswordForm.password !== newPasswordForm.confirmPassword) {
       setAuthFeedback('Şifre en az 8 karakter olmalı ve iki alan eşleşmelidir.'); return;
     }
@@ -423,7 +437,7 @@ export default function App() {
       const { error } = await supabase.auth.updateUser({ password: newPasswordForm.password });
       if (error) throw error;
       await supabase.auth.signOut();
-      setRecoveryToken(''); setAuthMode('login'); setAuthFeedback('Şifreniz güncellendi. Tekrar giriş yapın.');
+      window.history.replaceState(null, '', REDIRECT_URL); setNewPasswordForm({password:'',confirmPassword:''}); setRecoveryToken(''); setAuthMode('login'); setAuthFeedback('Şifreniz güncellendi. Tekrar giriş yapın.');
     } catch (err) { setAuthFeedback(err.message); } finally { setAuthSubmitting(false); }
   };
   const handleAuthSubmit = async (e) => {
@@ -431,7 +445,7 @@ export default function App() {
     const email = authForm.email.trim().toLowerCase();
     try {
       if (authMode === 'reset') {
-        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: REDIRECT_URL });
+        const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: RECOVERY_URL });
         if (error) throw error;
         setAuthFeedback('Şifre sıfırlama bağlantısı için e-postanızı kontrol edin.'); return;
       }
@@ -587,7 +601,7 @@ export default function App() {
   };
 
   // GİRİŞ EKRANI
-  if (!currentUser) {
+  if (!currentUser || authMode === 'update_password') {
     return (
       <div style={STAFF_BG_STYLE} className="min-h-screen flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
@@ -655,7 +669,7 @@ export default function App() {
               <div className="flex items-center justify-between">
                 <button
                   type="button"
-                  onClick={() => { setAuthPortal(null); setAuthFeedback(''); }}
+                  onClick={async () => { if(authMode==='update_password'){await supabase.auth.signOut();window.location.replace(REDIRECT_URL);return;} setAuthPortal(null); setAuthFeedback(''); }}
                   className="text-xs font-semibold text-slate-500 hover:text-slate-900"
                 >
                   ← Seçime Dön
@@ -672,17 +686,17 @@ export default function App() {
               {authMode === 'update_password' ? (
                 <>
                   <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                    Sıfırlama bağlantınız doğrulandı. Yeni şifrenizi belirleyerek uygulamaya doğrudan giriş yapabilirsiniz.
+                    {recoveryToken === 'active' ? 'Sıfırlama bağlantınız doğrulandı. Yeni şifrenizi belirleyin.' : 'Geçerli bir sıfırlama bağlantısı gerekli. Seçime dönerek yeni bağlantı isteyebilirsiniz.'}
                   </p>
                   <div>
                     <label className="block text-xs font-semibold text-slate-600 mb-1">Yeni Şifre</label>
                     <input
                       type="password"
                       required
-                      minLength={6}
+                      minLength={8}
                       value={newPasswordForm.password}
                       onChange={(e) => setNewPasswordForm({ ...newPasswordForm, password: e.target.value })}
-                      placeholder="En az 6 karakter"
+                      placeholder="En az 8 karakter"
                       className="w-full px-3.5 py-2.5 rounded-xl border border-slate-200 text-sm focus:outline-none focus:border-red-700"
                     />
                   </div>
@@ -691,7 +705,7 @@ export default function App() {
                     <input
                       type="password"
                       required
-                      minLength={6}
+                      minLength={8}
                       value={newPasswordForm.confirmPassword}
                       onChange={(e) => setNewPasswordForm({ ...newPasswordForm, confirmPassword: e.target.value })}
                       placeholder="Yeni şifrenizi tekrar girin"
@@ -755,13 +769,13 @@ export default function App() {
 
               <button
                 type="submit"
-                disabled={authSubmitting}
+                disabled={authSubmitting || (authMode==='update_password' && recoveryToken!=='active')}
                 className="w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white font-bold text-sm shadow-sm transition"
               >
                 {authSubmitting
                   ? 'Gönderiliyor...'
                   : authMode === 'update_password'
-                  ? 'Yeni Şifreyi Kaydet ve Giriş Yap'
+                  ? 'Yeni Şifreyi Kaydet'
                   : authMode === 'login'
                   ? 'Giriş Yap'
                   : authMode === 'register'
@@ -769,7 +783,7 @@ export default function App() {
                   : 'Sıfırlama Bağlantısı Gönder'}
               </button>
 
-              <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+              {authMode !== 'update_password' && <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
                 {authMode !== 'register' ? (
                   <button type="button" onClick={() => { setAuthMode('register'); setAuthFeedback(''); }} className="hover:text-red-700 font-semibold">
                     Yeni Hesap Oluştur
@@ -788,7 +802,7 @@ export default function App() {
                     Giriş Yapmaya Dön
                   </button>
                 )}
-              </div>
+              </div>}
             </form>
           )}
         </div>
