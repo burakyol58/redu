@@ -443,7 +443,12 @@ export default function App() {
         setAuthMode('login'); setAuthFeedback(authPortal === 'conductor' ? 'Şef hesabı için yönetici onayı gerekir.' : 'E-posta doğrulamasından sonra giriş yapabilirsiniz.'); return;
       }
       const { data, error } = await supabase.auth.signInWithPassword({ email, password: authForm.password });
-      if (error) throw error;
+      if (error) {
+        if (error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message || '')) {
+          throw new Error('E-posta veya şifre yanlış.');
+        }
+        throw error;
+      }
       let user; try { user = await toUser(data.user); } catch(e) { await supabase.auth.signOut(); throw e; }
       if(authPortal==='conductor' && user.conductorRequest==='pending'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz yönetici onayı bekliyor.');}
       if(authPortal==='conductor' && user.conductorRequest==='rejected'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz reddedildi.');}
