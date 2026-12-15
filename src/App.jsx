@@ -90,6 +90,8 @@ const RECOVERY_URL = REDIRECT_URL + '?recovery=1';
 const recoveryParams = new URLSearchParams(window.location.hash.slice(1));
 const recoveryQuery = new URLSearchParams(window.location.search);
 const recoveryEntry = recoveryQuery.get('recovery') === '1' || recoveryParams.get('type') === 'recovery';
+const recoveryHash = recoveryQuery.get('token_hash');
+let recoveryVerification;
 const recoveryError = recoveryParams.has('error') || recoveryQuery.has('error');
 const checked = ({data,error}) => { if(error) throw error; return data; };
 const toUser = async (user) => {
@@ -207,10 +209,10 @@ export default function App() {
     let alive=true; let revision=0; let recovering=recoveryEntry;
     const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{
       const ticket=++revision;
-      if(event==='PASSWORD_RECOVERY'){recovering=true;setRecoveryToken('active');setAuthPortal('chorister');setAuthMode('update_password');setCurrentUser(null);setSessionLoading(false);return;}
+      if(event==='PASSWORD_RECOVERY'){recovering=true;setAuthFeedback('');setRecoveryToken('active');setAuthPortal('chorister');setAuthMode('update_password');setCurrentUser(null);setSessionLoading(false);return;}
       if(event==='SIGNED_OUT'){recovering=false;setCurrentUser(null);setStore(INITIAL_DATA);setShowAdminPanel(false);setSessionLoading(false);return;}
       if(recovering){
-        if(event==='INITIAL_SESSION'){
+        if(event==='INITIAL_SESSION' && !recoveryHash){
           setSessionLoading(false);
           if(recoveryError || !session) setAuthFeedback('Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.');
           else setAuthFeedback('Bağlantı doğrulaması bekleniyor. Açılmazsa yeni bağlantı isteyin.');
@@ -223,6 +225,18 @@ export default function App() {
         finally{if(alive&&ticket===revision)setSessionLoading(false);}
       },0);
     });
+    if(recoveryEntry && recoveryHash){
+      if(!recoveryVerification){
+        window.history.replaceState(null,'',RECOVERY_URL);
+        recoveryVerification=supabase.auth.verifyOtp({token_hash:recoveryHash,type:'recovery'});
+      }
+      recoveryVerification.then(({data,error})=>{
+        if(!alive)return;
+        setSessionLoading(false);
+        if(error || !data?.session){setRecoveryToken('');setAuthFeedback('Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.');return;}
+        setRecoveryToken('active');setAuthFeedback('');setCurrentUser(null);setAuthMode('update_password');
+      }).catch(()=>{if(alive){setSessionLoading(false);setAuthFeedback('Bağlantı doğrulanamadı. Yeni bağlantı isteyin.');}});
+    }
     return ()=>{alive=false;listener.subscription.unsubscribe();};
   },[]);
   useEffect(()=>{
