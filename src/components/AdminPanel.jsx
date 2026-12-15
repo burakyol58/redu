@@ -331,7 +331,7 @@ export default function AdminPanel({ onClose, onDataChange }) {
   }
 
   return (
-    <><section className="max-w-5xl mx-auto p-4 bg-white"><h2 className="font-bold">Kullanıcı yönetimi</h2>{users.map(u=><div key={u.id} className="flex justify-between p-2 border-b"><span>{u.full_name} {u.is_admin?'(Yönetici)':''}</span><select disabled={u.is_admin} value={u.role} onChange={e=>changeRole(u.id,e.target.value)}><option value="chorister">Korist</option><option value="conductor">Şef</option></select></div>)}</section><div className="min-h-screen bg-slate-50 pb-12 text-slate-900">
+    <><ManagementCenter actor={session?.user?.id}/><div className="min-h-screen bg-slate-50 pb-12 text-slate-900">
       {/* Üst Bar */}
       <header className="sticky top-0 z-20 border-b border-red-900/10 bg-red-700 text-white shadow-sm">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
@@ -339,7 +339,7 @@ export default function AdminPanel({ onClose, onDataChange }) {
             <span className="rounded-lg bg-white px-2 py-0.5 text-xs font-extrabold text-red-700">
               YÖNETİM
             </span>
-            <h1 className="text-base font-bold tracking-tight">REduvar ŞEF Stüdyo</h1>
+            <h1 className="text-base font-bold tracking-tight">RE.duvar</h1>
           </div>
 
           <div className="flex items-center gap-2">
@@ -635,4 +635,27 @@ export default function AdminPanel({ onClose, onDataChange }) {
     </div>
 </>
   );
+}
+function ManagementCenter({actor}) {
+ const [data,setData]=useState(null),[tab,setTab]=useState('users'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[title,setTitle]=useState(''),[body,setBody]=useState('');
+ const call=async payload=>{const {data,error}=await supabase.functions.invoke('admin-actions',{body:payload});if(error){let detail;try{detail=await error.context?.json();}catch{}throw new Error(detail?.error||error.message);}if(data?.error)throw new Error(data.error);return data;};
+ const refresh=async()=>setData(await call({action:'list'}));
+ useEffect(()=>{refresh().catch(e=>setMessage(e.message));},[actor]);
+ const run=async(action,target,value)=>{if(busy||!window.confirm('Bu yönetici işlemini onaylıyor musunuz?'))return;setBusy(true);setMessage('');try{await call({action,target,value,title,body});setMessage('İşlem tamamlandı.');if(action==='announcement'){setTitle('');setBody('');}await refresh();}catch(e){setMessage(e.message);}finally{setBusy(false);}};
+ const btn='px-3 py-2 rounded-lg border bg-white text-sm disabled:opacity-40';
+ const users=data?.users||[],choirs=data?.choirs||[];
+ return <section className="max-w-4xl mx-auto p-4 space-y-4 bg-slate-50"><h2 className="text-xl font-bold text-red-700">Sistem Yönetim Merkezi</h2>
+ <div className="grid grid-cols-2 gap-2">{[['Şef',users.filter(u=>u.role==='conductor').length],['Korist',users.filter(u=>u.role==='chorister').length],['Koro',choirs.length],['Başvuru',users.filter(u=>u.requested).length]].map(([k,v])=><div key={k} className="bg-white border rounded-xl p-3">{k}<div className="text-2xl font-bold">{data?v:'—'}</div></div>)}</div>
+ <div className="flex flex-wrap gap-2">{[['users','Kullanıcılar'],['choirs','Korolar'],['requests','Şeflik Başvuruları'],['admins','Yöneticiler'],['announcement','Genel Duyuru'],['audit','İşlem Geçmişi']].map(([k,v])=><button key={k} className={btn+(tab===k?' !bg-red-700 text-white':'')} onClick={()=>setTab(k)}>{v}</button>)}<button className={btn} onClick={()=>refresh().catch(e=>setMessage(e.message))}>Yenile</button></div>
+ {message&&<p role="status" className="p-3 bg-white border rounded">{message}</p>}
+ {!data?<p>Veriler yükleniyor veya bağlantı bekleniyor.</p>:<>
+ {['users','admins','requests'].includes(tab)&&users.filter(u=>tab==='requests'?u.requested: true).map(u=><div key={u.id} className="p-3 bg-white border rounded-xl space-y-2"><b>{u.full_name}</b> <span className="text-xs">{u.email} · {u.role==='conductor'?'Şef':'Korist'} {u.is_admin?'· Yönetici':''} {u.suspended?'· Askıda':''}</span><div className="flex flex-wrap gap-2">
+ {tab==='users'&&!u.is_admin&&u.id!==actor&&<><button disabled={busy} className={btn} onClick={()=>run('role',u.id,u.role==='conductor'?'chorister':'conductor')}>Rol değiştir</button><button disabled={busy} className={btn} onClick={()=>run(u.suspended?'restore':'suspend',u.id)}>{u.suspended?'Etkinleştir':'Askıya al'}</button><button disabled={busy} className={btn+' text-red-700'} onClick={()=>run('delete',u.id)}>Hesabı sil</button></>}
+ {tab==='admins'&&u.id!==actor&&<button disabled={busy} className={btn} onClick={()=>run('admin',u.id,!u.is_admin)}>{u.is_admin?'Yetkiyi kaldır':'Yönetici yap'}</button>}
+ {tab==='requests'&&<><button disabled={busy} className={btn} onClick={()=>run('role',u.id,'conductor')}>Onayla</button><button disabled={busy} className={btn} onClick={()=>run('reject',u.id)}>Reddet</button></>}
+ </div></div>)}
+ {tab==='choirs'&&choirs.map(c=><div key={c.id} className="p-3 bg-white border rounded-xl"><b>{c.name}</b><p>Şef: {users.find(u=>u.id===c.conductor_id)?.full_name||'—'} · {c.count} üye</p></div>)}
+ {tab==='announcement'&&<div className="space-y-2"><input className="w-full border rounded p-2" placeholder="Başlık" value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/><textarea className="w-full border rounded p-2" placeholder="Duyuru" value={body} maxLength={10000} onChange={e=>setBody(e.target.value)}/><button className={btn} disabled={busy||!title.trim()||!body.trim()} onClick={()=>run('announcement')}>Tüm korolara yayınla</button></div>}
+ {tab==='audit'&&data.audit.map(a=><div key={a.id} className="bg-white border rounded p-2 text-sm">{new Date(a.created_at).toLocaleString('tr-TR')} · {users.find(u=>u.id===a.actor)?.full_name||a.actor} · {a.action} · {a.detail} · {a.target}</div>)}
+ </> }</section>;
 }
