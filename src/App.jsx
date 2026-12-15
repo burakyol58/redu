@@ -213,6 +213,7 @@ export default function App() {
   const [partFilter, setPartFilter] = useState('Tümü');
   const [isOnline, setIsOnline] = useState(navigator.onLine);
   const [installPrompt, setInstallPrompt] = useState(null);
+  const [waitingWorker, setWaitingWorker] = useState(null);
   const [zoomImage, setZoomImage] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [toast, setToast] = useState('');
@@ -332,6 +333,48 @@ export default function App() {
       window.removeEventListener('beforeinstallprompt', onBeforeInstall);
     };
   }, []);
+
+  // Service Worker Kaydı ve Yeni Sürüm Algılama
+  useEffect(() => {
+    if (!('serviceWorker' in navigator)) return;
+
+    let refreshing = false;
+    const onControllerChange = () => {
+      if (refreshing) return;
+      refreshing = true;
+      window.location.reload();
+    };
+    navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
+
+    navigator.serviceWorker
+      .register('./sw.js')
+      .then((reg) => {
+        if (reg.waiting) {
+          setWaitingWorker(reg.waiting);
+        }
+        reg.addEventListener('updatefound', () => {
+          const newWorker = reg.installing;
+          if (!newWorker) return;
+          newWorker.addEventListener('statechange', () => {
+            if (newWorker.state === 'installed' && navigator.serviceWorker.controller) {
+              setWaitingWorker(newWorker);
+            }
+          });
+        });
+      })
+      .catch((err) => console.warn('Service Worker kaydı yapılamadı:', err));
+
+    return () => {
+      navigator.serviceWorker.removeEventListener('controllerchange', onControllerChange);
+    };
+  }, []);
+
+  const handleApplySwUpdate = () => {
+    if (waitingWorker) {
+      waitingWorker.postMessage({ type: 'SKIP_WAITING' });
+      setWaitingWorker(null);
+    }
+  };
 
   const showToast = (msg) => {
     setToast(msg);
@@ -945,6 +988,20 @@ export default function App() {
           </div>
         )}
       </header>
+
+      {/* YENİ SÜRÜM GÜNCELLEME UYARISI */}
+      {waitingWorker && (
+        <div className="fixed top-20 left-1/2 -translate-x-1/2 z-50 bg-red-700 text-white text-xs font-bold px-4 py-2.5 rounded-full shadow-lg flex items-center gap-3">
+          <span>Uygulamanın yeni sürümü hazır!</span>
+          <button
+            type="button"
+            onClick={handleApplySwUpdate}
+            className="px-2.5 py-1 rounded-full bg-white text-red-700 font-extrabold hover:bg-red-50 transition"
+          >
+            Güncelle
+          </button>
+        </div>
+      )}
 
       {/* BİLDİRİM TOAST */}
       {toast && (
