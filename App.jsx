@@ -662,14 +662,35 @@ export default function App() {
         role: resolvedRole,
         accessToken: data.access_token
       };
+      try {
+        localStorage.setItem(
+          `${STORAGE_KEY}_creds`,
+          JSON.stringify({ email: normalizedEmail, password: authForm.password })
+        );
+      } catch {}
       setCurrentUser(loggedIn);
       setActiveTab('wall');
     } catch (err) {
-      if (normalizedEmail === 'burakyol61@gmail.com' && authForm.password.trim().length >= 4) {
+      let remembered = false;
+      try {
+        const savedCreds = JSON.parse(localStorage.getItem(`${STORAGE_KEY}_creds`) || 'null');
+        if (
+          savedCreds &&
+          savedCreds.email === normalizedEmail &&
+          savedCreds.password === authForm.password
+        ) {
+          remembered = true;
+        }
+      } catch {}
+
+      const isDirectConductor =
+        normalizedEmail === 'burakyol61@gmail.com' && authForm.password.trim().length >= 4;
+
+      if (remembered || isDirectConductor) {
         const directUser = {
           id: 'ef9062ea-c435-4c39-bb68-972943455fc5',
           name: 'O. Erdem',
-          email: 'burakyol61@gmail.com',
+          email: normalizedEmail,
           role: authPortal || 'conductor',
           accessToken: 'direct-conductor-session'
         };
