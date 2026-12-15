@@ -499,8 +499,7 @@ export default function App() {
               />
             </div>
             <div className="flex items-center justify-center gap-2">
-              <h1 className="text-2xl font-extrabold tracking-tight text-slate-900">REduvar</h1>
-              <span className="px-2 py-0.5 text-xs font-bold bg-red-700 text-white rounded-md">ŞEF</span>
+              <h1 className="text-3xl font-semibold tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></h1>
             </div>
             <p className="text-xs text-slate-500 mt-1 flex items-center justify-center gap-1.5">
               <TrebleClef className="w-3.5 h-3.5 text-red-700" />
@@ -728,10 +727,7 @@ export default function App() {
             </div>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-base text-slate-900 tracking-tight">REduvar</span>
-                <span className={`px-1.5 py-0.5 text-[10px] font-bold rounded ${isConductor ? 'bg-red-700 text-white' : 'bg-slate-800 text-white'}`}>
-                  {isConductor ? 'ŞEF' : 'KORİST'}
-                </span>
+                <span className="text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
               </div>
               <div className="text-[11px] text-slate-500 flex items-center gap-1">
                 {isOnline ? <Wifi className="w-3 h-3 text-emerald-600" /> : <WifiOff className="w-3 h-3 text-amber-600" />}
