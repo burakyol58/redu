@@ -22,6 +22,34 @@ const STAFF_BG_STYLE = {
   backgroundSize: '420px 210px',
 };
 
+const isPdfSheet = r => r.mimeType === 'application/pdf' || /\.pdf$/i.test(r.name || r.path || '');
+const MAX_FILE_SIZE = 50 * 1000 * 1000;
+const formatSize = n => n < 1000 ? `${n} bayt` : n < 1000000 ? `${(n/1000).toFixed(1)} KB` : `${(n/1000000).toFixed(2)} MB`;
+const fileIssue = (file, category) => {
+  const base = {name:file.name, size:file.size};
+  if (!file.size) return {...base,title:'Dosya Çok Küçük veya Boş!',message:'Dosya boş. Lütfen geçerli bir dosya seçiniz.'};
+  if (file.size > MAX_FILE_SIZE) return {...base,title:'Dosya Çok Büyük!',message:'Lütfen dosyanızı küçültüp tekrar yükleyiniz.'};
+  const audio = /^audio\//i.test(file.type) || /\.(mp3|wav|m4a|aac|ogg|flac|opus|wma|aiff|amr)$/i.test(file.name);
+  const video = /^video\//i.test(file.type) || /\.(mp4|webm|mov|mkv|avi|m4v|3gp)$/i.test(file.name);
+  const valid = category === 'sheet' ? /\.(pdf|jpe?g|png|webp|gif)$/i.test(file.name) : category === 'vocal' ? audio : audio || video;
+  return valid ? null : {...base,title:'Dosya Formatı Desteklenmiyor!',message:'Lütfen uygun formatta bir dosya seçiniz.'};
+};
+// External video links are stored separately from temporary signed file URLs.
+const parseVideoLink = raw => {
+  try {
+    const u = new URL(raw.trim());
+    if (u.protocol !== 'https:' || u.username || u.password || u.port) return null;
+    const h = u.hostname.toLowerCase(), parts = u.pathname.split('/').filter(Boolean);
+    let id;
+    if (h === 'youtu.be') id = parts[0];
+    else if (['youtube.com','www.youtube.com','m.youtube.com'].includes(h)) {
+      id = parts[0] === 'watch' ? u.searchParams.get('v') : ['shorts','live','embed'].includes(parts[0]) ? parts[1] : null;
+    }
+    if (id && /^[A-Za-z0-9_-]{11}$/.test(id)) return {provider:'youtube',videoId:id,externalUrl:`https://www.youtube.com/watch?v=${id}`};
+    if (['instagram.com','www.instagram.com'].includes(h) && ['reel','reels','p','tv'].includes(parts[0]) && /^[A-Za-z0-9_-]+$/.test(parts[1]||'')) return {provider:'instagram',externalUrl:`https://www.instagram.com/${parts[0]==='reels'?'reel':parts[0]}/${parts[1]}/`};
+  } catch {}
+  return null;
+};
 const INITIAL_DATA = {users: [], choirs: [], songs: [], announcements: []};
 const REDIRECT_URL = window.location.origin + window.location.pathname;
 const checked = ({data,error}) => { if(error) throw error; return data; };
@@ -59,7 +87,11 @@ export default function App() {
   const [zoomImage, setZoomImage] = useState(null);
   const [zoomLevel, setZoomLevel] = useState(1);
   const [toast, setToast] = useState('');
+  const [fileWarnings, setFileWarnings] = useState([]);
+  const [publishing, setPublishing] = useState(false);
+  const [uploadProgress, setUploadProgress] = useState('');
 
+  const [videoLink,setVideoLink] = useState('');
   // Yeni Eser Formu
   const [newSong, setNewSong] = useState({
     title: '', region: '', toneTempo: '', status: 'Bu Hafta Çalışılacaklar', note: '', sheets: [], vocalRecords: [], instrumentRecords: []
@@ -94,9 +126,6 @@ export default function App() {
 
   // Ana Ekrana Ekle (PWA) için manifest ve ikon bağlantılarının eksiksiz yüklenmesi
   useEffect(() => {
-    const svgLogo = `<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 512 512'><circle cx='256' cy='256' r='248' fill='#ffffff' stroke='#b91c1c' stroke-width='16'/><g stroke='#94a3b8' stroke-opacity='0.35' stroke-width='4' fill='none'><line x1='70' y1='170' x2='442' y2='170'/><line x1='70' y1='190' x2='442' y2='190'/><line x1='70' y1='210' x2='442' y2='210'/><line x1='70' y1='230' x2='442' y2='230'/><line x1='70' y1='250' x2='442' y2='250'/></g><path d='M295 385c-24 12-56 7-73-13-18-21-16-54 4-73 18-16 45-18 65-3 14 10 20 27 17 44-3 12-11 21-22 25-6 2-12-2-14-8-2-6 2-12 8-14 4-2 7-5 8-9 2-7-2-15-8-19-10-8-25-7-34 2-11 10-12 27-3 39 10 12 28 15 42 7 21-11 31-36 27-61l-20-116c-36 25-61 64-61 108 0 66 54 120 120 120 30 0 58-11 80-30 4-4 11-3 15 1 4 4 3 11-1 15-26 23-59 36-94 36-78 0-142-64-142-142 0-55 32-104 79-128l-17-98c-6-33 8-68 35-88 5-3 12-2 15 3 2 3 3 6 2 9l-24 123 21 121c7 38-9 75-42 92z' fill='#b91c1c'/><text x='256' y='452' text-anchor='middle' font-family='Arial, sans-serif' font-weight='900' font-size='54' fill='#0f172a'>REduvar ŞEF</text></svg>`;
-    const svgDataUrl = `data:image/svg+xml;charset=utf-8,${encodeURIComponent(svgLogo)}`;
-
     const setLink = (rel, href, sizes = '', type = '') => {
       let el = document.querySelector(`link[rel="${rel}"]${sizes ? `[sizes="${sizes}"]` : ''}`);
       if (!el) {
@@ -112,40 +141,7 @@ export default function App() {
     setLink('icon', '/icons/icon-192.png', '', 'image/png');
     setLink('apple-touch-icon', '/icons/icon-192.png', '192x192', 'image/png');
 
-    const manifestObj = {
-      name: 'REduvar ŞEF – Koro Stüdyosu',
-      short_name: 'REduvar ŞEF',
-      description: 'Koro Repertuvar, Nota ve Ses/Video Stüdyosu',
-      start_url: './',
-      scope: './',
-      display: 'standalone',
-      background_color: '#f8fafc',
-      theme_color: '#b91c1c',
-      icons: [
-        {
-          src: '/icons/icon-192.png',
-          sizes: '192x192',
-          type: 'image/png',
-          purpose: 'any maskable'
-        },
-        {
-          src: '/icons/icon-512.png',
-          sizes: '512x512',
-          type: 'image/png',
-          purpose: 'any maskable'
-        },
-        {
-          src: svgDataUrl,
-          sizes: 'any',
-          type: 'image/svg+xml',
-          purpose: 'any'
-        }
-      ]
-    };
-
-    const blob = new Blob([JSON.stringify(manifestObj)], { type: 'application/manifest+json' });
-    const manifestUrl = URL.createObjectURL(blob);
-    setLink('manifest', manifestUrl);
+    setLink('manifest', '/manifest.json');
 
     let themeMeta = document.querySelector('meta[name="theme-color"]');
     if (!themeMeta) {
@@ -155,9 +151,7 @@ export default function App() {
     }
     themeMeta.content = '#b91c1c';
 
-    return () => {
-      URL.revokeObjectURL(manifestUrl);
-    };
+
   }, []);
 
   useEffect(() => {
@@ -271,6 +265,63 @@ export default function App() {
     return choirAnnouncements.filter((a) => !a.readBy?.includes(currentUser.id)).length;
   }, [choirAnnouncements, currentUser]);
 
+  const [pushStatus, setPushStatus] = useState('Kontrol ediliyor');
+  const [pushBusy, setPushBusy] = useState(false);
+  const [pushMessage, setPushMessage] = useState('');
+  const pushSupported = () => window.isSecureContext && 'Notification' in window && 'serviceWorker' in navigator && 'PushManager' in window;
+  const pushRegistration = async () => {
+    const reg = await navigator.serviceWorker.getRegistration();
+    if (!reg?.active) throw new Error('Bildirim servisi hazır değil. Sayfayı yenileyin.');
+    return reg;
+  };
+  useEffect(() => {
+    let alive = true;
+    setPushMessage('');
+    setPushStatus('Kontrol ediliyor');
+    (async () => {
+      if (!pushSupported()) return 'Bu cihazda desteklenmiyor';
+      if (!currentUser || !activeChoir) return 'Önce koro seçin';
+      if (Notification.permission === 'denied') return 'Tarayıcı izni engellendi';
+      const reg = await navigator.serviceWorker.getRegistration();
+      const sub = await reg?.pushManager.getSubscription();
+      if (!sub || Notification.permission !== 'granted') return 'Kapalı';
+      const rows = checked(await supabase.from('push_subscriptions').select('id').eq('user_id',currentUser.id).eq('choir_id',activeChoir.id).eq('endpoint',sub.endpoint).limit(1));
+      return rows.length ? 'Etkin' : 'Kapalı';
+    })().then(v => {if(alive)setPushStatus(v);}).catch(() => {if(alive)setPushStatus('Kontrol başarısız');});
+    return () => {alive=false;};
+  }, [currentUser?.id, activeChoir?.id, activeTab]);
+  const handlePush = async (action) => {
+    if (pushBusy || !currentUser || !activeChoir) return;
+    setPushBusy(true); setPushMessage('');
+    try {
+      if (!pushSupported()) throw new Error('HTTPS ve desteklenen tarayıcı gerekli. iPhone’da uygulamayı ana ekrana ekleyin.');
+      if (action === 'enable' && await Notification.requestPermission() !== 'granted') throw new Error('Bildirim izni verilmedi.');
+      const reg = await pushRegistration();
+      let sub = await reg.pushManager.getSubscription();
+      if (action === 'enable') {
+        const key = 'BGtT7eORXZqToXbxBQ9jctzwdrHvaq_oGljEg5dHRB1bC-mXnRubwH7Hr6HQOlKn_sX7zLA8LJb3xRmQf6fc3Uw';
+        const bytes = Uint8Array.from(atob(key.replace(/-/g,'+').replace(/_/g,'/').padEnd(Math.ceil(key.length/4)*4,'=')), c=>c.charCodeAt(0));
+        if (!sub) sub = await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:bytes});
+        const keys = sub.toJSON().keys;
+        if (!keys?.p256dh || !keys?.auth) throw new Error('Abonelik anahtarları alınamadı.');
+        const filter = q => q.eq('user_id',currentUser.id).eq('choir_id',activeChoir.id).eq('endpoint',sub.endpoint);
+        const rows = checked(await filter(supabase.from('push_subscriptions').select('id')));
+        const record = {user_id:currentUser.id,choir_id:activeChoir.id,endpoint:sub.endpoint,p256dh:keys.p256dh,auth:keys.auth,user_agent:navigator.userAgent,updated_at:new Date().toISOString()};
+        if (rows.length) checked(await filter(supabase.from('push_subscriptions').update(record)));
+        else checked(await supabase.from('push_subscriptions').insert(record));
+        setPushStatus('Etkin'); setPushMessage('Bu koro için bildirimler etkinleştirildi.');
+      } else if (action === 'disable') {
+        if (sub) checked(await supabase.from('push_subscriptions').delete().eq('user_id',currentUser.id).eq('choir_id',activeChoir.id).eq('endpoint',sub.endpoint));
+        setPushStatus('Kapalı'); setPushMessage('Bu cihazda seçili koronun bildirimleri kapatıldı.');
+      } else {
+        const {data,error} = await supabase.functions.invoke('send-push',{body:{choir_id:activeChoir.id}});
+        if(error) {let detail; try {detail=await error.context?.json();} catch {} throw new Error(detail?.error || error.message);}
+        if(!data?.success) throw new Error('Bildirim gönderilemedi. Aboneliği ve Supabase günlüklerini kontrol edin.');
+        setPushMessage(`Bildirim servisi ${data.sent} gönderimi kabul etti. Cihazınızı kontrol edin.`);
+      }
+    } catch(e) {setPushMessage(e.message || 'Bildirim işlemi başarısız.');} finally {setPushBusy(false);}
+  };
+
   const [authSubmitting, setAuthSubmitting] = useState(false);
   const [recoveryToken, setRecoveryToken] = useState('');
   const [newPasswordForm, setNewPasswordForm] = useState({ password: '', confirmPassword: '' });
@@ -314,21 +365,86 @@ export default function App() {
   if (showAdminPanel && currentUser?.isAdmin) return <AdminPanel onClose={() => setShowAdminPanel(false)} />;
   if (sessionLoading) return <div className="p-8 text-center">Oturum kontrol ediliyor…</div>;
 
+  // Bildirimler: yalnızca başarılı veritabanı işlemlerinden sonra.
+  const notifyChoir = async (body) => {
+    try {
+      const {data,error} = await supabase.functions.invoke('send-push',{body});
+      if(error || !data?.success || data.failed > 0) {
+        console.warn('Otomatik bildirim gönderimi tamamlanamadı.');
+        return false;
+      }
+      return true;
+    } catch {
+      console.warn('Otomatik bildirim bağlantısı başarısız.');
+      return false;
+    }
+  };
   // Koro İşlemleri
-  const mutate = async (fn,msg) => {if(busy)return;setBusy(true);try{await fn();setStore(await loadStore());if(msg)showToast(msg);}catch(e){showToast(e.message||'İşlem başarısız.');}finally{setBusy(false);}};
+  const mutate = async (fn,msg) => {if(busy)return;setBusy(true);try{const result=await fn();setStore(await loadStore());if(msg)showToast(msg+(result===false?" Bildirim gönderimi tamamlanamadı.":""));}catch(e){showToast(e.message||'İşlem başarısız.');}finally{setBusy(false);}};
   const handleCreateChoir=e=>{e.preventDefault();if(!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');},'Koro oluşturuldu.');};
   const handleDeleteChoir=id=>{if(window.confirm('Koro silinsin mi?'))mutate(async()=>checked(await supabase.from('choirs').delete().eq('id',id).select().single()),'Koro silindi.');};
   const handleJoinRequest=id=>mutate(async()=>checked(await supabase.from('choir_members').insert({choir_id:id,user_id:currentUser.id,status:'pending'})),'Katılım talebi gönderildi.');
-  const handleRequestDecision=(id,uid,approve)=>mutate(async()=>checked(await (approve?supabase.from('choir_members').update({status:'approved'}):supabase.from('choir_members').delete()).eq('choir_id',id).eq('user_id',uid).eq('status','pending').select().single()),approve?'Korist onaylandı.':'Talep reddedildi.');
+  const handleRequestDecision=(id,uid,approve)=>mutate(async()=>{checked(await (approve?supabase.from('choir_members').update({status:'approved'}):supabase.from('choir_members').delete()).eq('choir_id',id).eq('user_id',uid).eq('status','pending').select().single());if(approve)return await notifyChoir({type:'membership_approved',choir_id:id,target_user_id:uid});},approve?'Korist onaylandı.':'Talep reddedildi.');
   const handleRemoveMember=(id,uid)=>mutate(async()=>checked(await supabase.from('choir_members').delete().eq('choir_id',id).eq('user_id',uid).select().single()),'Üye çıkarıldı.');
-  const handleSheetUpload=e=>{const files=Array.from(e.target.files||[]);setNewSong(p=>({...p,sheets:[...p.sheets,...files.map(file=>({id:crypto.randomUUID(),name:file.name,file,url:URL.createObjectURL(file)}))]}));};
-  const handleAudioUpload=(e,category)=>{const file=e.target.files?.[0];if(!file)return;const key=category==='vocal'?'vocalRecords':'instrumentRecords';setNewSong(p=>({...p,[key]:[...p[key],{id:crypto.randomUUID(),title:file.name,part:'Tümü',mediaType:file.type.startsWith('video/')?'video':'audio',ext:file.name.split('.').pop(),duration:'Kayıt',file,url:URL.createObjectURL(file)}]}));};
-  const handlePublishSong=e=>{e.preventDefault();if(!activeChoir||!newSong.title.trim())return;mutate(async()=>{
-    const uploaded=[]; const upload=async(r,bucket)=>{const {file,url,...meta}=r;const path=`${activeChoir.id}/${crypto.randomUUID()}.${(file.name.split('.').pop()||'bin').replace(/[^a-zA-Z0-9]/g,'')}`;checked(await supabase.storage.from(bucket).upload(path,file));uploaded.push({bucket,path});return {...meta,path};};
-    try{const sheets=[];const vocals=[];const instruments=[];for(const r of newSong.sheets)sheets.push(await upload(r,'choir-sheets'));for(const r of newSong.vocalRecords)vocals.push(await upload(r,'choir-media'));for(const r of newSong.instrumentRecords)instruments.push(await upload(r,'choir-media'));checked(await supabase.from('songs').insert({choir_id:activeChoir.id,title:newSong.title.trim(),region:newSong.region,tone_tempo:newSong.toneTempo,status:newSong.status,note:newSong.note,sheets,vocal_records:vocals,instrument_records:instruments,created_by:currentUser.id}));}catch(e){for(const r of uploaded)await supabase.storage.from(r.bucket).remove([r.path]);throw e;}
-    setNewSong({title:'',region:'',toneTempo:'',status:'Bu Hafta Çalışılacaklar',note:'',sheets:[],vocalRecords:[],instrumentRecords:[]});setActiveTab('wall');},'Eser yayınlandı.');};
+  const handleSheetUpload=e=>{
+    const files=Array.from(e.target.files||[]); e.target.value='';
+    if(busy || publishing)return;
+    const warnings=files.map(f=>fileIssue(f,'sheet')).filter(Boolean);
+    if(warnings.length)setFileWarnings(warnings);
+    const valid=files.filter(f=>!fileIssue(f,'sheet'));
+    setNewSong(p=>({...p,sheets:[...p.sheets,...valid.map(file=>({id:crypto.randomUUID(),name:file.name,mimeType:/\.pdf$/i.test(file.name)?'application/pdf':file.type,file,url:URL.createObjectURL(file)}))]}));
+  };
+  const handleDeleteSheet=(song,sh)=>{if(!window.confirm('Nota dosyası silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('songs').update({sheets:song.sheets.filter(r=>r.id!==sh.id).map(({url,...r})=>r)}).eq('id',song.id).select().single());if(sh.path)checked(await supabase.storage.from('choir-sheets').remove([sh.path]));},'Nota silindi.');};
+  const downloadSheet=async sh=>{try{const blob=sh.path?checked(await supabase.storage.from('choir-sheets').download(sh.path)):await (await fetch(sh.url)).blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=sh.name||'nota';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){showToast(e.message||'Nota indirilemedi.');}};
+  const handleAudioUpload=(e,category)=>{
+    const file=e.target.files?.[0]; e.target.value=''; if(!file||busy||publishing)return;
+    const warning=fileIssue(file,category); if(warning){setFileWarnings([warning]);return;}
+    const key=category==='vocal'?'vocalRecords':'instrumentRecords';
+    setNewSong(p=>({...p,[key]:[...p[key],{id:crypto.randomUUID(),title:file.name,part:'Tümü',mediaType:category==='instrument'&&(file.type.startsWith('video/')||/\.(mp4|webm|mov|mkv|avi|m4v|3gp)$/i.test(file.name))?'video':'audio',ext:file.name.split('.').pop(),duration:'Kayıt',file,url:URL.createObjectURL(file)}]}));
+  };
+  const addVideoLink = () => {
+    if (busy || publishing) return;
+    const link = parseVideoLink(videoLink);
+    if (!link) {setFileWarnings([{title:'Geçersiz Video Bağlantısı',message:'Geçerli bir HTTPS YouTube veya Instagram video bağlantısı giriniz.'}]);return;}
+    if (newSong.instrumentRecords.some(r=>r.externalUrl===link.externalUrl)) {showToast('Bu bağlantı zaten eklendi.');return;}
+    setNewSong(p=>({...p,instrumentRecords:[...p.instrumentRecords,{...link,id:crypto.randomUUID(),mediaType:'external',title:link.provider==='youtube'?'YouTube Videosu':'Instagram Videosu'}]}));
+    setVideoLink('');
+  };
+  const handlePublishSong=async e=>{
+    e.preventDefault(); if(busy||publishing||!activeChoir||!newSong.title.trim())return;
+    const groups=[[newSong.sheets,'sheet'],[newSong.vocalRecords,'vocal'],[newSong.instrumentRecords,'instrument']];
+    const warnings=groups.flatMap(([records,category])=>records.filter(r=>r.mediaType!=='external').map(r=>fileIssue(r.file,category)).filter(Boolean));
+    if(warnings.length){setFileWarnings(warnings);return;}
+    setPublishing(true);setBusy(true);setUploadProgress('Yayınlama hazırlanıyor…');
+    const uploaded=[]; let committed=false; let count=0; const total=groups.reduce((n,[r])=>n+r.filter(x=>x.mediaType!=='external').length,0);
+    const upload=async(r,bucket)=>{
+      const {file,url,...meta}=r;
+      setUploadProgress(`Dosya ${count+1}/${total} yükleniyor: ${file.name}`);
+      const path=`${activeChoir.id}/${crypto.randomUUID()}.${(file.name.split('.').pop()||'bin').replace(/[^a-zA-Z0-9]/g,'')}`;
+      checked(await supabase.storage.from(bucket).upload(path,file,r.mimeType?{contentType:r.mimeType}:undefined));
+      uploaded.push({bucket,path});count++;return {...meta,path};
+    };
+    try{
+      const sheets=[],vocals=[],instruments=[];
+      for(const r of newSong.sheets)sheets.push(await upload(r,'choir-sheets'));
+      for(const r of newSong.vocalRecords)vocals.push(await upload(r,'choir-media'));
+      for(const r of newSong.instrumentRecords)instruments.push(r.mediaType==='external'?r:await upload(r,'choir-media'));
+      setUploadProgress('Eser kaydediliyor…');
+      const song=checked(await supabase.from('songs').insert({choir_id:activeChoir.id,title:newSong.title.trim(),region:newSong.region,tone_tempo:newSong.toneTempo,status:newSong.status,note:newSong.note,sheets,vocal_records:vocals,instrument_records:instruments,created_by:currentUser.id}).select('id').single());
+      committed=true;
+      for(const [records] of groups)for(const r of records)if(r.file && r.url)URL.revokeObjectURL(r.url);
+      setNewSong({title:'',region:'',toneTempo:'',status:'Bu Hafta Çalışılacaklar',note:'',sheets:[],vocalRecords:[],instrumentRecords:[]});setActiveTab('wall');setVideoLink('');
+      setUploadProgress('Bildirimler gönderiliyor…');
+      const types=['new_song',...(vocals.length?['vocal_record']:[]),...(instruments.length?['instrument_record']:[])];
+      const results=await Promise.all(types.map(type=>notifyChoir({type,choir_id:activeChoir.id,song_id:song.id})));
+      setStore(await loadStore());showToast('Eser başarıyla yayınlandı.'+(results.every(Boolean)?'':' Bildirim gönderimi tamamlanamadı.'));
+    }catch(err){
+      if(!committed)for(const r of uploaded){try{await supabase.storage.from(r.bucket).remove([r.path]);}catch{}}
+      setFileWarnings([{title:committed?'Eser Kaydedildi':'Yükleme Başarısız!',message:committed?'Eser kaydedildi ancak liste yenilenemedi. Sayfayı yenileyiniz.':`Dosyalar yayınlanamadı. ${err.message||'Bağlantınızı kontrol edip tekrar deneyiniz.'}`}]);
+    }finally{setPublishing(false);setBusy(false);setUploadProgress('');}
+  };
   const handleDeleteSongRecord=(id,category,rid)=>mutate(async()=>{const song=store.songs.find(s=>s.id===id);const key=category==='vocal'?'vocalRecords':'instrumentRecords';const column=category==='vocal'?'vocal_records':'instrument_records';const rec=song[key].find(r=>r.id===rid);checked(await supabase.from('songs').update({[column]:song[key].filter(r=>r.id!==rid).map(({url,...r})=>r)}).eq('id',id).select().single());if(rec?.path)checked(await supabase.storage.from('choir-media').remove([rec.path]));},'Kayıt silindi.');
-  const handlePublishAnnouncement=e=>{e.preventDefault();if(!activeChoir||!annForm.title.trim()||!annForm.body.trim())return;mutate(async()=>{checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,created_by:currentUser.id}));setAnnForm({title:'',body:'',pinned:false});},'Duyuru yayınlandı.');};
+  const handlePublishAnnouncement=e=>{e.preventDefault();if(!activeChoir||!annForm.title.trim()||!annForm.body.trim())return;mutate(async()=>{const ann=checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,created_by:currentUser.id}).select('id').single());setAnnForm({title:'',body:'',pinned:false});return await notifyChoir({type:'announcement',choir_id:activeChoir.id,announcement_id:ann.id});},'Duyuru yayınlandı.');};
   const handleMarkAnnRead=id=>mutate(async()=>checked(await supabase.rpc('mark_announcement_read',{p_announcement_id:id})));
 
   const handleInstallPwa = async () => {
@@ -666,6 +782,21 @@ export default function App() {
         </div>
       )}
 
+      {fileWarnings.length > 0 && (
+        <div className="fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="file-warning-title" className="w-full max-w-sm bg-white rounded-3xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+            <div className="mx-auto w-14 h-14 rounded-full bg-red-100 text-red-700 flex items-center justify-center text-3xl font-bold">!</div>
+            <h2 id="file-warning-title" className="text-center font-extrabold text-xl text-red-700">{fileWarnings.length===1?fileWarnings[0].title:'Dosya Yükleme Uyarıları'}</h2>
+            {fileWarnings.map((w,i)=><div key={i} className="bg-slate-50 rounded-xl p-3 space-y-2 text-sm break-words">
+              {fileWarnings.length>1&&<p className="font-bold text-red-700">{w.title}</p>}
+              {w.name&&<p className="font-semibold">{w.name}</p>}
+              {typeof w.size==='number'&&<><p>Dosya boyutu: <strong>{formatSize(w.size)}</strong></p><p>Maksimum dosya boyutu: <strong>50 MB</strong></p></>}
+              <p className="text-slate-600">{w.message}</p>
+            </div>)}
+            <button autoFocus type="button" onClick={()=>setFileWarnings([])} className="w-full py-3 rounded-xl bg-red-700 text-white font-bold">TAMAM</button>
+          </section>
+        </div>
+      )}
       {/* ANA İÇERİK ALANI */}
       <main className="max-w-2xl mx-auto p-4 space-y-4">
         {/* 1. DUVAR / REPERTUVAR */}
@@ -751,12 +882,12 @@ export default function App() {
                         {song.sheets?.length > 0 && (
                           <div className="p-4 border-b border-slate-100">
                             <div className="text-[11px] font-bold uppercase tracking-wider text-slate-400 mb-2">
-                              Nota Sayfaları ({song.sheets.length}) — Yakınlaştırmak için dokunun
+                              Nota Dosyaları ({song.sheets.length})
                             </div>
                             <div className="flex gap-2 overflow-x-auto pb-1">
                               {song.sheets.map((sh, idx) => (
-                                <button
-                                  key={sh.id}
+                                <div key={sh.id} className="shrink-0 w-28 space-y-1">
+                                {isPdfSheet(sh) ? <a href={sh.url} target="_blank" rel="noopener noreferrer" className="flex flex-col items-center justify-center w-full h-32 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-bold p-2 break-all"><span>PDF</span><span>{sh.name}</span><span>Notayı Aç</span></a> : <button
                                   onClick={() => { setZoomImage(sh.url); setZoomLevel(1); }}
                                   className="relative shrink-0 w-24 h-32 rounded-xl border border-slate-200 overflow-hidden group"
                                 >
@@ -764,7 +895,9 @@ export default function App() {
                                   <span className="absolute bottom-1 right-1 bg-slate-900/80 text-white text-[10px] px-1.5 py-0.5 rounded">
                                     S.{idx + 1}
                                   </span>
-                                </button>
+                                </button>}
+                                <div className="flex justify-center gap-2"><button type="button" title="Notayı indir" onClick={()=>downloadSheet(sh)}><Download className="w-4 h-4" /></button>{isConductor && activeChoir?.conductorId===currentUser.id && <button type="button" title="Notayı sil" onClick={()=>handleDeleteSheet(song,sh)}><Trash2 className="w-4 h-4 text-red-700" /></button>}</div>
+                                </div>
                               ))}
                             </div>
                           </div>
@@ -835,6 +968,7 @@ export default function App() {
                               ) : (
                                 song.instrumentRecords.map((rec) => {
                                   const isVid = rec.mediaType === 'video';
+                                  const link = rec.mediaType === 'external' ? parseVideoLink(rec.externalUrl || '') : null;
                                   return (
                                     <div key={rec.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-2">
                                       <div className="min-w-0 flex-1">
@@ -846,7 +980,12 @@ export default function App() {
                                           )}
                                           <span className="text-xs font-bold text-slate-800 truncate">{rec.title}</span>
                                         </div>
-                                        {rec.url ? (
+                                        {link ? (
+                                          <div className="mt-2 space-y-2">
+                                            {link.provider==='youtube' && <iframe title={rec.title} src={`https://www.youtube-nocookie.com/embed/${link.videoId}`} className="w-full aspect-video rounded-lg" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
+                                            <a href={link.externalUrl} target="_blank" rel="noopener noreferrer" className="inline-block text-xs font-bold text-red-700 underline">{link.provider==='youtube'?"YouTube'da Aç":"Instagram'da Aç"}</a>
+                                          </div>
+                                        ) : rec.url ? (
                                           isVid ? (
                                             <video
                                               controls
@@ -902,6 +1041,7 @@ export default function App() {
         {/* 2. YENİ ESER EKLE (ŞEF) */}
         {activeTab === 'add' && isConductor && (
           <form onSubmit={handlePublishSong} className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-4">
+            <fieldset disabled={publishing} className="space-y-4 min-w-0">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
               <TrebleClef className="w-5 h-5 text-red-700" />
               <h2 className="font-extrabold text-base text-slate-900">Yeni Eser & Kayıt Ekle</h2>
@@ -917,6 +1057,15 @@ export default function App() {
                   placeholder="Örn: Sivas Halayı"
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-sm"
                 />
+                <button
+                  type="button"
+                  disabled={!newSong.title.trim()}
+                  onClick={() => window.open('https://www.google.com/search?q=' + encodeURIComponent('site:repertukul.com ' + newSong.title.trim() + ' nota'), '_blank', 'noopener,noreferrer')}
+                  className="mt-2 w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl border border-red-200 text-red-700 text-xs font-bold hover:bg-red-50 disabled:opacity-50 disabled:cursor-not-allowed"
+                >
+                  <Search className="w-4 h-4" /> Repertükül'de Bul
+                </button>
+                <p className="mt-1 text-xs text-slate-500">Arama yeni sekmede açılır. Kullanım izniniz olan notayı indirip aşağıdan yükleyebilirsiniz.</p>
               </div>
               <div>
                 <label className="block text-xs font-bold text-slate-600 mb-1">Yöre</label>
@@ -961,14 +1110,16 @@ export default function App() {
               />
             </div>
 
+            <p className="text-xs text-slate-500">Her dosya için en fazla 50 MB yükleyebilirsiniz.</p>
             {/* Nota Görselleri */}
             <div className="p-3.5 rounded-2xl bg-red-50/50 border border-red-100 space-y-2">
-              <div className="text-xs font-extrabold text-red-800">NOTA GÖRSELLERİ ({newSong.sheets.length} Sayfa)</div>
+              <div className="text-xs font-extrabold text-red-800">NOTA DOSYALARI ({newSong.sheets.length} Dosya)</div>
               <label className="flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-white border border-red-200 text-red-700 text-xs font-bold cursor-pointer hover:bg-red-50">
                 <Upload className="w-4 h-4" />
-                <span>Nota Fotoğrafı / Görseli Seç</span>
-                <input type="file" accept="image/*" multiple onChange={handleSheetUpload} className="hidden" />
+                <span>Nota Görseli / PDF Seç</span>
+                <input type="file" accept=".pdf,.jpg,.jpeg,.png,.webp,.gif,application/pdf" multiple onChange={handleSheetUpload} className="hidden" />
               </label>
+              {newSong.sheets.map(sh=><div key={sh.id} className="flex items-center gap-2 text-xs"><span className="flex-1 break-all">{isPdfSheet(sh)?'PDF · ':''}{sh.name}</span><a href={sh.url} target="_blank" rel="noopener noreferrer">Aç</a><button type="button" title="Dosyayı kaldır" onClick={()=>{URL.revokeObjectURL(sh.url);setNewSong(p=>({...p,sheets:p.sheets.filter(r=>r.id!==sh.id)}));}}><Trash2 className="w-4 h-4 text-red-700" /></button></div>)}
             </div>
 
             {/* Bağımsız SES KAYDI ve SAZ KAYDI Yükleme */}
@@ -995,22 +1146,32 @@ export default function App() {
                   <span>Ses / Video Kaydı Yükle</span>
                   <input type="file" accept="audio/*,video/*" onChange={(e) => handleAudioUpload(e, 'instrument')} className="hidden" />
                 </label>
+                <div className="border-t border-slate-200 pt-2 space-y-2">
+                  <label className="text-xs font-bold text-slate-700" htmlFor="external-video">YouTube / Instagram Link Ekle</label>
+                  <input id="external-video" type="text" inputMode="url" value={videoLink} onChange={e=>setVideoLink(e.target.value)} onKeyDown={e=>{if(e.key==='Enter'){e.preventDefault();addVideoLink();}}} placeholder="https://..." className="w-full rounded-lg border border-slate-200 p-2 text-xs" />
+                  <button type="button" onClick={addVideoLink} disabled={!videoLink.trim() || busy || publishing} className="w-full rounded-lg bg-red-700 text-white p-2 text-xs font-bold disabled:opacity-50">+ Bağlantı Ekle</button>
+                  <p className="text-[11px] text-slate-500">Bağlantılarda 50 MB sınırı yoktur. Videonun erişim izinleri geçerlidir.</p>
+                  {newSong.instrumentRecords.filter(r=>r.mediaType==='external').map(r=><div key={r.id} className="flex items-center gap-2 text-xs"><a href={r.externalUrl} target="_blank" rel="noopener noreferrer" className="flex-1 truncate text-red-700 underline">{r.title}</a><button type="button" aria-label="Bağlantıyı kaldır" onClick={()=>setNewSong(p=>({...p,instrumentRecords:p.instrumentRecords.filter(x=>x.id!==r.id)}))}><Trash2 className="w-4 h-4 text-red-700" /></button></div>)}
+                </div>
               </div>
             </div>
 
+            {publishing && <p role="status" className="text-sm text-center text-red-700 font-semibold break-all">{uploadProgress}</p>}
             <button
               type="submit"
-              className="w-full py-3 rounded-2xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-sm shadow-sm transition"
+              disabled={busy || publishing}
+              className="disabled:opacity-60 w-full py-3 rounded-2xl bg-red-700 hover:bg-red-800 text-white font-extrabold text-sm shadow-sm transition"
             >
-              ESERİ YAYINLA
+              {publishing ? 'YÜKLENİYOR…' : 'ESERİ YAYINLA'}
             </button>
+            </fieldset>
           </form>
         )}
 
         {/* 3. ÜYELER (ŞEF) */}
         {activeTab === 'members' && isConductor && activeChoir && (
           <div className="space-y-4">
-            <div className="bg-white rounded-2xl p-4 space-y-2"><h3 className="font-bold">Korist ekle</h3><select className="w-full border rounded p-2" value="" onChange={e=>{const uid=e.target.value;if(uid)mutate(async()=>checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'})),'Korist eklendi.');}}><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
+            <div className="bg-white rounded-2xl p-4 space-y-2"><h3 className="font-bold">Korist ekle</h3><select className="w-full border rounded p-2" value="" onChange={e=>{const uid=e.target.value;if(uid)mutate(async()=>{checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'}));return await notifyChoir({type:'membership_approved',choir_id:activeChoir.id,target_user_id:uid});},'Korist eklendi.');}}><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
             <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
               <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-red-700" />
@@ -1237,6 +1398,15 @@ export default function App() {
               >
                 Ana Ekrana / Masaüstüne Uygulama Olarak Kur
               </button>
+              <div className="border-t border-slate-200 pt-3 space-y-2">
+                <h3 className="font-bold text-sm flex items-center gap-2"><Bell className="w-4 h-4 text-red-700"/> Bildirim Ayarları</h3>
+                <p className="text-xs text-slate-600">{activeChoir?.name || 'Koro seçilmedi'} · {pushStatus}</p>
+                <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('enable')} className="w-full py-2.5 rounded-xl bg-red-700 text-white text-xs font-bold disabled:opacity-50">Bildirimleri Etkinleştir</button>
+                <button disabled={pushBusy || pushStatus !== 'Etkin'} onClick={()=>handlePush('test')} className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50">Test Bildirimi Gönder</button>
+                <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('disable')} className="w-full py-2.5 rounded-xl border border-red-200 text-red-700 text-xs font-bold disabled:opacity-50">Bu Koro İçin Bildirimleri Kapat</button>
+                {pushBusy && <p className="text-xs">İşlem sürüyor…</p>}
+                {pushMessage && <p role="status" className="text-xs text-slate-700">{pushMessage}</p>}
+              </div>
             </div>
           </div>
         )}
