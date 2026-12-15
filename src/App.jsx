@@ -1004,7 +1004,7 @@ export default function App() {
                     const uploadControl=(category,accept)=>canEdit&&<label className="text-xs font-bold text-red-700 cursor-pointer ml-2">+ Ekle<input type="file" className="sr-only" disabled={busy} accept={accept} onChange={e=>appendSongFile(song,category,e)}/></label>;
                     return (
                       <article key={song.id}>
-                        <button type="button" aria-expanded={openSong===song.id} onClick={()=>setOpenSong(v=>v===song.id?null:song.id)} className="w-full text-left py-3 flex items-center gap-2">
+                        <button type="button" aria-expanded={openSong===song.id} onClick={e=>{const opening=openSong!==song.id;const button=e.currentTarget;setOpenSong(opening?song.id:null);if(opening)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!button.isConnected||button.getAttribute('aria-expanded')!=='true')return;const header=document.querySelector('header');const offset=(header?.getBoundingClientRect().bottom||0)+12;window.scrollBy({top:button.getBoundingClientRect().top-offset,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));}} className="w-full text-left py-3 flex items-center gap-2">
                           <Music className="w-4 h-4 text-red-700 shrink-0"/>
                           <span className="flex-1 font-bold text-sm text-slate-900">{index+1}. {song.title}</span>
                           <ChevronDown className={`w-4 h-4 text-red-700 ${openSong===song.id?'rotate-180':'-rotate-90'}`}/>
