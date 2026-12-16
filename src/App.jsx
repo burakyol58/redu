@@ -980,26 +980,6 @@ export default function App() {
           </div>
         </div>
 
-        {/* KORO SEÇİCİ */}
-        {activeTab !== 'wall' && activeTab !== 'account' && accessibleChoirs.length > 0 && (
-          <div className="max-w-2xl mx-auto px-4 pb-2.5 flex items-center gap-2">
-            <TrebleClef className="w-4 h-4 text-red-700 shrink-0" />
-            <div className="relative flex-1 min-w-0">
-              <select
-                value={selectedChoirId}
-                onChange={(e) => setSelectedChoirId(e.target.value)}
-                className="w-full appearance-none bg-slate-100/90 border border-slate-200 rounded-xl px-3 py-1.5 pr-8 text-xs font-bold text-slate-800 focus:outline-none focus:border-red-700"
-              >
-                {accessibleChoirs.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} (Şef: {c.conductorName})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-        )}
       <nav className="bg-white/95 border-t border-slate-200">
         <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {navItems.map((item) => {
@@ -1075,6 +1055,21 @@ export default function App() {
       )}
       {/* ANA İÇERİK ALANI */}
       <main className="max-w-2xl mx-auto p-4 space-y-4">
+        {activeTab !== 'wall' && activeTab !== 'account' && accessibleChoirs.length > 0 && (
+          <div className="relative flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm focus-within:ring-2 focus-within:ring-red-700">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700"><Users className="w-5 h-5" /></div>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs text-slate-500">Seçili koro</div>
+              <div className="text-sm font-bold text-red-800 break-words">{activeChoir?.name || 'Koro seçin'}</div>
+              {!isConductor && activeChoir && <div className="mt-1 text-xs text-slate-600 break-words">Şef: {activeChoir.conductorName}</div>}
+            </div>
+            <ChevronDown className="w-5 h-5 shrink-0 text-slate-500" />
+            <select aria-label="Seçili koro" value={selectedChoirId} onChange={e=>setSelectedChoirId(e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{fontSize:16}}>
+              {accessibleChoirs.map(c=><option key={c.id} value={c.id}>{c.name}{!isConductor ? ` (Şef: ${c.conductorName})` : ''}</option>)}
+            </select>
+          </div>
+        )}
+
         {/* 1. DUVAR / REPERTUVAR */}
         {activeTab === 'wall' && (
           <>
