@@ -133,7 +133,7 @@ function NotaStudio({choir,songs,editable}) {
  const move=(i,d)=>setIds(old=>{const a=old.filter(id=>songs.some(s=>s.id===id));[a[i],a[i+d]]=[a[i+d],a[i]];return a;});
  return <section className="p-3 space-y-2"><button type="button" aria-expanded={open} className="w-full flex items-center gap-3 rounded-xl bg-red-50 text-red-800 px-3 py-3 text-left" onClick={()=>setOpen(!open)}><Music className="w-5 h-5 shrink-0"/><span className="flex-1 text-lg" style={{fontFamily:'Georgia, serif',fontStyle:'italic'}}>Eser Stüdyosu</span><ChevronDown className={`w-4 h-4 ${open?'rotate-180':'-rotate-90'}`}/></button>{open&&<div className="space-y-2">{error&&<p className="text-red-700 text-xs">{error}</p>}{ids===null?<p>Liste yükleniyor…</p>:<>{ordered.map((s,i)=><div key={s.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{i+1}. {s.title}</span>{editable&&<><button disabled={i===0||busy} onClick={()=>move(i,-1)}>↑</button><button disabled={i===ordered.length-1||busy} onClick={()=>move(i,1)}>↓</button><button disabled={busy} onClick={()=>setIds(ids.filter(id=>id!==s.id))}>✕</button></>}</div>)}{editable&&<><select className="w-full border rounded p-2" value="" disabled={busy} onChange={e=>{if(e.target.value)setIds([...ids,e.target.value]);}}><option value="">Konser listesine eser ekle</option>{songs.filter(s=>!ids.includes(s.id)).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><button className={toolButton} disabled={busy} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_concert_orders').upsert({choir_id:choir.id,song_ids:ordered.map(s=>s.id)}));setError('Sıralama kaydedildi.');}catch(e){setError(e.message);}finally{setBusy(false);}}}>Sıralamayı Kaydet</button></>} <button className={toolButton} disabled={!pages.length} onClick={()=>{setPage(0);setZoom(1);setPageView(true);}}>Notaları Aç</button></>}</div>}{pageView&&item&&<div className="fixed inset-0 z-[90] bg-white flex flex-col"><div className="flex flex-wrap gap-2 p-3 items-center"><strong className="flex-1">{item.s.title} · {page+1}/{pages.length}</strong><button onClick={()=>setPageView(false)}>Kapat ✕</button><button disabled={!page} onClick={()=>setPage(page-1)}>Önceki</button><button disabled={page>=pages.length-1} onClick={()=>setPage(page+1)}>Sonraki</button><button onClick={()=>setZoom(Math.max(.5,zoom-.25))}>−</button><button onClick={()=>setZoom(1)}>{Math.round(zoom*100)}%</button><button onClick={()=>setZoom(Math.min(3,zoom+.25))}>+</button></div><div className="flex-1 overflow-auto">{isPdfSheet(item.sh)?<iframe title={item.sh.name} src={item.sh.url} style={{width:`${zoom*100}%`,height:'100%'}}/>:<img src={item.sh.url} alt={item.sh.name} style={{width:`${zoom*100}%`,maxWidth:'none'}}/>}</div></div>}</section>;
 }
-function AccountDetails({user,onSaved}) {
+function AccountDetails({user,onSaved,section="all"}) {
  const [name,setName]=useState(user.name||''); const [username,setUsername]=useState(user.username||''); const [phone,setPhone]=useState('');
  const [ready,setReady]=useState(false); const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
  const [old,setOld]=useState(''); const [next,setNext]=useState(''); const [repeat,setRepeat]=useState('');
@@ -141,7 +141,7 @@ function AccountDetails({user,onSaved}) {
  const save=async e=>{e.preventDefault();if(busy||!ready)return;setBusy(true);setMessage('');try{const handle=username.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(handle))throw new Error('Kullanıcı adı 3–30 karakter, küçük İngilizce harf, rakam veya alt çizgi olmalı.');checked(await supabase.rpc('save_account_details',{p_name:name.trim(),p_username:handle,p_phone:phone.trim()}));onSaved({name:name.trim(),username:handle});setUsername(handle);setMessage('Bilgiler kaydedildi.');}catch(e){setMessage(e.code==='23505'?'Bu kullanıcı adı kullanılıyor.':e.message);}finally{setBusy(false);}};
  const password=async e=>{e.preventDefault();if(busy)return;setBusy(true);setMessage('');try{if(next.length<8||next!==repeat)throw new Error('Yeni şifre en az 8 karakter olmalı ve tekrar alanıyla eşleşmeli.');const result=checked(await supabase.auth.signInWithPassword({email:user.email,password:old}));if(result.user?.id!==user.id)throw new Error('Hesap doğrulanamadı.');checked(await supabase.auth.updateUser({password:next}));setOld('');setNext('');setRepeat('');setMessage('Şifreniz değiştirildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
  const field='w-full border border-slate-200 rounded-xl p-3 text-sm';const button='w-full bg-red-700 text-white rounded-xl p-3 font-bold disabled:opacity-50';
- return <div className="space-y-4"><form onSubmit={save} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Kişisel Bilgiler</h3><label className="block text-sm">Ad Soyad<input className={field} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Kullanıcı Adı<input className={field} required value={username} maxLength={30} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label className="block text-sm">E-posta<input className={field} value={user.email||''} readOnly/></label><label className="block text-sm">Telefon Numarası<input className={field} type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><button className={button} disabled={busy||!ready}>Bilgilerimi Kaydet</button></form><form onSubmit={password} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Şifre ve Güvenlik</h3><label className="block text-sm">Mevcut Şifre<PasswordInput className={field}  autoComplete="current-password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block text-sm">Yeni Şifre<PasswordInput className={field}  autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label className="block text-sm">Yeni Şifre Tekrar<PasswordInput className={field}  autoComplete="new-password" required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button className={button} disabled={busy}>Şifremi Değiştir</button></form>{message&&<p role="status" className="bg-white rounded-xl p-3 text-sm">{message}</p>}</div>;
+ return <div className="space-y-4">{section!=="security"&&<form onSubmit={save} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Kişisel Bilgiler</h3><label className="block text-sm">Ad Soyad<input className={field} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Kullanıcı Adı<input className={field} required value={username} maxLength={30} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label className="block text-sm">E-posta<input className={field} value={user.email||''} readOnly/></label><label className="block text-sm">Telefon Numarası<input className={field} type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><button className={button} disabled={busy||!ready}>Bilgilerimi Kaydet</button></form>}{section!=="profile"&&<form onSubmit={password} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Şifre ve Güvenlik</h3><label className="block text-sm">Mevcut Şifre<PasswordInput className={field}  autoComplete="current-password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block text-sm">Yeni Şifre<PasswordInput className={field}  autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label className="block text-sm">Yeni Şifre Tekrar<PasswordInput className={field}  autoComplete="new-password" required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button className={button} disabled={busy}>Şifremi Değiştir</button></form>}{message&&<p role="status" className="bg-white rounded-xl p-3 text-sm">{message}</p>}</div>;
 }
 
 function Avatar({id,name,size=36,version=0}) {
@@ -197,6 +197,14 @@ function DeleteAccount({onDeleted}) {
 }
 
 const THEME_CSS = "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');\nbody, button, input, select, textarea {font-family:Inter,system-ui,sans-serif;}\n.re-folder-enter {animation:re-folder-in 200ms ease-out both;}\n@keyframes re-folder-in {from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}\n@media(prefers-reduced-motion:reduce){.re-folder-enter{animation:none}}\nhtml{color-scheme:light;background:#f8fafc}\n.app-shell header,.app-shell nav{background:#fff!important;color:#1e293b}\n.app-shell header nav button{opacity:1}\n";
+function SettingsAccordion({id,title,Icon,open,setOpen,children,danger=false}) {
+ const expanded=open===id;
+ return <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+ <button type="button" aria-expanded={expanded} aria-controls={'settings-'+id} onClick={()=>setOpen(expanded?'':id)} className="w-full flex items-center gap-3 p-4 text-left">
+ <Icon className="w-5 h-5 text-red-700 shrink-0"/><span className={'flex-1 font-semibold text-sm '+(danger?'text-red-700':'text-slate-900')}>{title}</span><ChevronDown className={'w-5 h-5 text-red-700 transition-transform duration-200 '+(expanded?'rotate-180':'')}/></button>
+ {expanded&&<div id={'settings-'+id} className="border-t border-slate-100 p-3 space-y-3 re-folder-enter">{children}</div>}</section>;
+}
+
 export default function App() {
   useEffect(()=>{const style=document.createElement('style');style.textContent=THEME_CSS;document.head.appendChild(style);return()=>style.remove();},[]);
   useEffect(()=>{delete document.documentElement.dataset.reTheme;try{localStorage.removeItem('reduvar-theme');}catch{}},[]);
@@ -214,6 +222,8 @@ export default function App() {
   const [authFeedback, setAuthFeedback] = useState('');
 
   const [activeTab, setActiveTab] = useState('wall');
+  const [openSetting,setOpenSetting]=useState('');
+  useEffect(()=>{setOpenSetting('');},[activeTab]);
   const [archiveSearch,setArchiveSearch]=useState('');
   const [archiveTargets,setArchiveTargets]=useState({});
   const [selectedChoirId, setSelectedChoirId] = useState('choir-1');
@@ -1593,13 +1603,9 @@ export default function App() {
 
         {/* 5. AYARLAR & ÇOKLU KORO & PWA */}
         {activeTab === 'account' && <div className="space-y-4"><h2 className="font-bold text-lg">Hesabım</h2>            <ProfilePhoto key={currentUser.id} user={currentUser} version={avatarVersion} onChange={()=>setAvatarVersion(v=>v+1)}/><AccountDetails key={currentUser.id} user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></div>}
-        {activeTab === 'settings' && (
-          <div className="space-y-4">
-
-            {isConductor && (
-              <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
-                <h3 className="font-extrabold text-sm text-slate-900">Korolarım ({accessibleChoirs.length})</h3>
-                <form onSubmit={handleCreateChoir} className="space-y-2">
+        {activeTab === 'settings' && (<div className="space-y-3"><h2 className="font-bold text-lg text-slate-900">Ayarlar</h2>
+<SettingsAccordion id="profile" title="Profil" Icon={Users} open={openSetting} setOpen={setOpenSetting}><ProfilePhoto key={currentUser.id} user={currentUser} version={avatarVersion} onChange={()=>setAvatarVersion(v=>v+1)}/><AccountDetails section="profile" user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></SettingsAccordion>
+{isConductor ? <SettingsAccordion id="choirs" title="Koro Yönetimi" Icon={Folder} open={openSetting} setOpen={setOpenSetting}>                <form onSubmit={handleCreateChoir} className="space-y-2">
                   <input
                     required
                     value={newChoirName}
@@ -1636,37 +1642,26 @@ export default function App() {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-2">
-              <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-red-700" /> PWA & Bildirim Durumu
-              </h3>
-              <p className="text-xs text-slate-500">
-                Uygulama ikonunuz, manifest dosyanız ve çevrimdışı önbellek servisi hazır durumda.
-              </p>
-              <button
-                onClick={handleInstallPwa}
-                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
-              >
-                Ana Ekrana / Masaüstüne Uygulama Olarak Kur
-              </button>
-              <div className="border-t border-slate-200 pt-3 space-y-2">
-                <h3 className="font-bold text-sm flex items-center gap-2"><Bell className="w-4 h-4 text-red-700"/> Bildirim Ayarları</h3>
-                <p className="text-xs text-slate-600">{activeChoir?.name || 'Koro seçilmedi'} · {pushStatus}</p>
+</SettingsAccordion> : <SettingsAccordion id="choirs" title="Korolarım" Icon={Folder} open={openSetting} setOpen={setOpenSetting}><button className={toolButton} onClick={()=>setActiveTab("choirs")}>Korolarım / Koroya Katıl</button></SettingsAccordion>}
+{!isConductor && <SettingsAccordion id="notifications" title="Bildirimler" Icon={Bell} open={openSetting} setOpen={setOpenSetting}>                <p className="text-xs text-slate-600">{activeChoir?.name || 'Koro seçilmedi'} · {pushStatus}</p>
                 <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('enable')} className="w-full py-2.5 rounded-xl bg-red-700 text-white text-xs font-bold disabled:opacity-50">Bildirimleri Etkinleştir</button>
                 <button disabled={pushBusy || pushStatus !== 'Etkin'} onClick={()=>handlePush('test')} className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50">Test Bildirimi Gönder</button>
                 <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('disable')} className="w-full py-2.5 rounded-xl border border-red-200 text-red-700 text-xs font-bold disabled:opacity-50">Bu Koro İçin Bildirimleri Kapat</button>
                 {pushBusy && <p className="text-xs">İşlem sürüyor…</p>}
                 {pushMessage && <p role="status" className="text-xs text-slate-700">{pushMessage}</p>}
-              </div>
-            </div>
-          </div>
-        )}
-        {activeTab === 'settings' && currentUser.isAdmin && <ReportAdmin />}
-        {activeTab === 'settings' && <LegalLinks />}
-        {activeTab === 'settings' && <DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/>}
+</SettingsAccordion>}
+<SettingsAccordion id="security" title="Güvenlik" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><AccountDetails section="security" user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></SettingsAccordion>
+{currentUser.isAdmin && <SettingsAccordion id="reports" title="Şikayet Yönetimi" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><ReportAdmin/></SettingsAccordion>}
+<SettingsAccordion id="legal" title="Gizlilik ve Yasal Bilgiler" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><LegalLinks/></SettingsAccordion>
+<SettingsAccordion id="about" title="Hakkında" Icon={Music} open={openSetting} setOpen={setOpenSetting}><p className="font-bold text-slate-900">RE.duvar</p><p className="text-sm text-slate-600">Çevrimiçi Koro Stüdyosu</p>              <button
+                onClick={handleInstallPwa}
+                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
+              >
+                Ana Ekrana / Masaüstüne Uygulama Olarak Kur
+              </button>
+</SettingsAccordion>
+<SettingsAccordion id="delete" title="Hesabı Sil" Icon={Trash2} open={openSetting} setOpen={setOpenSetting} danger><DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/></SettingsAccordion>
+</div>)}
 
       </main>
 
