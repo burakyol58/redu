@@ -892,7 +892,15 @@ export default function App() {
             </form>
           )}
         </div>
-        <LegalLinks />
+        <nav aria-label="Yasal bilgilendirmeler" className="w-full max-w-md mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 pt-3 text-xs text-slate-500">
+          <a className="py-2 hover:text-slate-800 hover:underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik</a>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <a className="py-2 hover:text-slate-800 hover:underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK</a>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <a className="py-2 hover:text-slate-800 hover:underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <a className="py-2 hover:text-slate-800 hover:underline" href="mailto:burakyol61@gmail.com">Destek</a>
+        </nav>
         <DeveloperSignature />
       </div>
     );
