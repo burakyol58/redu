@@ -944,9 +944,9 @@ export default function App() {
     <div style={STAFF_BG_STYLE} className="app-shell min-h-screen pb-24">
       {/* ÜST BAŞLIK ÇUBUĞU */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="max-w-3xl mx-auto px-2 sm:px-4 py-2 sm:py-3 flex flex-nowrap items-center justify-between gap-1 sm:gap-2">
-          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-8 h-8 sm:w-14 sm:h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
+        <div className="max-w-3xl mx-auto px-2 sm:px-4 py-2 sm:py-3 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-2">
+          <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 shrink-0">
+            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-20 h-20 sm:w-14 sm:h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
                 src="/icons/icon-192.png"
                 alt="REduvar"
@@ -954,25 +954,25 @@ export default function App() {
               />
             </button>
             <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm sm:text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
+              <div className="flex items-center justify-center sm:justify-start gap-1.5">
+                <span className="text-[32px] leading-tight sm:text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
               </div>
-              <div className="text-[9px] sm:text-[11px] text-slate-500 flex items-center gap-1">
+              <div className="text-[13px] sm:text-[11px] text-slate-500 flex items-center justify-center sm:justify-start gap-1">
                 {isOnline ? <Wifi className="w-3 h-3 text-emerald-600" /> : <WifiOff className="w-3 h-3 text-amber-600" />}
-                <span className="sm:hidden">{isOnline ? 'Çevrimiçi' : 'Çevrimdışı'}</span><span className="hidden sm:inline">{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı'}</span>
+                <span>{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı'}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-0.5 sm:gap-2 min-w-0 flex-1">
-            <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-4 h-4 sm:w-5 sm:h-5" /></button>
-            {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" /></button>}
-            <button type="button" title="Hesabım" aria-label="Hesabım" className="flex items-center gap-1 sm:gap-2 min-w-0" onClick={()=>setActiveTab('account')}>
-              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={34} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
-              <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-1 text-left min-w-0"><span className="text-[10px] sm:text-sm font-normal text-slate-600 truncate max-w-[65px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[9px] sm:text-xs font-normal text-slate-500 truncate max-w-[65px] sm:max-w-none">@{currentUser.username}</span>}</span>
+          <div className="flex items-center justify-end gap-1 sm:gap-2 min-w-0 w-full sm:w-auto sm:flex-1">
+            <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
+            {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>}
+            <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none mr-auto sm:mr-0 flex items-center gap-2 min-w-0" onClick={()=>setActiveTab('account')}>
+              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={36} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
+              <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-1 text-left min-w-0"><span className="text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[100px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[100px] sm:max-w-none">@{currentUser.username}</span>}</span>
             </button>
-            <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-4 h-4 sm:w-5 sm:h-5" /></button>
-            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-4 h-4 sm:w-5 sm:h-5" /></button>
+            <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
+            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
           </div>
         </div>
 
