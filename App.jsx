@@ -160,7 +160,19 @@ function Attendance({choir,user,users}) {
 }
 
 function DeveloperSignature() {
-  return <footer className="w-full text-center py-4 text-xs text-slate-500">powered by <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
+  return <footer className="w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
+}
+
+function DeleteAccount({onDeleted}) {
+ const [open,setOpen]=useState(false), [password,setPassword]=useState(''), [confirmed,setConfirmed]=useState(false), [busy,setBusy]=useState(false), [message,setMessage]=useState('');
+ const remove=async(e)=>{e.preventDefault();if(busy||!confirmed||!password)return;setBusy(true);setMessage('');try{
+ const {data,error}=await supabase.functions.invoke('delete-account',{body:{password}});
+ if(error){let detail;try{detail=await error.context?.json();}catch{}throw new Error(detail?.error||'Hesap silinemedi. Lütfen tekrar deneyin.');}
+ if(!data?.ok)throw new Error('Hesap silme doğrulanamadı.');
+ await supabase.auth.signOut({scope:'local'});onDeleted();
+ }catch(e){setMessage(e.message);}finally{setPassword('');setBusy(false);}};
+ return <section className="bg-white rounded-3xl p-4 border border-red-200 space-y-3"><h3 className="font-bold text-red-700">Hesap İşlemleri</h3>
+ {!open?<button className="w-full rounded-xl border border-red-200 text-red-700 p-3 font-bold" onClick={()=>setOpen(true)}><Trash2 className="inline w-4 h-4 mr-2"/>Hesabımı Sil</button>:<form onSubmit={remove} className="space-y-3"><p className="text-sm text-red-700">Hesabınız kalıcı olarak silinir. Bu işlem geri alınamaz. Şefler önce korolarını devretmeli veya silmelidir. Yöneticiler destek ile iletişime geçmelidir.</p><label className="block text-sm">Mevcut şifreniz<PasswordInput autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} className="mt-1 border rounded-xl p-3"/></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Hesabımın kalıcı olarak silinmesini onaylıyorum.</label>{message&&<p role="alert" className="text-sm text-red-700">{message}</p>}<button disabled={busy||!confirmed||!password} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold disabled:opacity-50">{busy?'Siliniyor…':'Hesabımı Kalıcı Olarak Sil'}</button><button type="button" disabled={busy} onClick={()=>{setOpen(false);setPassword('');setConfirmed(false);setMessage('');}} className="w-full p-2">Vazgeç</button></form>}</section>;
 }
 
 export default function App() {
@@ -673,6 +685,8 @@ export default function App() {
               <TrebleClef className="w-3.5 h-3.5 text-red-700" />
               Koro Repertuvar, Nota ve Ses Stüdyosu
             </p>
+            <div className="w-9 h-px bg-red-700/60 mx-auto mt-4 mb-3" aria-hidden="true" />
+            <p className="text-sm italic text-slate-600 leading-relaxed px-2">“dilimin sınırları, dünyamın sınırlarıdır.”</p>
 
           </div>
 
@@ -874,16 +888,14 @@ export default function App() {
         { id: 'members', label: 'Üyeler', icon: Users, badge: activeChoir?.pendingRequests?.length || 0 },
         { id: 'announcements', label: 'Duyuru', icon: Bell },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 },
-        { id: 'settings', label: 'Ayarlar', icon: Settings },
-        { id: 'account', label: 'Hesabım', icon: Users }
+        { id: 'settings', label: 'Ayarlar', icon: Settings }
       ]
     : [
         { id: 'wall', label: 'Duvar', icon: Home },
         { id: 'choirs', label: 'Korolarım', icon: Users },
         { id: 'announcements', label: 'Duyuru', icon: Bell, badge: unreadCount },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 },
-        { id: 'settings', label: 'Ayarlar', icon: Settings },
-        { id: 'account', label: 'Hesabım', icon: Users }
+        { id: 'settings', label: 'Ayarlar', icon: Settings }
       ];
 
   return (
@@ -958,7 +970,7 @@ export default function App() {
           </div>
         )}
       <nav className="bg-white/95 border-t border-slate-200">
-        <div className="max-w-2xl mx-auto flex overflow-x-auto py-2 px-2">
+        <div className={`max-w-2xl mx-auto py-2 px-2 ${isConductor ? 'flex overflow-x-auto' : 'grid grid-cols-5'}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -966,7 +978,7 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-1 min-w-[80px] flex-col items-center justify-center py-1 rounded-2xl transition ${
+                className={`relative flex flex-1 ${isConductor ? 'min-w-[80px]' : 'min-w-0'} flex-col items-center justify-center py-1 rounded-2xl transition ${
                   active ? 'text-red-700 font-extrabold border-b-2 border-red-700' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -985,7 +997,7 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] mt-0.5">{item.label}</span>
+                <span className={`mt-0.5 ${isConductor ? 'text-[11px]' : 'text-[10px] sm:text-[11px]'}`}>{item.label}</span>
               </button>
             );
           })}
@@ -1634,6 +1646,7 @@ export default function App() {
             </div>
           </div>
         )}
+        {activeTab === 'settings' && <DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/>}
         {activeTab === 'wall' && <DeveloperSignature />}
       </main>
 
