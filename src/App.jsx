@@ -930,7 +930,7 @@ export default function App() {
     <div style={STAFF_BG_STYLE} className="app-shell min-h-screen pb-24">
       {/* ÜST BAŞLIK ÇUBUĞU */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="mobile-header max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div className="mobile-header max-w-3xl mx-auto px-3 sm:px-4 py-3 flex flex-wrap items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-14 h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
@@ -950,30 +950,14 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button title="Hesabım" aria-label="Hesabım" className="flex items-center gap-1" onClick={()=>setActiveTab('account')}><Avatar id={currentUser.id} name={currentUser.name} version={avatarVersion}/><span className="hidden sm:block text-left text-xs"><b>{currentUser.name}</b><small className="block text-slate-500">{currentUser.username?`@${currentUser.username}`:""}</small></span></button>
-            {currentUser.isAdmin && (            <button
-              type="button"
-              onClick={() => setShowAdminPanel(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold transition"
-            >
-              Yönetim Paneli
-            </button>)}
-            <button
-              onClick={handleInstallPwa}
-              title="Uygulamayı Yükle"
-              className="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold flex items-center gap-1 transition"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Uygulamayı Yükle</span>
+          <div className="flex items-center justify-end gap-1 sm:gap-2 min-w-0">
+            <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-5 h-5" /></button>
+            {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-5 h-5" /></button>}
+            <button type="button" title="Hesabım" aria-label="Hesabım" className="flex items-center gap-2 min-w-0" onClick={()=>setActiveTab('account')}>
+              <Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/>
+              <span className="flex flex-wrap items-baseline gap-x-1 text-left min-w-0"><span className="text-sm font-normal text-slate-600 break-words">{currentUser.name}</span>{currentUser.username&&<span className="text-xs font-normal text-slate-500 break-all">@{currentUser.username}</span>}</span>
             </button>
-            <button
-              onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }}
-              title="Çıkış Yap"
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-5 h-5" /></button>
           </div>
         </div>
 
@@ -998,7 +982,7 @@ export default function App() {
           </div>
         )}
       <nav className="bg-white/95 border-t border-slate-200">
-        <div className={`max-w-2xl mx-auto py-2 px-2 ${isConductor ? 'flex overflow-x-auto' : 'grid grid-cols-5'}`}>
+        <div className={`max-w-3xl mx-auto py-2 px-2 ${isConductor ? 'flex overflow-x-auto' : 'grid grid-cols-5'}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -1006,8 +990,8 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-1 ${isConductor ? 'min-w-[80px]' : 'min-w-0'} flex-col items-center justify-center py-1 rounded-2xl transition ${
-                  active ? 'text-red-700 font-extrabold border-b-2 border-red-700' : 'text-slate-500 hover:text-slate-800'
+                className={`relative flex flex-1 ${isConductor ? 'min-w-[80px]' : 'min-w-0'} flex-col items-center justify-center py-1 rounded-none transition ${
+                  active ? 'text-red-700 border-b-2 border-red-700' : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 <div className="relative flex items-center justify-center">
@@ -1025,7 +1009,7 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span className={`mt-0.5 ${isConductor ? 'text-[11px]' : 'text-[10px] sm:text-[11px]'}`}>{item.label}</span>
+                <span style={{fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 500}} className="mt-1 text-[13px] sm:text-[16px] leading-tight text-center">{item.label}</span>
               </button>
             );
           })}
