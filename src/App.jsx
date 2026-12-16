@@ -1095,7 +1095,6 @@ export default function App() {
         {/* 1. DUVAR / REPERTUVAR */}
         {activeTab === 'wall' && (
           <>
-            <MusicFactsBanner/>
             {!activeChoir ? (
               <div className="bg-white rounded-3xl p-8 text-center border border-slate-200 shadow-xs space-y-3">
                 <TrebleClef className="w-10 h-10 text-red-700 mx-auto" />
@@ -1317,6 +1316,7 @@ export default function App() {
                 </div>
               </>
             )}
+            <MusicFactsBanner/>
           </>
         )}
 
