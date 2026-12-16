@@ -93,6 +93,10 @@ const recoveryEntry = recoveryQuery.get('recovery') === '1' || recoveryParams.ge
 const recoveryHash = recoveryQuery.get('token_hash');
 let recoveryVerification;
 const recoveryError = recoveryParams.has('error') || recoveryQuery.has('error');
+const suspendedMessage = 'Hesabınız askıya alınmıştır. Şifre yenileme ve giriş işlemleri için sistem yöneticisiyle iletişime geçiniz. Destek: burakyol61@gmail.com';
+const isSuspendedError = (error) => error?.code === 'user_banned' || /\buser is banned\b|\buser has been banned\b/i.test(error?.message || '');
+const authErrorMessage = (error, fallback) => isSuspendedError(error) ? suspendedMessage : (fallback || error?.message || 'İşlem başarısız.');
+const recoveryRedirectError = {code: recoveryParams.get('error_code') || recoveryQuery.get('error_code'), message: recoveryParams.get('error_description') || recoveryQuery.get('error_description')};
 const checked = ({data,error}) => { if(error) throw error; return data; };
 const toUser = async (user) => {
   const p = checked(await supabase.from('profiles').select('id,full_name,role,is_admin,conductor_request,username').eq('id',user.id).single());
@@ -241,7 +245,7 @@ export default function App() {
       if(recovering){
         if(event==='INITIAL_SESSION' && !recoveryHash){
           setSessionLoading(false);
-          if(recoveryError || !session) setAuthFeedback('Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.');
+          if(recoveryError || !session) setAuthFeedback(authErrorMessage(recoveryRedirectError, 'Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.'));
           else setAuthFeedback('Bağlantı doğrulaması bekleniyor. Açılmazsa yeni bağlantı isteyin.');
         }
         return;
@@ -260,9 +264,9 @@ export default function App() {
       recoveryVerification.then(({data,error})=>{
         if(!alive)return;
         setSessionLoading(false);
-        if(error || !data?.session){setRecoveryToken('');setAuthFeedback('Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.');return;}
+        if(error || !data?.session){setRecoveryToken('');setAuthFeedback(authErrorMessage(error, 'Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.'));return;}
         setRecoveryToken('active');setAuthFeedback('');setCurrentUser(null);setAuthMode('update_password');
-      }).catch(()=>{if(alive){setSessionLoading(false);setAuthFeedback('Bağlantı doğrulanamadı. Yeni bağlantı isteyin.');}});
+      }).catch(error=>{if(alive){setSessionLoading(false);setAuthFeedback(authErrorMessage(error, 'Bağlantı doğrulanamadı. Yeni bağlantı isteyin.'));}});
     }
     return ()=>{alive=false;listener.subscription.unsubscribe();};
   },[]);
@@ -498,7 +502,7 @@ export default function App() {
       if (error) throw error;
       await supabase.auth.signOut();
       window.history.replaceState(null, '', REDIRECT_URL); setNewPasswordForm({password:'',confirmPassword:''}); setRecoveryToken(''); setAuthMode('login'); setAuthFeedback('Şifreniz güncellendi. Tekrar giriş yapın.');
-    } catch (err) { setAuthFeedback(err.message); } finally { setAuthSubmitting(false); }
+    } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { setAuthSubmitting(false); }
   };
   const handleAuthSubmit = async (e) => {
     e.preventDefault(); setAuthFeedback(''); setAuthSubmitting(true);
@@ -528,7 +532,7 @@ export default function App() {
       if(authPortal==='conductor' && user.conductorRequest==='rejected'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz reddedildi.');}
       if (user.role !== authPortal) { await supabase.auth.signOut(); throw new Error('Bu hesap seçilen giriş türü için yetkili değil.'); }
       setCurrentUser(user); setActiveTab(user.role === 'conductor' ? 'wall' : 'choirs');
-    } catch (err) { setAuthFeedback(err.message || 'İşlem başarısız.'); } finally { setAuthSubmitting(false); }
+    } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { setAuthSubmitting(false); }
   };
   if (showAdminPanel && currentUser?.isAdmin) return <AdminPanel onClose={() => setShowAdminPanel(false)} />;
   if (sessionLoading) return <div className="p-8 text-center">Oturum kontrol ediliyor…</div>;
