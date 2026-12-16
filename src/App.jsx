@@ -362,9 +362,16 @@ export default function App() {
     [accessibleChoirs, selectedChoirId]
   );
 
+  const dragSong = React.useRef(null);
+  const [dragTarget,setDragTarget]=useState(null);
+  const [dragging,setDragging]=useState(null);
+  const orderedSongs = useMemo(()=>{
+    const ranks=new Map((activeChoir?.song_order||[]).map((id,i)=>[id,i]));
+    return store.songs.filter(s=>!s.archived_at&&s.choirId===activeChoir?.id).sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity)||0);
+  },[store.songs,activeChoir]);
   const choirSongs = useMemo(() => {
     if (!activeChoir) return [];
-    return store.songs.filter((s) => {
+    return orderedSongs.filter((s) => {
       if (s.archived_at || s.choirId !== activeChoir.id) return false;
       const matchesStatus = statusFilter === 'Tümü' || s.status === statusFilter;
       const q = searchQuery.toLowerCase();
@@ -375,9 +382,9 @@ export default function App() {
         s.toneTempo.toLowerCase().includes(q);
       return matchesStatus && matchesQuery;
     });
-  }, [store.songs, activeChoir, statusFilter, searchQuery]);
+  }, [orderedSongs, activeChoir, statusFilter, searchQuery]);
 
-  const allChoirSongs=store.songs.filter(s=>!s.archived_at && s.choirId===activeChoir?.id);
+  const allChoirSongs=orderedSongs;
   useEffect(()=>{setChoirOpen(false);setOpenSong(null);},[currentUser?.id,activeTab]);
   const choirAnnouncements = useMemo(() => {
     if (!activeChoir) return [];
@@ -514,6 +521,25 @@ export default function App() {
     }
   };
   // Koro İşlemleri
+  const saveSongOrder=(from,to)=>{
+    if(busy||!activeChoir||activeChoir.conductorId!==currentUser?.id||from===to)return;
+    const ids=orderedSongs.map(s=>s.id), a=ids.indexOf(from), b=ids.indexOf(to);
+    if(a<0||b<0)return;
+    ids.splice(a,1);ids.splice(b,0,from);
+    mutate(async()=>checked(await supabase.from('choirs').update({song_order:ids}).eq('id',activeChoir.id).select('id').single()),'Eser sırası kaydedildi.');
+  };
+  const finishSongDrag=(e,cancel=false)=>{
+    const d=dragSong.current;if(!d||d.pointer!==e.pointerId)return;
+    dragSong.current=null;setDragging(null);setDragTarget(null);
+    if(!cancel&&d.target)saveSongOrder(d.id,d.target);
+  };
+  const moveSongDrag=e=>{
+    const d=dragSong.current;if(!d||d.pointer!==e.pointerId)return;
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-song-order]');
+    d.target=target?.dataset.songOrder||null;setDragTarget(d.target);
+    if(e.clientY>window.innerHeight-65)window.scrollBy(0,18);
+    else if(e.clientY<100)window.scrollBy(0,-18);
+  };
   const mutate = async (fn,msg) => {if(busy)return;setBusy(true);try{const result=await fn();setStore(await loadStore());if(msg)showToast(msg+(result===false?" Bildirim gönderimi tamamlanamadı.":""));}catch(e){showToast(e.message||'İşlem başarısız.');}finally{setBusy(false);}};
   const handleCreateChoir=e=>{e.preventDefault();if(!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');},'Koro oluşturuldu.');};
   const handleDeleteChoir=id=>{if(window.confirm('Koro silinsin mi?'))mutate(async()=>checked(await supabase.from('choirs').delete().eq('id',id).select().single()),'Koro silindi.');};
@@ -1048,12 +1074,15 @@ export default function App() {
                     const canEdit=isConductor && activeChoir.conductorId===currentUser.id;
                     const uploadControl=(category,accept)=>canEdit&&<label className="text-xs font-bold text-red-700 cursor-pointer ml-2">+ Ekle<input type="file" className="sr-only" disabled={busy} accept={accept} onChange={e=>appendSongFile(song,category,e)}/></label>;
                     return (
-                      <article key={song.id}>
-                        <button type="button" aria-expanded={openSong===song.id} onClick={e=>{const opening=openSong!==song.id;const button=e.currentTarget;setOpenSong(opening?song.id:null);if(opening)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!button.isConnected||button.getAttribute('aria-expanded')!=='true')return;const header=document.querySelector('header');const offset=(header?.getBoundingClientRect().bottom||0)+12;window.scrollBy({top:button.getBoundingClientRect().top-offset,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));}} className="w-full text-left py-3 flex items-center gap-2">
+                      <article key={song.id} data-song-order={song.id} className={dragTarget===song.id&&dragging!==song.id?'bg-red-50 ring-2 ring-inset ring-red-300':dragging===song.id?'opacity-50':''}>
+                        <div className="flex items-center gap-1">
+                        {canEdit&&<button type="button" disabled={busy||!!searchQuery||statusFilter!=='Tümü'} aria-label={`${song.title}: sürükle veya ok tuşlarıyla sırala`} title="Sürükleyerek sırala" className="shrink-0 p-2 text-slate-500 cursor-grab disabled:opacity-30" style={{touchAction:'none',userSelect:'none'}} onPointerDown={e=>{if(e.button!==0||dragSong.current)return;e.currentTarget.setPointerCapture(e.pointerId);dragSong.current={id:song.id,pointer:e.pointerId,target:null};setDragging(song.id);setOpenSong(null);}} onPointerMove={moveSongDrag} onPointerUp={e=>finishSongDrag(e)} onPointerCancel={e=>finishSongDrag(e,true)} onLostPointerCapture={e=>finishSongDrag(e,true)} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const target=orderedSongs[index+(e.key==='ArrowUp'?-1:1)];if(target)saveSongOrder(song.id,target.id);}}}><span aria-hidden="true" className="text-xl leading-none">⠿</span></button>}
+                        <button type="button" aria-expanded={openSong===song.id} onClick={e=>{const opening=openSong!==song.id;const button=e.currentTarget;setOpenSong(opening?song.id:null);if(opening)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!button.isConnected||button.getAttribute('aria-expanded')!=='true')return;const header=document.querySelector('header');const offset=(header?.getBoundingClientRect().bottom||0)+12;window.scrollBy({top:button.getBoundingClientRect().top-offset,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));}} className="flex-1 min-w-0 text-left py-3 flex items-center gap-2">
                           <Music className="w-4 h-4 text-red-700 shrink-0"/>
                           <span className="flex-1 font-bold text-sm text-slate-900">{index+1}. {song.title}</span>
                           <ChevronDown className={`w-4 h-4 text-red-700 ${openSong===song.id?'rotate-180':'-rotate-90'}`}/>
                         </button>
+                        </div>
                         {openSong===song.id && <div className="ml-3 border-l border-slate-200 bg-slate-50/40">
 
                         <div className="p-4 border-b border-slate-100">
