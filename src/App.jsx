@@ -159,6 +159,20 @@ function Attendance({choir,user,users}) {
  return <section className="bg-white rounded-2xl p-4 space-y-3"><h2 className="font-bold">Yoklama · {choir.name}</h2>{message&&<p className="text-xs">{message}</p>}{rows===null?<p>Yükleniyor…</p>:<>{edit?<><input type="date" value={date} disabled={busy} onChange={e=>setDate(e.target.value)}/>{choir.memberIds.map(id=><div key={id} className="flex flex-wrap gap-2 items-center text-sm"><span className="flex-1"><Avatar id={id} name={name(id)}/> {name(id)} ({rate(id)})</span>{['Var','Yok','İzinli'].map(s=><button key={s} disabled={busy} aria-pressed={draft[id]===s} className={toolButton+(draft[id]===s?' ring-2 ring-red-700':'')} onClick={()=>setDraft({...draft,[id]:s})}>{s}</button>)}</div>)}<button className={toolButton} disabled={busy||!date||!choir.memberIds.length||choir.memberIds.some(id=>!draft[id])} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_attendance').upsert(choir.memberIds.map(id=>({choir_id:choir.id,user_id:id,rehearsal_date:date,status:draft[id]})),{onConflict:'choir_id,rehearsal_date,user_id'}));setRows(await load());setMessage('Yoklama kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}}}>Yoklamayı Kaydet</button></>:<p>Katılım oranım: {rate(user.id)}</p>}<h3 className="font-bold text-sm">Geçmiş Yoklamalar</h3>{rows.filter(r=>edit||r.user_id===user.id).map(r=><div key={`${r.rehearsal_date}-${r.user_id}`} className="text-xs border-b py-2">{r.rehearsal_date} · {name(r.user_id)} · {r.status}</div>)}</>}</section>;
 }
 
+const REPORT_REASONS=['Uygunsuz içerik','Telif hakkı ihlali','Hakaret, zorbalık veya taciz','Kişisel veri ihlali','Çocuk güvenliği','Diğer'];
+function ReportContent({choirId,targetId,targetType}){
+ const [open,setOpen]=useState(false),[reason,setReason]=useState(REPORT_REASONS[0]),[detail,setDetail]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ async function submit(e){e.preventDefault();if(busy)return;setBusy(true);setMessage('');try{const {error}=await supabase.from('content_reports').insert({choir_id:choirId,target_id:targetId,target_type:targetType,reason,detail:detail.trim()});if(error)throw error;setOpen(false);setDetail('');setMessage('Bildiriminiz yöneticiye iletildi.');}catch(e){setMessage(e.code==='23505'?'Bu içerik için açık bir bildiriminiz var.':'Bildirim gönderilemedi. Tekrar deneyin.');}finally{setBusy(false);}}
+ return <div className="p-3 text-xs"><button type="button" className="text-red-700 underline" onClick={()=>setOpen(v=>!v)}>⚑ İçeriği Bildir</button>{open&&<form onSubmit={submit} className="mt-2 space-y-2"><label className="block">Bildirim nedeni<select className="block w-full border rounded p-2" value={reason} onChange={e=>setReason(e.target.value)}>{REPORT_REASONS.map(r=><option key={r}>{r}</option>)}</select></label><textarea className="w-full border rounded p-2" maxLength={2000} value={detail} onChange={e=>setDetail(e.target.value)} placeholder="Ek açıklama (isteğe bağlı)"/><p>Bildirim yalnızca yetkili yöneticiler tarafından görülebilir. Acil tehlikede 112'yi arayın.</p><button disabled={busy} className="bg-red-700 text-white rounded p-2" type="submit">Bildirimi Gönder</button></form>}{message&&<p role="status" className="mt-2">{message}</p>}</div>;
+}
+function ReportAdmin(){
+ const [rows,setRows]=useState([]),[msg,setMsg]=useState('');
+ async function load(){const {data,error}=await supabase.from('content_reports').select('*').order('created_at',{ascending:false});if(error)setMsg('Şikâyetler yüklenemedi.');else{setRows(data||[]);setMsg('');}}
+ useEffect(()=>{load();},[]);
+ async function change(id,status){const {error}=await supabase.from('content_reports').update({status}).eq('id',id);if(error)setMsg('Durum güncellenemedi.');else await load();}
+ return <section className="bg-white rounded-3xl border p-4 space-y-3"><h2 className="font-bold">Şikâyetler ({rows.filter(r=>r.status!=='resolved').length} açık)</h2><button className="underline text-sm" onClick={load}>Yenile</button>{msg&&<p role="alert">{msg}</p>}{rows.map(r=><article key={r.id} className="border rounded-xl p-3 space-y-2 text-sm break-words"><b>{r.reason}</b><p>{r.target_type==='song'?'Eser':'Duyuru'}: {r.target_id}</p><p>Koro: {r.choir_id}</p><p>Bildiren: {r.reporter_id||'Silinmiş hesap'}</p><p>{r.detail}</p><p>{new Date(r.created_at).toLocaleString('tr-TR')}</p><select aria-label="Şikâyet durumu" className="border rounded p-2" value={r.status} onChange={e=>change(r.id,e.target.value)}><option value="pending">Bekliyor</option><option value="reviewing">İnceleniyor</option><option value="resolved">Sonuçlandı</option></select></article>)}</section>;
+}
+
 function LegalLinks(){return <section className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3"><h3 className="font-bold text-sm">Yasal Bilgilendirmeler</h3><a className="block py-2 text-sm text-slate-700 underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a><a className="block py-2 text-sm text-slate-700 underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK Aydınlatma Metni</a><a className="block py-2 text-sm text-slate-700 underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a><a className="block py-2 text-sm text-slate-700 underline" href="mailto:burakyol61@gmail.com">İletişim ve Destek</a></section>}
 function DeveloperSignature() {
   return <footer className="w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
@@ -1255,6 +1269,7 @@ export default function App() {
                         <div className="border-t pt-3 space-y-2"><div className="flex justify-between text-xs font-bold"><span>VİDEO BAĞLANTILARI</span>{canEdit&&<button onClick={()=>addExistingVideo(song)}>+ Ekle</button>}</div>
                         {!song.instrumentRecords.some(r=>r.mediaType==='external')&&<p className="text-xs text-slate-400">Henüz bağlantı eklenmedi.</p>}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{song.instrumentRecords.filter(r=>r.mediaType==='external').map(r=><VideoPreview key={`${r.id}-${r.externalUrl}`} record={r} onDelete={canEdit?()=>handleDeleteSongRecord(song.id,'instrument',r.id):undefined}/>)}</div></div>
+                        <ReportContent choirId={c.id} targetId={song.id} targetType="song"/>
                         {canEdit&&<div className="flex justify-end gap-4 border-t pt-3 text-xs font-bold"><button onClick={()=>editSongField(song,'title',song.title)}>Düzenle</button><button disabled={busy} onClick={()=>archiveSong(song)}>Arşivle</button><button className="text-red-700" onClick={()=>deleteExistingSong(song)}>Eseri sil</button></div>}
                         </div>
                         </div>}
@@ -1555,7 +1570,7 @@ export default function App() {
                     </div>
                     <span className="text-[11px] text-slate-400">{ann.createdAt}</span>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{ann.body}</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">{ann.body}</p><ReportContent choirId={activeChoir.id} targetId={ann.id} targetType="announcement"/>
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-[11px] text-slate-400 flex items-center gap-1">
                       <Eye className="w-3.5 h-3.5" /> {ann.readBy?.length || 0} korist gördü
@@ -1648,6 +1663,7 @@ export default function App() {
             </div>
           </div>
         )}
+        {activeTab === 'settings' && currentUser.isAdmin && <ReportAdmin />}
         {activeTab === 'settings' && <LegalLinks />}
         {activeTab === 'settings' && <DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/>}
         {activeTab === 'wall' && <DeveloperSignature />}
