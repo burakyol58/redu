@@ -945,7 +945,11 @@ export default function App() {
       {/* ÜST BAŞLIK ÇUBUĞU */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
         <div className="max-w-3xl mx-auto px-2 sm:px-4 py-2 sm:py-3 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-2">
-          <div className="flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 shrink-0">
+          <div className="relative isolate flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 shrink-0 w-full sm:w-auto">
+            <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none -z-10 sm:hidden" viewBox="0 0 360 125" preserveAspectRatio="none" fill="none">
+              <g stroke="#9f1239" strokeWidth="0.8" opacity="0.10">{[0,1,2,3,4].map(i=><path key={i} d={`M0 ${42+i*7} Q75 ${8+i*7} 180 ${48+i*7} T360 ${42+i*7}`}/>)}</g>
+              <g fill="#9f1239" opacity="0.12"><text x="14" y="91" fontSize="70" fontFamily="serif">𝄞</text><text x="84" y="46" fontSize="29">♪</text><text x="272" y="63" fontSize="35">♫</text><text x="325" y="91" fontSize="28">♪</text></g>
+            </svg>
             <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-20 h-20 sm:w-14 sm:h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
                 src="/icons/icon-192.png"
@@ -968,7 +972,7 @@ export default function App() {
             <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>}
             <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none mr-auto sm:mr-0 flex items-center gap-2 min-w-0" onClick={()=>setActiveTab('account')}>
-              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
+              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={56} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
               <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-1 text-left min-w-0"><span className="text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[100px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[100px] sm:max-w-none">@{currentUser.username}</span>}</span>
             </button>
             <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
