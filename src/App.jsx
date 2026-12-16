@@ -159,6 +159,7 @@ function Attendance({choir,user,users}) {
  return <section className="bg-white rounded-2xl p-4 space-y-3"><h2 className="font-bold">Yoklama · {choir.name}</h2>{message&&<p className="text-xs">{message}</p>}{rows===null?<p>Yükleniyor…</p>:<>{edit?<><input type="date" value={date} disabled={busy} onChange={e=>setDate(e.target.value)}/>{choir.memberIds.map(id=><div key={id} className="flex flex-wrap gap-2 items-center text-sm"><span className="flex-1"><Avatar id={id} name={name(id)}/> {name(id)} ({rate(id)})</span>{['Var','Yok','İzinli'].map(s=><button key={s} disabled={busy} aria-pressed={draft[id]===s} className={toolButton+(draft[id]===s?' ring-2 ring-red-700':'')} onClick={()=>setDraft({...draft,[id]:s})}>{s}</button>)}</div>)}<button className={toolButton} disabled={busy||!date||!choir.memberIds.length||choir.memberIds.some(id=>!draft[id])} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_attendance').upsert(choir.memberIds.map(id=>({choir_id:choir.id,user_id:id,rehearsal_date:date,status:draft[id]})),{onConflict:'choir_id,rehearsal_date,user_id'}));setRows(await load());setMessage('Yoklama kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}}}>Yoklamayı Kaydet</button></>:<p>Katılım oranım: {rate(user.id)}</p>}<h3 className="font-bold text-sm">Geçmiş Yoklamalar</h3>{rows.filter(r=>edit||r.user_id===user.id).map(r=><div key={`${r.rehearsal_date}-${r.user_id}`} className="text-xs border-b py-2">{r.rehearsal_date} · {name(r.user_id)} · {r.status}</div>)}</>}</section>;
 }
 
+function LegalLinks(){return <section className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3"><h3 className="font-bold text-sm">Yasal Bilgilendirmeler</h3><a className="block py-2 text-sm text-slate-700 underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a><a className="block py-2 text-sm text-slate-700 underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK Aydınlatma Metni</a><a className="block py-2 text-sm text-slate-700 underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a><a className="block py-2 text-sm text-slate-700 underline" href="mailto:burakyol61@gmail.com">İletişim ve Destek</a></section>}
 function DeveloperSignature() {
   return <footer className="w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
 }
@@ -873,6 +874,7 @@ export default function App() {
             </form>
           )}
         </div>
+        <LegalLinks />
         <DeveloperSignature />
       </div>
     );
@@ -1646,6 +1648,7 @@ export default function App() {
             </div>
           </div>
         )}
+        {activeTab === 'settings' && <LegalLinks />}
         {activeTab === 'settings' && <DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/>}
         {activeTab === 'wall' && <DeveloperSignature />}
       </main>
