@@ -28,7 +28,7 @@ const TrebleClef = ({ className = "w-5 h-5" }) => (
 
 const STAFF_BG_STYLE = {
   backgroundColor: '#f8fafc',
-  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='210' viewBox='0 0 420 210'%3E%3Cg stroke='%2394a3b8' stroke-opacity='0.28' stroke-width='1' fill='none'%3E%3Cline x1='0' y1='30' x2='420' y2='30'/%3E%3Cline x1='0' y1='39' x2='420' y2='39'/%3E%3Cline x1='0' y1='48' x2='420' y2='48'/%3E%3Cline x1='0' y1='57' x2='420' y2='57'/%3E%3Cline x1='0' y1='66' x2='420' y2='66'/%3E%3Cline x1='0' y1='135' x2='420' y2='135'/%3E%3Cline x1='0' y1='144' x2='420' y2='144'/%3E%3Cline x1='0' y1='153' x2='420' y2='153'/%3E%3Cline x1='0' y1='162' x2='420' y2='162'/%3E%3Cline x1='0' y1='171' x2='420' y2='171'/%3E%3C/g%3E%3Cg fill='%23b91c1c' fill-opacity='0.14' stroke='%23b91c1c' stroke-opacity='0.14'%3E%3Cpath d='M30,22 C22,29 24,42 36,52 C45,60 47,71 40,78 C35,83 25,80 24,71 C23,64 31,60 36,63' fill='none' stroke-width='1.8'/%3E%3Cpath d='M35,15 L35,84 C35,90 31,93 26,92' fill='none' stroke-width='1.6'/%3E%3Ccircle cx='26' cy='92' r='3'/%3E%3Cellipse cx='118' cy='48' rx='5' ry='3.5' transform='rotate(-15 118 48)'/%3E%3Cline x1='123' y1='48' x2='123' y2='22' stroke-width='1.5'/%3E%3Cellipse cx='172' cy='39' rx='5' ry='3.5' transform='rotate(-15 172 39)'/%3E%3Cline x1='177' y1='39' x2='177' y2='13' stroke-width='1.5'/%3E%3Cline x1='123' y1='22' x2='177' y2='13' stroke-width='2.5'/%3E%3Cpath d='M235,127 C227,134 229,147 241,157 C250,165 252,176 245,183 C240,188 230,185 229,176 C228,169 236,165 241,168' fill='none' stroke-width='1.8'/%3E%3Cpath d='M240,120 L240,189 C240,195 236,198 231,197' fill='none' stroke-width='1.6'/%3E%3Ccircle cx='231' cy='197' r='3'/%3E%3Cellipse cx='315' cy='153' rx='5' ry='3.5' transform='rotate(-15 315 153)'/%3E%3Cline x1='320' y1='153' x2='320' y2='127' stroke-width='1.5'/%3E%3Cpath d='M320,127 C329,130 331,138 328,144' fill='none' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E")`,
+  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='210' viewBox='0 0 420 210'%3E%3Cg stroke='%2394a3b8' stroke-opacity='0.35' stroke-width='1' fill='none'%3E%3Cline x1='0' y1='30' x2='420' y2='30'/%3E%3Cline x1='0' y1='39' x2='420' y2='39'/%3E%3Cline x1='0' y1='48' x2='420' y2='48'/%3E%3Cline x1='0' y1='57' x2='420' y2='57'/%3E%3Cline x1='0' y1='66' x2='420' y2='66'/%3E%3Cline x1='0' y1='135' x2='420' y2='135'/%3E%3Cline x1='0' y1='144' x2='420' y2='144'/%3E%3Cline x1='0' y1='153' x2='420' y2='153'/%3E%3Cline x1='0' y1='162' x2='420' y2='162'/%3E%3Cline x1='0' y1='171' x2='420' y2='171'/%3E%3C/g%3E%3Cg fill='%23b91c1c' fill-opacity='0.175' stroke='%23b91c1c' stroke-opacity='0.175'%3E%3Cpath d='M30,22 C22,29 24,42 36,52 C45,60 47,71 40,78 C35,83 25,80 24,71 C23,64 31,60 36,63' fill='none' stroke-width='1.8'/%3E%3Cpath d='M35,15 L35,84 C35,90 31,93 26,92' fill='none' stroke-width='1.6'/%3E%3Ccircle cx='26' cy='92' r='3'/%3E%3Cellipse cx='118' cy='48' rx='5' ry='3.5' transform='rotate(-15 118 48)'/%3E%3Cline x1='123' y1='48' x2='123' y2='22' stroke-width='1.5'/%3E%3Cellipse cx='172' cy='39' rx='5' ry='3.5' transform='rotate(-15 172 39)'/%3E%3Cline x1='177' y1='39' x2='177' y2='13' stroke-width='1.5'/%3E%3Cline x1='123' y1='22' x2='177' y2='13' stroke-width='2.5'/%3E%3Cpath d='M235,127 C227,134 229,147 241,157 C250,165 252,176 245,183 C240,188 230,185 229,176 C228,169 236,165 241,168' fill='none' stroke-width='1.8'/%3E%3Cpath d='M240,120 L240,189 C240,195 236,198 231,197' fill='none' stroke-width='1.6'/%3E%3Ccircle cx='231' cy='197' r='3'/%3E%3Cellipse cx='315' cy='153' rx='5' ry='3.5' transform='rotate(-15 315 153)'/%3E%3Cline x1='320' y1='153' x2='320' y2='127' stroke-width='1.5'/%3E%3Cpath d='M320,127 C329,130 331,138 328,144' fill='none' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E")`,
   backgroundRepeat: 'repeat',
   backgroundSize: '420px 210px',
 };
@@ -93,6 +93,10 @@ const recoveryEntry = recoveryQuery.get('recovery') === '1' || recoveryParams.ge
 const recoveryHash = recoveryQuery.get('token_hash');
 let recoveryVerification;
 const recoveryError = recoveryParams.has('error') || recoveryQuery.has('error');
+const suspendedMessage = 'Hesabınız askıya alınmıştır. Şifre yenileme ve giriş işlemleri için sistem yöneticisiyle iletişime geçiniz. Destek: burakyol61@gmail.com';
+const isSuspendedError = (error) => error?.code === 'user_banned' || /\buser is banned\b|\buser has been banned\b/i.test(error?.message || '');
+const authErrorMessage = (error, fallback) => isSuspendedError(error) ? suspendedMessage : (fallback || error?.message || 'İşlem başarısız.');
+const recoveryRedirectError = {code: recoveryParams.get('error_code') || recoveryQuery.get('error_code'), message: recoveryParams.get('error_description') || recoveryQuery.get('error_description')};
 const checked = ({data,error}) => { if(error) throw error; return data; };
 const toUser = async (user) => {
   const p = checked(await supabase.from('profiles').select('id,full_name,role,is_admin,conductor_request,username').eq('id',user.id).single());
@@ -102,8 +106,10 @@ const mediaUrl = async (r,bucket) => r.path ? {...r,url:checked(await supabase.s
 async function loadStore(){
  const [users,choirs,members,songs,anns] = (await Promise.all([
  supabase.from('profiles').select('id,full_name,role,is_admin'),supabase.from('choirs').select('*'),supabase.from('choir_members').select('*'),supabase.from('songs').select('*').order('created_at',{ascending:false}),supabase.from('announcements').select('*').order('created_at',{ascending:false}) ])).map(checked);
+ const {data:counts}=await supabase.rpc('approved_choir_counts');
+ const countMap=new Map((counts||[]).map(r=>[r.choir_id,Number(r.member_count)]));
  const name=id=>users.find(u=>u.id===id)?.full_name||'Kullanıcı';
- return {users:users.map(u=>({...u,name:u.full_name})),choirs:choirs.map(c=>({...c,conductorId:c.conductor_id,conductorName:name(c.conductor_id),memberIds:members.filter(m=>m.choir_id===c.id&&m.status==='approved').map(m=>m.user_id),pendingRequests:members.filter(m=>m.choir_id===c.id&&m.status==='pending').map(m=>({userId:m.user_id,userName:name(m.user_id),date:new Date(m.created_at).toLocaleDateString('tr-TR')}))})),songs:await Promise.all(songs.map(async r=>({...r,choirId:r.choir_id,toneTempo:r.tone_tempo||'',region:r.region||'',sheets:await Promise.all((r.sheets||[]).map(x=>mediaUrl(x,'choir-sheets'))),vocalRecords:await Promise.all((r.vocal_records||[]).map(x=>mediaUrl(x,'choir-media'))),instrumentRecords:await Promise.all((r.instrument_records||[]).map(x=>mediaUrl(x,'choir-media')))}))),announcements:anns.map(a=>({...a,choirId:a.choir_id,readBy:a.read_by||[],createdAt:new Date(a.created_at).toLocaleString('tr-TR')}))};
+ return {users:users.map(u=>({...u,name:u.full_name})),choirs:choirs.map(c=>({...c,approvedCount:countMap.get(c.id),conductorId:c.conductor_id,conductorName:name(c.conductor_id),memberIds:members.filter(m=>m.choir_id===c.id&&m.status==='approved').map(m=>m.user_id),pendingRequests:members.filter(m=>m.choir_id===c.id&&m.status==='pending').map(m=>({userId:m.user_id,userName:name(m.user_id),date:new Date(m.created_at).toLocaleDateString('tr-TR')}))})),songs:await Promise.all(songs.map(async r=>({...r,choirId:r.choir_id,toneTempo:r.tone_tempo||'',region:r.region||'',sheets:await Promise.all((r.sheets||[]).map(x=>mediaUrl(x,'choir-sheets'))),vocalRecords:await Promise.all((r.vocal_records||[]).map(x=>mediaUrl(x,'choir-media'))),instrumentRecords:await Promise.all((r.instrument_records||[]).map(x=>mediaUrl(x,'choir-media')))}))),announcements:anns.map(a=>({...a,choirId:a.choir_id,readBy:a.read_by||[],createdAt:new Date(a.created_at).toLocaleString('tr-TR')}))};
 }
 
 const toolButton = 'px-3 py-2 rounded-lg bg-red-50 text-red-800 text-xs font-bold disabled:opacity-40';
@@ -125,9 +131,9 @@ function NotaStudio({choir,songs,editable}) {
  const [pageView,setPageView]=useState(false);
  const ordered=(ids||[]).map(id=>songs.find(s=>s.id===id)).filter(Boolean);const pages=ordered.flatMap(s=>s.sheets.map(sh=>({s,sh})));const item=pages[page];
  const move=(i,d)=>setIds(old=>{const a=old.filter(id=>songs.some(s=>s.id===id));[a[i],a[i+d]]=[a[i+d],a[i]];return a;});
- return <section className="p-3 space-y-2"><button className={toolButton} onClick={()=>setOpen(!open)}>Nota Stüdyosu</button>{open&&<div className="space-y-2">{error&&<p className="text-red-700 text-xs">{error}</p>}{ids===null?<p>Liste yükleniyor…</p>:<>{ordered.map((s,i)=><div key={s.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{i+1}. {s.title}</span>{editable&&<><button disabled={i===0||busy} onClick={()=>move(i,-1)}>↑</button><button disabled={i===ordered.length-1||busy} onClick={()=>move(i,1)}>↓</button><button disabled={busy} onClick={()=>setIds(ids.filter(id=>id!==s.id))}>✕</button></>}</div>)}{editable&&<><select className="w-full border rounded p-2" value="" disabled={busy} onChange={e=>{if(e.target.value)setIds([...ids,e.target.value]);}}><option value="">Konser listesine eser ekle</option>{songs.filter(s=>!ids.includes(s.id)).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><button className={toolButton} disabled={busy} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_concert_orders').upsert({choir_id:choir.id,song_ids:ordered.map(s=>s.id)}));setError('Sıralama kaydedildi.');}catch(e){setError(e.message);}finally{setBusy(false);}}}>Sıralamayı Kaydet</button></>} <button className={toolButton} disabled={!pages.length} onClick={()=>{setPage(0);setZoom(1);setPageView(true);}}>Notaları Aç</button></>}</div>}{pageView&&item&&<div className="fixed inset-0 z-[90] bg-white flex flex-col"><div className="flex flex-wrap gap-2 p-3 items-center"><strong className="flex-1">{item.s.title} · {page+1}/{pages.length}</strong><button onClick={()=>setPageView(false)}>Kapat ✕</button><button disabled={!page} onClick={()=>setPage(page-1)}>Önceki</button><button disabled={page>=pages.length-1} onClick={()=>setPage(page+1)}>Sonraki</button><button onClick={()=>setZoom(Math.max(.5,zoom-.25))}>−</button><button onClick={()=>setZoom(1)}>{Math.round(zoom*100)}%</button><button onClick={()=>setZoom(Math.min(3,zoom+.25))}>+</button></div><div className="flex-1 overflow-auto">{isPdfSheet(item.sh)?<iframe title={item.sh.name} src={item.sh.url} style={{width:`${zoom*100}%`,height:'100%'}}/>:<img src={item.sh.url} alt={item.sh.name} style={{width:`${zoom*100}%`,maxWidth:'none'}}/>}</div></div>}</section>;
+ return <section className="p-3 space-y-2"><button type="button" aria-expanded={open} className="w-full flex items-center gap-3 rounded-xl bg-red-50 text-red-800 px-3 py-3 text-left" onClick={()=>setOpen(!open)}><Music className="w-5 h-5 shrink-0"/><span className="flex-1 text-lg" style={{fontFamily:'Georgia, serif',fontStyle:'italic'}}>Eser Stüdyosu</span><ChevronDown className={`w-4 h-4 ${open?'rotate-180':'-rotate-90'}`}/></button>{open&&<div className="space-y-2">{error&&<p className="text-red-700 text-xs">{error}</p>}{ids===null?<p>Liste yükleniyor…</p>:<>{ordered.map((s,i)=><div key={s.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{i+1}. {s.title}</span>{editable&&<><button disabled={i===0||busy} onClick={()=>move(i,-1)}>↑</button><button disabled={i===ordered.length-1||busy} onClick={()=>move(i,1)}>↓</button><button disabled={busy} onClick={()=>setIds(ids.filter(id=>id!==s.id))}>✕</button></>}</div>)}{editable&&<><select className="w-full border rounded p-2" value="" disabled={busy} onChange={e=>{if(e.target.value)setIds([...ids,e.target.value]);}}><option value="">Konser listesine eser ekle</option>{songs.filter(s=>!ids.includes(s.id)).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><button className={toolButton} disabled={busy} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_concert_orders').upsert({choir_id:choir.id,song_ids:ordered.map(s=>s.id)}));setError('Sıralama kaydedildi.');}catch(e){setError(e.message);}finally{setBusy(false);}}}>Sıralamayı Kaydet</button></>} <button className={toolButton} disabled={!pages.length} onClick={()=>{setPage(0);setZoom(1);setPageView(true);}}>Notaları Aç</button></>}</div>}{pageView&&item&&<div className="fixed inset-0 z-[90] bg-white flex flex-col"><div className="flex flex-wrap gap-2 p-3 items-center"><strong className="flex-1">{item.s.title} · {page+1}/{pages.length}</strong><button onClick={()=>setPageView(false)}>Kapat ✕</button><button disabled={!page} onClick={()=>setPage(page-1)}>Önceki</button><button disabled={page>=pages.length-1} onClick={()=>setPage(page+1)}>Sonraki</button><button onClick={()=>setZoom(Math.max(.5,zoom-.25))}>−</button><button onClick={()=>setZoom(1)}>{Math.round(zoom*100)}%</button><button onClick={()=>setZoom(Math.min(3,zoom+.25))}>+</button></div><div className="flex-1 overflow-auto">{isPdfSheet(item.sh)?<iframe title={item.sh.name} src={item.sh.url} style={{width:`${zoom*100}%`,height:'100%'}}/>:<img src={item.sh.url} alt={item.sh.name} style={{width:`${zoom*100}%`,maxWidth:'none'}}/>}</div></div>}</section>;
 }
-function AccountDetails({user,onSaved}) {
+function AccountDetails({user,onSaved,section="all"}) {
  const [name,setName]=useState(user.name||''); const [username,setUsername]=useState(user.username||''); const [phone,setPhone]=useState('');
  const [ready,setReady]=useState(false); const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
  const [old,setOld]=useState(''); const [next,setNext]=useState(''); const [repeat,setRepeat]=useState('');
@@ -135,7 +141,7 @@ function AccountDetails({user,onSaved}) {
  const save=async e=>{e.preventDefault();if(busy||!ready)return;setBusy(true);setMessage('');try{const handle=username.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(handle))throw new Error('Kullanıcı adı 3–30 karakter, küçük İngilizce harf, rakam veya alt çizgi olmalı.');checked(await supabase.rpc('save_account_details',{p_name:name.trim(),p_username:handle,p_phone:phone.trim()}));onSaved({name:name.trim(),username:handle});setUsername(handle);setMessage('Bilgiler kaydedildi.');}catch(e){setMessage(e.code==='23505'?'Bu kullanıcı adı kullanılıyor.':e.message);}finally{setBusy(false);}};
  const password=async e=>{e.preventDefault();if(busy)return;setBusy(true);setMessage('');try{if(next.length<8||next!==repeat)throw new Error('Yeni şifre en az 8 karakter olmalı ve tekrar alanıyla eşleşmeli.');const result=checked(await supabase.auth.signInWithPassword({email:user.email,password:old}));if(result.user?.id!==user.id)throw new Error('Hesap doğrulanamadı.');checked(await supabase.auth.updateUser({password:next}));setOld('');setNext('');setRepeat('');setMessage('Şifreniz değiştirildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
  const field='w-full border border-slate-200 rounded-xl p-3 text-sm';const button='w-full bg-red-700 text-white rounded-xl p-3 font-bold disabled:opacity-50';
- return <div className="space-y-4"><form onSubmit={save} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Kişisel Bilgiler</h3><label className="block text-sm">Ad Soyad<input className={field} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Kullanıcı Adı<input className={field} required value={username} maxLength={30} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label className="block text-sm">E-posta<input className={field} value={user.email||''} readOnly/></label><label className="block text-sm">Telefon Numarası<input className={field} type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><button className={button} disabled={busy||!ready}>Bilgilerimi Kaydet</button></form><form onSubmit={password} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Şifre ve Güvenlik</h3><label className="block text-sm">Mevcut Şifre<PasswordInput className={field}  autoComplete="current-password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block text-sm">Yeni Şifre<PasswordInput className={field}  autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label className="block text-sm">Yeni Şifre Tekrar<PasswordInput className={field}  autoComplete="new-password" required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button className={button} disabled={busy}>Şifremi Değiştir</button></form>{message&&<p role="status" className="bg-white rounded-xl p-3 text-sm">{message}</p>}</div>;
+ return <div className="space-y-4">{section!=="security"&&<form onSubmit={save} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Kişisel Bilgiler</h3><label className="block text-sm">Ad Soyad<input className={field} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Kullanıcı Adı<input className={field} required value={username} maxLength={30} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label className="block text-sm">E-posta<input className={field} value={user.email||''} readOnly/></label><label className="block text-sm">Telefon Numarası<input className={field} type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><button className={button} disabled={busy||!ready}>Bilgilerimi Kaydet</button></form>}{section!=="profile"&&<form onSubmit={password} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Şifre ve Güvenlik</h3><label className="block text-sm">Mevcut Şifre<PasswordInput className={field}  autoComplete="current-password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block text-sm">Yeni Şifre<PasswordInput className={field}  autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label className="block text-sm">Yeni Şifre Tekrar<PasswordInput className={field}  autoComplete="new-password" required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button className={button} disabled={busy}>Şifremi Değiştir</button></form>}{message&&<p role="status" className="bg-white rounded-xl p-3 text-sm">{message}</p>}</div>;
 }
 
 function Avatar({id,name,size=36,version=0}) {
@@ -155,10 +161,25 @@ function Attendance({choir,user,users}) {
  const load=async()=>checked(await supabase.from('choir_attendance').select('*').eq('choir_id',choir.id).order('rehearsal_date',{ascending:false}));
  useEffect(()=>{let alive=true;load().then(r=>{if(alive)setRows(r);}).catch(e=>{if(alive)setMessage(e.message);});return()=>{alive=false;};},[choir.id]);
  useEffect(()=>{setDraft(Object.fromEntries((rows||[]).filter(r=>r.rehearsal_date===date).map(r=>[r.user_id,r.status])));},[rows,date]);
- const name=id=>users.find(u=>u.id===id)?.name||'Korist';const rate=id=>{const a=(rows||[]).filter(r=>r.user_id===id&&r.status!=='İzinli');return a.length?`%${Math.round(100*a.filter(r=>r.status==='Var').length/a.length)}`:'—';};
- return <section className="bg-white rounded-2xl p-4 space-y-3"><h2 className="font-bold">Yoklama · {choir.name}</h2>{message&&<p className="text-xs">{message}</p>}{rows===null?<p>Yükleniyor…</p>:<>{edit?<><input type="date" value={date} disabled={busy} onChange={e=>setDate(e.target.value)}/>{choir.memberIds.map(id=><div key={id} className="flex flex-wrap gap-2 items-center text-sm"><span className="flex-1"><Avatar id={id} name={name(id)}/> {name(id)} ({rate(id)})</span>{['Var','Yok','İzinli'].map(s=><button key={s} disabled={busy} aria-pressed={draft[id]===s} className={toolButton+(draft[id]===s?' ring-2 ring-red-700':'')} onClick={()=>setDraft({...draft,[id]:s})}>{s}</button>)}</div>)}<button className={toolButton} disabled={busy||!date||!choir.memberIds.length||choir.memberIds.some(id=>!draft[id])} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_attendance').upsert(choir.memberIds.map(id=>({choir_id:choir.id,user_id:id,rehearsal_date:date,status:draft[id]})),{onConflict:'choir_id,rehearsal_date,user_id'}));setRows(await load());setMessage('Yoklama kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}}}>Yoklamayı Kaydet</button></>:<p>Katılım oranım: {rate(user.id)}</p>}<h3 className="font-bold text-sm">Geçmiş Yoklamalar</h3>{rows.filter(r=>edit||r.user_id===user.id).map(r=><div key={`${r.rehearsal_date}-${r.user_id}`} className="text-xs border-b py-2">{r.rehearsal_date} · {name(r.user_id)} · {r.status}</div>)}</>}</section>;
+ const name=id=>users.find(u=>u.id===id)?.name||'Korist';const absence=id=>new Set((rows||[]).filter(r=>r.user_id===id&&r.status==='Yok').map(r=>r.rehearsal_date)).size;
+ return <section className="bg-white rounded-2xl p-4 space-y-3"><h2 className="font-bold">Yoklama · {choir.name}</h2>{message&&<p className="text-xs">{message}</p>}{rows===null?<p>Yükleniyor…</p>:<>{edit?<><input type="date" value={date} disabled={busy} onChange={e=>setDate(e.target.value)}/>{choir.memberIds.map(id=><div key={id} className="rounded-xl border border-slate-200 p-3 space-y-2"><div className="flex items-center gap-2"><Avatar id={id} name={name(id)} size={32}/><span className="flex-1 min-w-0 font-semibold text-slate-900 break-words">{name(id)}</span><span className="shrink-0 rounded-lg bg-red-50 px-3 py-2 text-red-800 text-sm font-bold">{absence(id)} gün<div className="text-[10px] font-medium">Devamsızlık</div></span></div><div className="grid grid-cols-3 gap-2">{['Var','Yok','İzinli'].map(s=><button key={s} disabled={busy} aria-pressed={draft[id]===s} className={toolButton+(draft[id]===s?' ring-2 ring-red-700':'')} onClick={()=>setDraft({...draft,[id]:s})}>{s}</button>)}</div></div>)}<button className={toolButton} disabled={busy||!date||!choir.memberIds.length||choir.memberIds.some(id=>!draft[id])} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_attendance').upsert(choir.memberIds.map(id=>({choir_id:choir.id,user_id:id,rehearsal_date:date,status:draft[id]})),{onConflict:'choir_id,rehearsal_date,user_id'}));setRows(await load());setMessage('Yoklama kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}}}>Yoklamayı Kaydet</button></>:<p>Toplam devamsızlığım: {absence(user.id)} gün</p>}</>}</section>;
 }
 
+const REPORT_REASONS=['Uygunsuz içerik','Telif hakkı ihlali','Hakaret, zorbalık veya taciz','Kişisel veri ihlali','Çocuk güvenliği','Diğer'];
+function ReportContent({choirId,targetId,targetType}){
+ const [open,setOpen]=useState(false),[reason,setReason]=useState(REPORT_REASONS[0]),[detail,setDetail]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState('');
+ async function submit(e){e.preventDefault();if(busy)return;setBusy(true);setMessage('');try{const {error}=await supabase.from('content_reports').insert({choir_id:choirId,target_id:targetId,target_type:targetType,reason,detail:detail.trim()});if(error)throw error;setOpen(false);setDetail('');setMessage('Bildiriminiz yöneticiye iletildi.');}catch(e){setMessage(e.code==='23505'?'Bu içerik için açık bir bildiriminiz var.':'Bildirim gönderilemedi. Tekrar deneyin.');}finally{setBusy(false);}}
+ return <div className="p-3 text-xs"><button type="button" className="text-red-700 underline" onClick={()=>setOpen(v=>!v)}>⚑ İçeriği Bildir</button>{open&&<form onSubmit={submit} className="mt-2 space-y-2"><label className="block">Bildirim nedeni<select className="block w-full border rounded p-2" value={reason} onChange={e=>setReason(e.target.value)}>{REPORT_REASONS.map(r=><option key={r}>{r}</option>)}</select></label><textarea className="w-full border rounded p-2" maxLength={2000} value={detail} onChange={e=>setDetail(e.target.value)} placeholder="Ek açıklama (isteğe bağlı)"/><p>Bildirim yalnızca yetkili yöneticiler tarafından görülebilir. Acil tehlikede 112'yi arayın.</p><button disabled={busy} className="bg-red-700 text-white rounded p-2" type="submit">Bildirimi Gönder</button></form>}{message&&<p role="status" className="mt-2">{message}</p>}</div>;
+}
+function ReportAdmin(){
+ const [rows,setRows]=useState([]),[msg,setMsg]=useState('');
+ async function load(){const {data,error}=await supabase.from('content_reports').select('*').order('created_at',{ascending:false});if(error)setMsg('Şikâyetler yüklenemedi.');else{setRows(data||[]);setMsg('');}}
+ useEffect(()=>{load();},[]);
+ async function change(id,status){const {error}=await supabase.from('content_reports').update({status}).eq('id',id);if(error)setMsg('Durum güncellenemedi.');else await load();}
+ return <section className="bg-white rounded-3xl border p-4 space-y-3"><h2 className="font-bold">Şikâyetler ({rows.filter(r=>r.status!=='resolved').length} açık)</h2><button className="underline text-sm" onClick={load}>Yenile</button>{msg&&<p role="alert">{msg}</p>}{rows.map(r=><article key={r.id} className="border rounded-xl p-3 space-y-2 text-sm break-words"><b>{r.reason}</b><p>{r.target_type==='song'?'Eser':'Duyuru'}: {r.target_id}</p><p>Koro: {r.choir_id}</p><p>Bildiren: {r.reporter_id||'Silinmiş hesap'}</p><p>{r.detail}</p><p>{new Date(r.created_at).toLocaleString('tr-TR')}</p><select aria-label="Şikâyet durumu" className="border rounded p-2" value={r.status} onChange={e=>change(r.id,e.target.value)}><option value="pending">Bekliyor</option><option value="reviewing">İnceleniyor</option><option value="resolved">Sonuçlandı</option></select></article>)}</section>;
+}
+
+function LegalLinks(){return <section className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3"><h3 className="font-bold text-sm">Yasal Bilgilendirmeler</h3><a className="block py-2 text-sm text-slate-700 underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a><a className="block py-2 text-sm text-slate-700 underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK Aydınlatma Metni</a><a className="block py-2 text-sm text-slate-700 underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a><a className="block py-2 text-sm text-slate-700 underline" href="mailto:burakyol61@gmail.com">İletişim ve Destek</a></section>}
 function DeveloperSignature() {
   return <footer className="w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
 }
@@ -175,7 +196,19 @@ function DeleteAccount({onDeleted}) {
  {!open?<button className="w-full rounded-xl border border-red-200 text-red-700 p-3 font-bold" onClick={()=>setOpen(true)}><Trash2 className="inline w-4 h-4 mr-2"/>Hesabımı Sil</button>:<form onSubmit={remove} className="space-y-3"><p className="text-sm text-red-700">Hesabınız kalıcı olarak silinir. Bu işlem geri alınamaz. Şefler önce korolarını devretmeli veya silmelidir. Yöneticiler destek ile iletişime geçmelidir.</p><label className="block text-sm">Mevcut şifreniz<PasswordInput autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} className="mt-1 border rounded-xl p-3"/></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Hesabımın kalıcı olarak silinmesini onaylıyorum.</label>{message&&<p role="alert" className="text-sm text-red-700">{message}</p>}<button disabled={busy||!confirmed||!password} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold disabled:opacity-50">{busy?'Siliniyor…':'Hesabımı Kalıcı Olarak Sil'}</button><button type="button" disabled={busy} onClick={()=>{setOpen(false);setPassword('');setConfirmed(false);setMessage('');}} className="w-full p-2">Vazgeç</button></form>}</section>;
 }
 
+const THEME_CSS = "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');\nbody, button, input, select, textarea {font-family:Inter,system-ui,sans-serif;}\n.re-folder-enter {animation:re-folder-in 200ms ease-out both;}\n@keyframes re-folder-in {from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}\n@media(prefers-reduced-motion:reduce){.re-folder-enter{animation:none}}\nhtml{color-scheme:light;background:#f8fafc}\n.app-shell header,.app-shell nav{background:#fff!important;color:#1e293b}\n.app-shell header nav button{opacity:1}\n";
+function SettingsAccordion({id,title,Icon,open,setOpen,children,danger=false}) {
+ const expanded=open===id;
+ return <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+ <button type="button" aria-expanded={expanded} aria-controls={'settings-'+id} onClick={()=>setOpen(expanded?'':id)} className="w-full flex items-center gap-3 p-4 text-left">
+ <Icon className="w-5 h-5 text-red-700 shrink-0"/><span className={'flex-1 font-semibold text-sm '+(danger?'text-red-700':'text-slate-900')}>{title}</span><ChevronDown className={'w-5 h-5 text-red-700 transition-transform duration-200 '+(expanded?'rotate-180':'')}/></button>
+ {expanded&&<div id={'settings-'+id} className="border-t border-slate-100 p-3 space-y-3 re-folder-enter">{children}</div>}</section>;
+}
+
 export default function App() {
+  useEffect(()=>{const style=document.createElement('style');style.textContent=THEME_CSS;document.head.appendChild(style);return()=>style.remove();},[]);
+  useEffect(()=>{delete document.documentElement.dataset.reTheme;try{localStorage.removeItem('reduvar-theme');}catch{}},[]);
+
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
   const [store, setStore] = useState(INITIAL_DATA);
@@ -189,6 +222,8 @@ export default function App() {
   const [authFeedback, setAuthFeedback] = useState('');
 
   const [activeTab, setActiveTab] = useState('wall');
+  const [openSetting,setOpenSetting]=useState('');
+  useEffect(()=>{setOpenSetting('');},[activeTab]);
   const [archiveSearch,setArchiveSearch]=useState('');
   const [archiveTargets,setArchiveTargets]=useState({});
   const [selectedChoirId, setSelectedChoirId] = useState('choir-1');
@@ -226,7 +261,7 @@ export default function App() {
       if(recovering){
         if(event==='INITIAL_SESSION' && !recoveryHash){
           setSessionLoading(false);
-          if(recoveryError || !session) setAuthFeedback('Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.');
+          if(recoveryError || !session) setAuthFeedback(authErrorMessage(recoveryRedirectError, 'Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.'));
           else setAuthFeedback('Bağlantı doğrulaması bekleniyor. Açılmazsa yeni bağlantı isteyin.');
         }
         return;
@@ -245,9 +280,9 @@ export default function App() {
       recoveryVerification.then(({data,error})=>{
         if(!alive)return;
         setSessionLoading(false);
-        if(error || !data?.session){setRecoveryToken('');setAuthFeedback('Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.');return;}
+        if(error || !data?.session){setRecoveryToken('');setAuthFeedback(authErrorMessage(error, 'Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.'));return;}
         setRecoveryToken('active');setAuthFeedback('');setCurrentUser(null);setAuthMode('update_password');
-      }).catch(()=>{if(alive){setSessionLoading(false);setAuthFeedback('Bağlantı doğrulanamadı. Yeni bağlantı isteyin.');}});
+      }).catch(error=>{if(alive){setSessionLoading(false);setAuthFeedback(authErrorMessage(error, 'Bağlantı doğrulanamadı. Yeni bağlantı isteyin.'));}});
     }
     return ()=>{alive=false;listener.subscription.unsubscribe();};
   },[]);
@@ -377,6 +412,7 @@ export default function App() {
   const dragSong = React.useRef(null);
   const [dragTarget,setDragTarget]=useState(null);
   const [dragging,setDragging]=useState(null);
+  const [sortChoir,setSortChoir]=useState(null);
   const orderedSongs = useMemo(()=>{
     const ranks=new Map((activeChoir?.song_order||[]).map((id,i)=>[id,i]));
     return store.songs.filter(s=>!s.archived_at&&s.choirId===activeChoir?.id).sort((a,b)=>(ranks.get(a.id)??Infinity)-(ranks.get(b.id)??Infinity)||0);
@@ -483,7 +519,7 @@ export default function App() {
       if (error) throw error;
       await supabase.auth.signOut();
       window.history.replaceState(null, '', REDIRECT_URL); setNewPasswordForm({password:'',confirmPassword:''}); setRecoveryToken(''); setAuthMode('login'); setAuthFeedback('Şifreniz güncellendi. Tekrar giriş yapın.');
-    } catch (err) { setAuthFeedback(err.message); } finally { setAuthSubmitting(false); }
+    } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { setAuthSubmitting(false); }
   };
   const handleAuthSubmit = async (e) => {
     e.preventDefault(); setAuthFeedback(''); setAuthSubmitting(true);
@@ -513,7 +549,7 @@ export default function App() {
       if(authPortal==='conductor' && user.conductorRequest==='rejected'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz reddedildi.');}
       if (user.role !== authPortal) { await supabase.auth.signOut(); throw new Error('Bu hesap seçilen giriş türü için yetkili değil.'); }
       setCurrentUser(user); setActiveTab(user.role === 'conductor' ? 'wall' : 'choirs');
-    } catch (err) { setAuthFeedback(err.message || 'İşlem başarısız.'); } finally { setAuthSubmitting(false); }
+    } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { setAuthSubmitting(false); }
   };
   if (showAdminPanel && currentUser?.isAdmin) return <AdminPanel onClose={() => setShowAdminPanel(false)} />;
   if (sessionLoading) return <div className="p-8 text-center">Oturum kontrol ediliyor…</div>;
@@ -671,13 +707,13 @@ export default function App() {
       <div style={STAFF_BG_STYLE} className="login-shell min-h-screen flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
           <div className="p-6 text-center border-b border-slate-100 bg-gradient-to-b from-red-50/60 to-white">
-            <div className="w-32 h-32 mx-auto rounded-full shadow-lg border-4 border-white overflow-hidden mb-3 bg-white flex items-center justify-center">
+            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-32 h-32 mx-auto rounded-full shadow-lg border-4 border-white overflow-hidden mb-3 bg-white flex items-center justify-center cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
                 src="/icons/icon-192.png"
                 alt="REduvar Logo"
                 className="w-full h-full object-cover scale-115"
               />
-            </div>
+            </button>
             <div className="flex items-center justify-center gap-2">
               <h1 className="text-3xl font-semibold tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></h1>
             </div>
@@ -873,6 +909,15 @@ export default function App() {
             </form>
           )}
         </div>
+        <nav aria-label="Yasal bilgilendirmeler" className="w-full max-w-md mx-auto flex flex-wrap items-center justify-center gap-x-3 gap-y-1 px-4 pt-3 text-xs text-slate-500">
+          <a className="py-2 hover:text-slate-800 hover:underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik</a>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <a className="py-2 hover:text-slate-800 hover:underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK</a>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <a className="py-2 hover:text-slate-800 hover:underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a>
+          <span aria-hidden="true" className="text-slate-300">·</span>
+          <a className="py-2 hover:text-slate-800 hover:underline" href="mailto:burakyol61@gmail.com">Destek</a>
+        </nav>
         <DeveloperSignature />
       </div>
     );
@@ -883,69 +928,51 @@ export default function App() {
   const navItems = isConductor
     ? [
         { id: 'wall', label: 'Duvar', icon: Home },
-        { id: 'add', label: 'Eser Ekle', icon: Plus },
         { id: 'archive', label: 'Eser Arşivi', icon: Folder },
         { id: 'members', label: 'Üyeler', icon: Users, badge: activeChoir?.pendingRequests?.length || 0 },
         { id: 'announcements', label: 'Duyuru', icon: Bell },
-        { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 },
-        { id: 'settings', label: 'Ayarlar', icon: Settings }
+        { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ]
     : [
         { id: 'wall', label: 'Duvar', icon: Home },
         { id: 'choirs', label: 'Korolarım', icon: Users },
         { id: 'announcements', label: 'Duyuru', icon: Bell, badge: unreadCount },
-        { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 },
-        { id: 'settings', label: 'Ayarlar', icon: Settings }
+        { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ];
 
   return (
     <div style={STAFF_BG_STYLE} className="app-shell min-h-screen pb-24">
       {/* ÜST BAŞLIK ÇUBUĞU */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="mobile-header max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2.5">
-            <div className="w-14 h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0">
+        <div className="max-w-3xl mx-auto px-2 sm:px-4 py-2 sm:py-3 flex flex-nowrap items-center justify-between gap-1 sm:gap-2">
+          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
+            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-8 h-8 sm:w-14 sm:h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
                 src="/icons/icon-192.png"
                 alt="REduvar"
                 className="w-full h-full object-cover scale-115"
               />
-            </div>
+            </button>
             <div>
               <div className="flex items-center gap-1.5">
-                <span className="text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
+                <span className="text-sm sm:text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
               </div>
-              <div className="text-[11px] text-slate-500 flex items-center gap-1">
+              <div className="text-[9px] sm:text-[11px] text-slate-500 flex items-center gap-1">
                 {isOnline ? <Wifi className="w-3 h-3 text-emerald-600" /> : <WifiOff className="w-3 h-3 text-amber-600" />}
-                <span>{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı'}</span>
+                <span className="sm:hidden">{isOnline ? 'Çevrimiçi' : 'Çevrimdışı'}</span><span className="hidden sm:inline">{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı'}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
-            <button title="Hesabım" aria-label="Hesabım" className="flex items-center gap-1" onClick={()=>setActiveTab('account')}><Avatar id={currentUser.id} name={currentUser.name} version={avatarVersion}/><span className="hidden sm:block text-left text-xs"><b>{currentUser.name}</b><small className="block text-slate-500">{currentUser.username?`@${currentUser.username}`:""}</small></span></button>
-            {currentUser.isAdmin && (            <button
-              type="button"
-              onClick={() => setShowAdminPanel(true)}
-              className="px-2.5 py-1.5 rounded-xl bg-red-700 hover:bg-red-800 text-white text-xs font-bold transition"
-            >
-              Yönetim Paneli
-            </button>)}
-            <button
-              onClick={handleInstallPwa}
-              title="Uygulamayı Yükle"
-              className="px-2.5 py-1.5 rounded-xl bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold flex items-center gap-1 transition"
-            >
-              <Smartphone className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Uygulamayı Yükle</span>
+          <div className="flex items-center justify-end gap-0.5 sm:gap-2 min-w-0 flex-1">
+            <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-4 h-4 sm:w-5 sm:h-5" /></button>
+            {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" /></button>}
+            <button type="button" title="Hesabım" aria-label="Hesabım" className="flex items-center gap-1 sm:gap-2 min-w-0" onClick={()=>setActiveTab('account')}>
+              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={34} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
+              <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-1 text-left min-w-0"><span className="text-[10px] sm:text-sm font-normal text-slate-600 truncate max-w-[65px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[9px] sm:text-xs font-normal text-slate-500 truncate max-w-[65px] sm:max-w-none">@{currentUser.username}</span>}</span>
             </button>
-            <button
-              onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }}
-              title="Çıkış Yap"
-              className="p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
+            <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-4 h-4 sm:w-5 sm:h-5" /></button>
+            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-4 h-4 sm:w-5 sm:h-5" /></button>
           </div>
         </div>
 
@@ -970,7 +997,7 @@ export default function App() {
           </div>
         )}
       <nav className="bg-white/95 border-t border-slate-200">
-        <div className={`max-w-2xl mx-auto py-2 px-2 ${isConductor ? 'flex overflow-x-auto' : 'grid grid-cols-5'}`}>
+        <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -978,18 +1005,18 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-1 ${isConductor ? 'min-w-[80px]' : 'min-w-0'} flex-col items-center justify-center py-1 rounded-2xl transition ${
-                  active ? 'text-red-700 font-extrabold border-b-2 border-red-700' : 'text-slate-500 hover:text-slate-800'
+                className={`relative flex flex-1 min-w-0 flex-col items-center justify-center py-1 rounded-none transition ${
+                  active ? 'text-red-700 border-b-2 border-red-700' : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
                 <div className="relative flex items-center justify-center">
                   {active ? (
                     <span key={activeTab} className="animate-clef flex items-center gap-0.5 text-red-700">
-                      <TrebleClef className="w-4 h-4" />
-                      <Icon className="w-5 h-5" />
+                      <TrebleClef className="hidden sm:block w-4 h-4" />
+                      <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
                   ) : (
-                    <Icon className="w-5 h-5" />
+                    <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                   )}
                   {item.badge > 0 && (
                     <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-red-700 text-white text-[10px] font-bold flex items-center justify-center">
@@ -997,7 +1024,7 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span className={`mt-0.5 ${isConductor ? 'text-[11px]' : 'text-[10px] sm:text-[11px]'}`}>{item.label}</span>
+                <span style={{fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 600}} className="mt-1 text-[12px] sm:text-[16px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label}</span><span className="hidden sm:inline">{item.label}</span></span>
               </button>
             );
           })}
@@ -1053,7 +1080,7 @@ export default function App() {
                 <h2 className="font-bold text-slate-900">Henüz Aktif Bir Koronuz Yok</h2>
                 <p className="text-xs text-slate-500 max-w-xs mx-auto">
                   {isConductor
-                    ? 'Ayarlar sekmesinden ilk koronuzu oluşturarak eser ve kayıt eklemeye başlayabilirsiniz.'
+                    ? 'Ayarlar bölümünden ilk koronuzu oluşturarak eser ve kayıt eklemeye başlayabilirsiniz.'
                     : 'Korolarım sekmesinden şeflerin korolarını listeleyip katılım talebi gönderebilirsiniz.'}
                 </p>
                 <button
@@ -1065,16 +1092,16 @@ export default function App() {
               </div>
             ) : (
               <>
-                <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+                <div className="space-y-3">
                 {accessibleChoirs.map(c => {
                   const expanded = choirOpen && activeChoir.id === c.id;
-                  return <section key={c.id}>
-                    <button type="button" aria-expanded={expanded} onClick={()=>{setSelectedChoirId(c.id);setChoirOpen(!expanded);setOpenSong(null);setSearchQuery('');setStatusFilter('Tümü');}} className="w-full flex items-center gap-3 p-4 text-left">
-                      {expanded ? <FolderOpen className="w-5 h-5 text-red-700 shrink-0"/> : <Folder className="w-5 h-5 text-red-700 shrink-0"/>}
-                      <span className="flex-1 font-extrabold text-red-800">{c.name}</span>
+                  return <section key={c.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+                    <button type="button" aria-expanded={expanded} onClick={()=>{setSelectedChoirId(c.id);setChoirOpen(!expanded);setSortChoir(null);setOpenSong(null);setSearchQuery('');setStatusFilter('Tümü');}} className="w-full flex items-center gap-3 p-4 text-left">
+                      <span className="w-11 h-11 rounded-xl bg-red-700 text-white shrink-0 flex items-center justify-center">{expanded ? <FolderOpen className="w-5 h-5"/> : <Folder className="w-5 h-5"/>}</span>
+                      <span className="flex-1 min-w-0"><span className="block font-bold text-red-800 break-words">{c.name}</span><span className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-slate-500"><Music className="w-3 h-3"/>{store.songs.filter(s=>s.choirId===c.id&&!s.archived_at).length} eser <span>·</span><Users className="w-3 h-3"/>{c.approvedCount ?? '—'} korist</span></span>
                       <ChevronDown className={`w-4 h-4 text-red-700 ${expanded?'rotate-180':'-rotate-90'}`}/>
                     </button>
-                    {expanded && <div className="ml-5 mr-3 mb-3 pl-3 border-l border-slate-200 divide-y divide-slate-100">
+                    {expanded && <div className="re-folder-enter mx-2 sm:mx-4 mb-3 divide-y divide-slate-100">
                 <NotaStudio key={c.id} choir={c} songs={allChoirSongs} editable={isConductor && c.conductorId===currentUser.id}/>
                 {/* Eser Kartları */}
                 {choirSongs.length === 0 ? (
@@ -1089,15 +1116,15 @@ export default function App() {
                     return (
                       <article key={song.id} data-song-order={song.id} className={dragTarget===song.id&&dragging!==song.id?'bg-red-50 ring-2 ring-inset ring-red-300':dragging===song.id?'opacity-50':''}>
                         <div className="flex items-center gap-1">
-                        {canEdit&&<button type="button" disabled={busy||!!searchQuery||statusFilter!=='Tümü'} aria-label={`${song.title}: sürükle veya ok tuşlarıyla sırala`} title="Sürükleyerek sırala" className="shrink-0 p-2 text-slate-500 cursor-grab disabled:opacity-30" style={{touchAction:'none',userSelect:'none',WebkitUserSelect:'none',WebkitTouchCallout:'none'}} onPointerDown={e=>{if((e.pointerType==='mouse'&&e.button!==0)||dragSong.current)return;e.preventDefault();dragSong.current={id:song.id,pointer:e.pointerId,target:null};try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}setDragging(song.id);}} onPointerMove={moveSongDrag} onPointerUp={e=>finishSongDrag(e)} onPointerCancel={e=>finishSongDrag(e,true)} onLostPointerCapture={e=>finishSongDrag(e,true)} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const target=orderedSongs[index+(e.key==='ArrowUp'?-1:1)];if(target)saveSongOrder(song.id,target.id);}}}><span aria-hidden="true" className="text-xl leading-none">⠿</span></button>}
+                        {canEdit&&sortChoir===c.id&&<button type="button" disabled={busy||!!searchQuery||statusFilter!=='Tümü'} aria-label={`${song.title}: sürükle veya ok tuşlarıyla sırala`} title="Sürükleyerek sırala" className="shrink-0 p-2 text-slate-500 cursor-grab disabled:opacity-30" style={{touchAction:'none',userSelect:'none',WebkitUserSelect:'none',WebkitTouchCallout:'none'}} onPointerDown={e=>{if((e.pointerType==='mouse'&&e.button!==0)||dragSong.current)return;e.preventDefault();dragSong.current={id:song.id,pointer:e.pointerId,target:null};try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}setDragging(song.id);}} onPointerMove={moveSongDrag} onPointerUp={e=>finishSongDrag(e)} onPointerCancel={e=>finishSongDrag(e,true)} onLostPointerCapture={e=>finishSongDrag(e,true)} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const target=orderedSongs[index+(e.key==='ArrowUp'?-1:1)];if(target)saveSongOrder(song.id,target.id);}}}><span aria-hidden="true" className="text-xl leading-none">⠿</span></button>}
                         <button type="button" aria-expanded={openSong===song.id} onClick={e=>{const opening=openSong!==song.id;const button=e.currentTarget;setOpenSong(opening?song.id:null);if(opening)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!button.isConnected||button.getAttribute('aria-expanded')!=='true')return;const header=document.querySelector('header');const offset=(header?.getBoundingClientRect().bottom||0)+12;window.scrollBy({top:button.getBoundingClientRect().top-offset,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));}} className="flex-1 min-w-0 text-left py-3 flex items-center gap-2">
-                          <Music className="w-4 h-4 text-red-700 shrink-0"/>
-                          <span className="flex-1 font-bold text-sm text-slate-900">{index+1}. {song.title}</span>
+                          <span className="w-7 h-7 shrink-0 rounded-md bg-slate-100 text-slate-500 text-xs flex items-center justify-center tabular-nums">{String(index+1).padStart(2,'0')}</span>
+                          <span className="flex-1 min-w-0 font-medium text-sm text-slate-800 break-words">{song.title}</span>
                           <ChevronDown className={`w-4 h-4 text-red-700 ${openSong===song.id?'rotate-180':'-rotate-90'}`}/>
                         </button>
-                        {canEdit&&<div className="flex shrink-0 gap-1"><button type="button" className="p-2 text-slate-600 disabled:opacity-30" aria-label="Eseri yukarı taşı" disabled={busy||!!searchQuery||statusFilter!=='Tümü'||index===0} onClick={()=>saveSongOrder(song.id,orderedSongs[index-1]?.id)}>↑</button><button type="button" className="p-2 text-slate-600 disabled:opacity-30" aria-label="Eseri aşağı taşı" disabled={busy||!!searchQuery||statusFilter!=='Tümü'||index===orderedSongs.length-1} onClick={()=>saveSongOrder(song.id,orderedSongs[index+1]?.id)}>↓</button></div>}
+                        {canEdit&&sortChoir===c.id&&<div className="flex shrink-0 gap-1"><button type="button" className="p-2 text-slate-600 disabled:opacity-30" aria-label="Eseri yukarı taşı" disabled={busy||!!searchQuery||statusFilter!=='Tümü'||index===0} onClick={()=>saveSongOrder(song.id,orderedSongs[index-1]?.id)}>↑</button><button type="button" className="p-2 text-slate-600 disabled:opacity-30" aria-label="Eseri aşağı taşı" disabled={busy||!!searchQuery||statusFilter!=='Tümü'||index===orderedSongs.length-1} onClick={()=>saveSongOrder(song.id,orderedSongs[index+1]?.id)}>↓</button></div>}
                         </div>
-                        {openSong===song.id && <div className="ml-3 border-l border-slate-200 bg-slate-50/40">
+                        {openSong===song.id && <div className="re-folder-enter ml-3 border-l border-slate-200 bg-slate-50/40">
 
                         <div className="p-4 border-b border-slate-100">
                           <div className="flex justify-between text-xs font-bold mb-2"><span>ŞEFİN NOTLARI</span>{canEdit&&<button onClick={()=>editSongField(song,'note',song.note)}>+ Düzenle</button>}</div>
@@ -1253,6 +1280,7 @@ export default function App() {
                         <div className="border-t pt-3 space-y-2"><div className="flex justify-between text-xs font-bold"><span>VİDEO BAĞLANTILARI</span>{canEdit&&<button onClick={()=>addExistingVideo(song)}>+ Ekle</button>}</div>
                         {!song.instrumentRecords.some(r=>r.mediaType==='external')&&<p className="text-xs text-slate-400">Henüz bağlantı eklenmedi.</p>}
                         <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{song.instrumentRecords.filter(r=>r.mediaType==='external').map(r=><VideoPreview key={`${r.id}-${r.externalUrl}`} record={r} onDelete={canEdit?()=>handleDeleteSongRecord(song.id,'instrument',r.id):undefined}/>)}</div></div>
+                        <ReportContent choirId={c.id} targetId={song.id} targetType="song"/>
                         {canEdit&&<div className="flex justify-end gap-4 border-t pt-3 text-xs font-bold"><button onClick={()=>editSongField(song,'title',song.title)}>Düzenle</button><button disabled={busy} onClick={()=>archiveSong(song)}>Arşivle</button><button className="text-red-700" onClick={()=>deleteExistingSong(song)}>Eseri sil</button></div>}
                         </div>
                         </div>}
@@ -1260,7 +1288,7 @@ export default function App() {
                     );
                   })
                 )}
-                    {isConductor&&c.conductorId===currentUser.id&&<button className="p-3 text-xs font-bold text-red-700" onClick={()=>setActiveTab('add')}>+ Yeni Eser Ekle</button>}
+                    {isConductor&&c.conductorId===currentUser.id&&<div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2"><button className="flex items-center gap-1 text-red-700 p-2 text-sm" style={{fontFamily:'Georgia, serif',fontStyle:'italic'}} onClick={()=>{setSelectedChoirId(c.id);setActiveTab('add');}}><Plus className="w-4 h-4"/>Yeni Eser Ekle</button><button type="button" aria-pressed={sortChoir===c.id} disabled={busy||!!dragging} className={`px-3 py-2 rounded-lg text-xs ${sortChoir===c.id?'bg-red-50 text-red-800':'text-slate-600'}`} onClick={()=>{setSortChoir(sortChoir===c.id?null:c.id);setOpenSong(null);}}>↕ {sortChoir===c.id?'Bitir':'Sırala'}</button></div>}
                     </div>}
                   </section>;
                 })}
@@ -1553,7 +1581,7 @@ export default function App() {
                     </div>
                     <span className="text-[11px] text-slate-400">{ann.createdAt}</span>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{ann.body}</p>
+                  <p className="text-xs text-slate-600 leading-relaxed">{ann.body}</p><ReportContent choirId={activeChoir.id} targetId={ann.id} targetType="announcement"/>
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-[11px] text-slate-400 flex items-center gap-1">
                       <Eye className="w-3.5 h-3.5" /> {ann.readBy?.length || 0} korist gördü
@@ -1575,13 +1603,9 @@ export default function App() {
 
         {/* 5. AYARLAR & ÇOKLU KORO & PWA */}
         {activeTab === 'account' && <div className="space-y-4"><h2 className="font-bold text-lg">Hesabım</h2>            <ProfilePhoto key={currentUser.id} user={currentUser} version={avatarVersion} onChange={()=>setAvatarVersion(v=>v+1)}/><AccountDetails key={currentUser.id} user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></div>}
-        {activeTab === 'settings' && (
-          <div className="space-y-4">
-
-            {isConductor && (
-              <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
-                <h3 className="font-extrabold text-sm text-slate-900">Korolarım ({accessibleChoirs.length})</h3>
-                <form onSubmit={handleCreateChoir} className="space-y-2">
+        {activeTab === 'settings' && (<div className="space-y-3"><h2 className="font-bold text-lg text-slate-900">Ayarlar</h2>
+<SettingsAccordion id="profile" title="Profil" Icon={Users} open={openSetting} setOpen={setOpenSetting}><ProfilePhoto key={currentUser.id} user={currentUser} version={avatarVersion} onChange={()=>setAvatarVersion(v=>v+1)}/><AccountDetails section="profile" user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></SettingsAccordion>
+{isConductor ? <SettingsAccordion id="choirs" title="Koro Yönetimi" Icon={Folder} open={openSetting} setOpen={setOpenSetting}>                <form onSubmit={handleCreateChoir} className="space-y-2">
                   <input
                     required
                     value={newChoirName}
@@ -1618,36 +1642,27 @@ export default function App() {
                     </div>
                   ))}
                 </div>
-              </div>
-            )}
-
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-2">
-              <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-red-700" /> PWA & Bildirim Durumu
-              </h3>
-              <p className="text-xs text-slate-500">
-                Uygulama ikonunuz, manifest dosyanız ve çevrimdışı önbellek servisi hazır durumda.
-              </p>
-              <button
-                onClick={handleInstallPwa}
-                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
-              >
-                Ana Ekrana / Masaüstüne Uygulama Olarak Kur
-              </button>
-              <div className="border-t border-slate-200 pt-3 space-y-2">
-                <h3 className="font-bold text-sm flex items-center gap-2"><Bell className="w-4 h-4 text-red-700"/> Bildirim Ayarları</h3>
-                <p className="text-xs text-slate-600">{activeChoir?.name || 'Koro seçilmedi'} · {pushStatus}</p>
+</SettingsAccordion> : <SettingsAccordion id="choirs" title="Korolarım" Icon={Folder} open={openSetting} setOpen={setOpenSetting}><button className={toolButton} onClick={()=>setActiveTab("choirs")}>Korolarım / Koroya Katıl</button></SettingsAccordion>}
+{!isConductor && <SettingsAccordion id="notifications" title="Bildirimler" Icon={Bell} open={openSetting} setOpen={setOpenSetting}>                <p className="text-xs text-slate-600">{activeChoir?.name || 'Koro seçilmedi'} · {pushStatus}</p>
                 <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('enable')} className="w-full py-2.5 rounded-xl bg-red-700 text-white text-xs font-bold disabled:opacity-50">Bildirimleri Etkinleştir</button>
                 <button disabled={pushBusy || pushStatus !== 'Etkin'} onClick={()=>handlePush('test')} className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50">Test Bildirimi Gönder</button>
                 <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('disable')} className="w-full py-2.5 rounded-xl border border-red-200 text-red-700 text-xs font-bold disabled:opacity-50">Bu Koro İçin Bildirimleri Kapat</button>
                 {pushBusy && <p className="text-xs">İşlem sürüyor…</p>}
                 {pushMessage && <p role="status" className="text-xs text-slate-700">{pushMessage}</p>}
-              </div>
-            </div>
-          </div>
-        )}
-        {activeTab === 'settings' && <DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/>}
-        {activeTab === 'wall' && <DeveloperSignature />}
+</SettingsAccordion>}
+<SettingsAccordion id="security" title="Güvenlik" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><AccountDetails section="security" user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></SettingsAccordion>
+{currentUser.isAdmin && <SettingsAccordion id="reports" title="Şikayet Yönetimi" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><ReportAdmin/></SettingsAccordion>}
+<SettingsAccordion id="legal" title="Gizlilik ve Yasal Bilgiler" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><LegalLinks/></SettingsAccordion>
+<SettingsAccordion id="about" title="Hakkında" Icon={Music} open={openSetting} setOpen={setOpenSetting}><p className="font-bold text-slate-900">RE.duvar</p><p className="text-sm text-slate-600">Çevrimiçi Koro Stüdyosu</p>              <button
+                onClick={handleInstallPwa}
+                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
+              >
+                Ana Ekrana / Masaüstüne Uygulama Olarak Kur
+              </button>
+</SettingsAccordion>
+<SettingsAccordion id="delete" title="Hesabı Sil" Icon={Trash2} open={openSetting} setOpen={setOpenSetting} danger><DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/></SettingsAccordion>
+</div>)}
+
       </main>
 
       {/* NOTA TAM EKRAN YAKINLAŞTIRMA PENCERESİ */}
