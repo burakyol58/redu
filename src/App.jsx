@@ -163,6 +163,18 @@ function DeveloperSignature() {
   return <footer className="w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
 }
 
+function DeleteAccount({onDeleted}) {
+ const [open,setOpen]=useState(false), [password,setPassword]=useState(''), [confirmed,setConfirmed]=useState(false), [busy,setBusy]=useState(false), [message,setMessage]=useState('');
+ const remove=async(e)=>{e.preventDefault();if(busy||!confirmed||!password)return;setBusy(true);setMessage('');try{
+ const {data,error}=await supabase.functions.invoke('delete-account',{body:{password}});
+ if(error){let detail;try{detail=await error.context?.json();}catch{}throw new Error(detail?.error||'Hesap silinemedi. Lütfen tekrar deneyin.');}
+ if(!data?.ok)throw new Error('Hesap silme doğrulanamadı.');
+ await supabase.auth.signOut({scope:'local'});onDeleted();
+ }catch(e){setMessage(e.message);}finally{setPassword('');setBusy(false);}};
+ return <section className="bg-white rounded-3xl p-4 border border-red-200 space-y-3"><h3 className="font-bold text-red-700">Hesap İşlemleri</h3>
+ {!open?<button className="w-full rounded-xl border border-red-200 text-red-700 p-3 font-bold" onClick={()=>setOpen(true)}><Trash2 className="inline w-4 h-4 mr-2"/>Hesabımı Sil</button>:<form onSubmit={remove} className="space-y-3"><p className="text-sm text-red-700">Hesabınız kalıcı olarak silinir. Bu işlem geri alınamaz. Şefler önce korolarını devretmeli veya silmelidir. Yöneticiler destek ile iletişime geçmelidir.</p><label className="block text-sm">Mevcut şifreniz<PasswordInput autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} className="mt-1 border rounded-xl p-3"/></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Hesabımın kalıcı olarak silinmesini onaylıyorum.</label>{message&&<p role="alert" className="text-sm text-red-700">{message}</p>}<button disabled={busy||!confirmed||!password} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold disabled:opacity-50">{busy?'Siliniyor…':'Hesabımı Kalıcı Olarak Sil'}</button><button type="button" disabled={busy} onClick={()=>{setOpen(false);setPassword('');setConfirmed(false);setMessage('');}} className="w-full p-2">Vazgeç</button></form>}</section>;
+}
+
 export default function App() {
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
@@ -1634,6 +1646,7 @@ export default function App() {
             </div>
           </div>
         )}
+        {activeTab === 'settings' && <DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/>}
         {activeTab === 'wall' && <DeveloperSignature />}
       </main>
 
