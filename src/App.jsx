@@ -160,7 +160,7 @@ function Attendance({choir,user,users}) {
 }
 
 function DeveloperSignature() {
-  return <footer className="w-full text-center py-4 text-xs text-slate-500">powered by <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
+  return <footer className="w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
 }
 
 export default function App() {
@@ -531,7 +531,8 @@ export default function App() {
   const finishSongDrag=(e,cancel=false)=>{
     const d=dragSong.current;if(!d||d.pointer!==e.pointerId)return;
     dragSong.current=null;setDragging(null);setDragTarget(null);
-    if(!cancel&&d.target)saveSongOrder(d.id,d.target);
+    const target=document.elementFromPoint(e.clientX,e.clientY)?.closest('[data-song-order]')?.dataset.songOrder;
+    if(!cancel&&(target||d.target))saveSongOrder(d.id,target||d.target);
   };
   const moveSongDrag=e=>{
     const d=dragSong.current;if(!d||d.pointer!==e.pointerId)return;
@@ -672,6 +673,8 @@ export default function App() {
               <TrebleClef className="w-3.5 h-3.5 text-red-700" />
               Koro Repertuvar, Nota ve Ses Stüdyosu
             </p>
+            <div className="w-9 h-px bg-red-700/60 mx-auto mt-4 mb-3" aria-hidden="true" />
+            <p className="text-sm italic text-slate-600 leading-relaxed px-2">“dilimin sınırları, dünyamın sınırlarıdır.”</p>
 
           </div>
 
@@ -1076,12 +1079,13 @@ export default function App() {
                     return (
                       <article key={song.id} data-song-order={song.id} className={dragTarget===song.id&&dragging!==song.id?'bg-red-50 ring-2 ring-inset ring-red-300':dragging===song.id?'opacity-50':''}>
                         <div className="flex items-center gap-1">
-                        {canEdit&&<button type="button" disabled={busy||!!searchQuery||statusFilter!=='Tümü'} aria-label={`${song.title}: sürükle veya ok tuşlarıyla sırala`} title="Sürükleyerek sırala" className="shrink-0 p-2 text-slate-500 cursor-grab disabled:opacity-30" style={{touchAction:'none',userSelect:'none'}} onPointerDown={e=>{if(e.button!==0||dragSong.current)return;e.currentTarget.setPointerCapture(e.pointerId);dragSong.current={id:song.id,pointer:e.pointerId,target:null};setDragging(song.id);setOpenSong(null);}} onPointerMove={moveSongDrag} onPointerUp={e=>finishSongDrag(e)} onPointerCancel={e=>finishSongDrag(e,true)} onLostPointerCapture={e=>finishSongDrag(e,true)} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const target=orderedSongs[index+(e.key==='ArrowUp'?-1:1)];if(target)saveSongOrder(song.id,target.id);}}}><span aria-hidden="true" className="text-xl leading-none">⠿</span></button>}
+                        {canEdit&&<button type="button" disabled={busy||!!searchQuery||statusFilter!=='Tümü'} aria-label={`${song.title}: sürükle veya ok tuşlarıyla sırala`} title="Sürükleyerek sırala" className="shrink-0 p-2 text-slate-500 cursor-grab disabled:opacity-30" style={{touchAction:'none',userSelect:'none',WebkitUserSelect:'none',WebkitTouchCallout:'none'}} onPointerDown={e=>{if((e.pointerType==='mouse'&&e.button!==0)||dragSong.current)return;e.preventDefault();dragSong.current={id:song.id,pointer:e.pointerId,target:null};try{e.currentTarget.setPointerCapture(e.pointerId);}catch{}setDragging(song.id);}} onPointerMove={moveSongDrag} onPointerUp={e=>finishSongDrag(e)} onPointerCancel={e=>finishSongDrag(e,true)} onLostPointerCapture={e=>finishSongDrag(e,true)} onKeyDown={e=>{if(e.key==='ArrowUp'||e.key==='ArrowDown'){e.preventDefault();const target=orderedSongs[index+(e.key==='ArrowUp'?-1:1)];if(target)saveSongOrder(song.id,target.id);}}}><span aria-hidden="true" className="text-xl leading-none">⠿</span></button>}
                         <button type="button" aria-expanded={openSong===song.id} onClick={e=>{const opening=openSong!==song.id;const button=e.currentTarget;setOpenSong(opening?song.id:null);if(opening)requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!button.isConnected||button.getAttribute('aria-expanded')!=='true')return;const header=document.querySelector('header');const offset=(header?.getBoundingClientRect().bottom||0)+12;window.scrollBy({top:button.getBoundingClientRect().top-offset,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});}));}} className="flex-1 min-w-0 text-left py-3 flex items-center gap-2">
                           <Music className="w-4 h-4 text-red-700 shrink-0"/>
                           <span className="flex-1 font-bold text-sm text-slate-900">{index+1}. {song.title}</span>
                           <ChevronDown className={`w-4 h-4 text-red-700 ${openSong===song.id?'rotate-180':'-rotate-90'}`}/>
                         </button>
+                        {canEdit&&<div className="flex shrink-0 gap-1"><button type="button" className="p-2 text-slate-600 disabled:opacity-30" aria-label="Eseri yukarı taşı" disabled={busy||!!searchQuery||statusFilter!=='Tümü'||index===0} onClick={()=>saveSongOrder(song.id,orderedSongs[index-1]?.id)}>↑</button><button type="button" className="p-2 text-slate-600 disabled:opacity-30" aria-label="Eseri aşağı taşı" disabled={busy||!!searchQuery||statusFilter!=='Tümü'||index===orderedSongs.length-1} onClick={()=>saveSongOrder(song.id,orderedSongs[index+1]?.id)}>↓</button></div>}
                         </div>
                         {openSong===song.id && <div className="ml-3 border-l border-slate-200 bg-slate-50/40">
 
