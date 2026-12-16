@@ -690,13 +690,13 @@ export default function App() {
       <div style={STAFF_BG_STYLE} className="login-shell min-h-screen flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
           <div className="p-6 text-center border-b border-slate-100 bg-gradient-to-b from-red-50/60 to-white">
-            <div className="w-32 h-32 mx-auto rounded-full shadow-lg border-4 border-white overflow-hidden mb-3 bg-white flex items-center justify-center">
+            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-32 h-32 mx-auto rounded-full shadow-lg border-4 border-white overflow-hidden mb-3 bg-white flex items-center justify-center cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
                 src="/icons/icon-192.png"
                 alt="REduvar Logo"
                 className="w-full h-full object-cover scale-115"
               />
-            </div>
+            </button>
             <div className="flex items-center justify-center gap-2">
               <h1 className="text-3xl font-semibold tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></h1>
             </div>
@@ -932,13 +932,13 @@ export default function App() {
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
         <div className="mobile-header max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
-            <div className="w-14 h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0">
+            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-14 h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
                 src="/icons/icon-192.png"
                 alt="REduvar"
                 className="w-full h-full object-cover scale-115"
               />
-            </div>
+            </button>
             <div>
               <div className="flex items-center gap-1.5">
                 <span className="text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
