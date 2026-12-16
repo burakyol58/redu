@@ -876,16 +876,14 @@ export default function App() {
         { id: 'members', label: 'Üyeler', icon: Users, badge: activeChoir?.pendingRequests?.length || 0 },
         { id: 'announcements', label: 'Duyuru', icon: Bell },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 },
-        { id: 'settings', label: 'Ayarlar', icon: Settings },
-        { id: 'account', label: 'Hesabım', icon: Users }
+        { id: 'settings', label: 'Ayarlar', icon: Settings }
       ]
     : [
         { id: 'wall', label: 'Duvar', icon: Home },
         { id: 'choirs', label: 'Korolarım', icon: Users },
         { id: 'announcements', label: 'Duyuru', icon: Bell, badge: unreadCount },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 },
-        { id: 'settings', label: 'Ayarlar', icon: Settings },
-        { id: 'account', label: 'Hesabım', icon: Users }
+        { id: 'settings', label: 'Ayarlar', icon: Settings }
       ];
 
   return (
@@ -960,7 +958,7 @@ export default function App() {
           </div>
         )}
       <nav className="bg-white/95 border-t border-slate-200">
-        <div className="max-w-2xl mx-auto flex overflow-x-auto py-2 px-2">
+        <div className={`max-w-2xl mx-auto py-2 px-2 ${isConductor ? 'flex overflow-x-auto' : 'grid grid-cols-5'}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -968,7 +966,7 @@ export default function App() {
               <button
                 key={item.id}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-1 min-w-[80px] flex-col items-center justify-center py-1 rounded-2xl transition ${
+                className={`relative flex flex-1 ${isConductor ? 'min-w-[80px]' : 'min-w-0'} flex-col items-center justify-center py-1 rounded-2xl transition ${
                   active ? 'text-red-700 font-extrabold border-b-2 border-red-700' : 'text-slate-500 hover:text-slate-800'
                 }`}
               >
@@ -987,7 +985,7 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span className="text-[11px] mt-0.5">{item.label}</span>
+                <span className={`mt-0.5 ${isConductor ? 'text-[11px]' : 'text-[10px] sm:text-[11px]'}`}>{item.label}</span>
               </button>
             );
           })}
