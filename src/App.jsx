@@ -911,19 +911,16 @@ export default function App() {
   const navItems = isConductor
     ? [
         { id: 'wall', label: 'Duvar', icon: Home },
-        { id: 'add', label: 'Eser Ekle', icon: Plus },
         { id: 'archive', label: 'Eser Arşivi', icon: Folder },
         { id: 'members', label: 'Üyeler', icon: Users, badge: activeChoir?.pendingRequests?.length || 0 },
         { id: 'announcements', label: 'Duyuru', icon: Bell },
-        { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 },
-        { id: 'settings', label: 'Ayarlar', icon: Settings }
+        { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ]
     : [
         { id: 'wall', label: 'Duvar', icon: Home },
         { id: 'choirs', label: 'Korolarım', icon: Users },
         { id: 'announcements', label: 'Duyuru', icon: Bell, badge: unreadCount },
-        { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 },
-        { id: 'settings', label: 'Ayarlar', icon: Settings }
+        { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ];
 
   return (
@@ -950,13 +947,14 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-0.5 sm:gap-2 min-w-0">
+          <div className="flex items-center justify-end gap-0.5 sm:gap-2 min-w-0 flex-1">
             <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-4 h-4 sm:w-5 sm:h-5" /></button>
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" /></button>}
             <button type="button" title="Hesabım" aria-label="Hesabım" className="flex items-center gap-1 sm:gap-2 min-w-0" onClick={()=>setActiveTab('account')}>
               <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={34} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
-              <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-1 text-left min-w-0"><span className="text-[10px] sm:text-sm font-normal text-slate-600 truncate max-w-[85px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[9px] sm:text-xs font-normal text-slate-500 truncate max-w-[85px] sm:max-w-none">@{currentUser.username}</span>}</span>
+              <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-1 text-left min-w-0"><span className="text-[10px] sm:text-sm font-normal text-slate-600 truncate max-w-[65px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[9px] sm:text-xs font-normal text-slate-500 truncate max-w-[65px] sm:max-w-none">@{currentUser.username}</span>}</span>
             </button>
+            <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-4 h-4 sm:w-5 sm:h-5" /></button>
             <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-4 h-4 sm:w-5 sm:h-5" /></button>
           </div>
         </div>
@@ -982,7 +980,7 @@ export default function App() {
           </div>
         )}
       <nav className="bg-white/95 border-t border-slate-200">
-        <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-7' : 'grid-cols-5'}`}>
+        <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = activeTab === item.id;
@@ -1009,7 +1007,7 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span style={{fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 500}} className="mt-1 text-[10px] sm:text-[16px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label}</span><span className="hidden sm:inline">{item.label}</span></span>
+                <span style={{fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 500}} className="mt-1 text-[12px] sm:text-[16px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label}</span><span className="hidden sm:inline">{item.label}</span></span>
               </button>
             );
           })}
@@ -1065,7 +1063,7 @@ export default function App() {
                 <h2 className="font-bold text-slate-900">Henüz Aktif Bir Koronuz Yok</h2>
                 <p className="text-xs text-slate-500 max-w-xs mx-auto">
                   {isConductor
-                    ? 'Ayarlar sekmesinden ilk koronuzu oluşturarak eser ve kayıt eklemeye başlayabilirsiniz.'
+                    ? 'Ayarlar bölümünden ilk koronuzu oluşturarak eser ve kayıt eklemeye başlayabilirsiniz.'
                     : 'Korolarım sekmesinden şeflerin korolarını listeleyip katılım talebi gönderebilirsiniz.'}
                 </p>
                 <button
@@ -1273,7 +1271,7 @@ export default function App() {
                     );
                   })
                 )}
-                    {isConductor&&c.conductorId===currentUser.id&&<button className="p-3 text-xs font-bold text-red-700" onClick={()=>setActiveTab('add')}>+ Yeni Eser Ekle</button>}
+                    {isConductor&&c.conductorId===currentUser.id&&<button className="p-3 text-xs font-bold text-red-700" onClick={()=>{setSelectedChoirId(c.id);setActiveTab('add');}}>+ Yeni Eser Ekle</button>}
                     </div>}
                   </section>;
                 })}
