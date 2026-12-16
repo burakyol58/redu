@@ -223,6 +223,8 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('wall');
   const [openSetting,setOpenSetting]=useState('');
+  const [openChoirTool,setOpenChoirTool]=useState('');
+  const [showCreateChoir,setShowCreateChoir]=useState(false);
   useEffect(()=>{setOpenSetting('');},[activeTab]);
   const [archiveSearch,setArchiveSearch]=useState('');
   const [archiveTargets,setArchiveTargets]=useState({});
@@ -590,7 +592,7 @@ export default function App() {
     else if(e.clientY<100)window.scrollBy(0,-18);
   };
   const mutate = async (fn,msg) => {if(busy)return;setBusy(true);try{const result=await fn();setStore(await loadStore());if(msg)showToast(msg+(result===false?" Bildirim gönderimi tamamlanamadı.":""));}catch(e){showToast(e.message||'İşlem başarısız.');}finally{setBusy(false);}};
-  const handleCreateChoir=e=>{e.preventDefault();if(!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');},'Koro oluşturuldu.');};
+  const handleCreateChoir=e=>{e.preventDefault();if(!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');setShowCreateChoir(false);},'Koro oluşturuldu.');};
   const handleDeleteChoir=id=>{if(window.confirm('Koro silinsin mi?'))mutate(async()=>checked(await supabase.from('choirs').delete().eq('id',id).select().single()),'Koro silindi.');};
   const handleJoinRequest=id=>mutate(async()=>checked(await supabase.from('choir_members').insert({choir_id:id,user_id:currentUser.id,status:'pending'})),'Katılım talebi gönderildi.');
   const handleRequestDecision=(id,uid,approve)=>mutate(async()=>{checked(await (approve?supabase.from('choir_members').update({status:'approved'}):supabase.from('choir_members').delete()).eq('choir_id',id).eq('user_id',uid).eq('status','pending').select().single());if(approve)return await notifyChoir({type:'membership_approved',choir_id:id,target_user_id:uid});},approve?'Korist onaylandı.':'Talep reddedildi.');
@@ -929,7 +931,7 @@ export default function App() {
     ? [
         { id: 'wall', label: 'Duvar', icon: Home },
         { id: 'archive', label: 'Eser Arşivi', icon: Folder },
-        { id: 'members', label: 'Üyeler', icon: Users, badge: activeChoir?.pendingRequests?.length || 0 },
+        { id: 'members', label: 'Korolar', icon: Users, badge: accessibleChoirs.reduce((n,c)=>n+c.pendingRequests.length,0) },
         { id: 'announcements', label: 'Duyuru', icon: Bell },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ]
@@ -1079,11 +1081,11 @@ export default function App() {
                 <h2 className="font-bold text-slate-900">Henüz Aktif Bir Koronuz Yok</h2>
                 <p className="text-xs text-slate-500 max-w-xs mx-auto">
                   {isConductor
-                    ? 'Ayarlar bölümünden ilk koronuzu oluşturarak eser ve kayıt eklemeye başlayabilirsiniz.'
+                    ? 'Korolar bölümünden ilk koronuzu oluşturarak eser ve kayıt eklemeye başlayabilirsiniz.'
                     : 'Korolarım sekmesinden şeflerin korolarını listeleyip katılım talebi gönderebilirsiniz.'}
                 </p>
                 <button
-                  onClick={() => setActiveTab(isConductor ? 'settings' : 'choirs')}
+                  onClick={() => setActiveTab(isConductor ? 'members' : 'choirs')}
                   className="px-4 py-2 rounded-xl bg-red-700 text-white text-xs font-bold"
                 >
                   {isConductor ? 'Koro Oluştur' : 'Korolara Göz At'}
@@ -1429,11 +1431,54 @@ export default function App() {
           </form>
         )}
 
-        {/* 3. ÜYELER (ŞEF) */}
-        {activeTab === 'members' && isConductor && activeChoir && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl p-4 space-y-2"><h3 className="font-bold">Korist ekle</h3><select className="w-full border rounded p-2" value="" onChange={e=>{const uid=e.target.value;if(uid)mutate(async()=>{checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'}));return await notifyChoir({type:'membership_approved',choir_id:activeChoir.id,target_user_id:uid});},'Korist eklendi.');}}><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
+        {activeTab === 'members' && isConductor && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2"><h2 className="font-bold text-lg text-red-800">Korolarım</h2><button type="button" onClick={()=>setShowCreateChoir(v=>!v)} aria-expanded={showCreateChoir} className="rounded-xl bg-red-700 text-white px-3 py-2 text-sm font-bold">{showCreateChoir?'Vazgeç':'+ Yeni Koro Kur'}</button></div>
+            {showCreateChoir && <div className="bg-white border border-slate-200 rounded-2xl p-4 re-folder-enter"><form onSubmit={handleCreateChoir} className="space-y-2">
+                  <input
+                    required
+                    value={newChoirName}
+                    onChange={(e) => setNewChoirName(e.target.value)}
+                    placeholder="Yeni koro adı..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  />
+                  <input
+                    value={newChoirDesc}
+                    onChange={(e) => setNewChoirDesc(e.target.value)}
+                    placeholder="Kısa açıklama..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  />
+                  <button type="submit" disabled={busy} className="w-full py-2 rounded-xl bg-red-700 text-white text-xs font-bold">
+                    Yeni Koro Kur
+                  </button>
+                </form></div>}
+            {!activeChoir && <p className="bg-white rounded-xl p-4 text-sm text-slate-600">Henüz koronuz yok. Yeni Koro Kur ile başlayabilirsiniz.</p>}
+            {activeChoir && <div key={activeChoir.id} className="space-y-3">
+              <div className="bg-white rounded-2xl border border-slate-200 p-3 text-sm text-slate-600">{store.songs.filter(s=>s.choirId===activeChoir.id&&!s.archived_at).length} eser · {activeChoir.memberIds.length} korist</div>
+<SettingsAccordion id="members-list" title="Koro Üyeleri" Icon={Users} open={openChoirTool} setOpen={setOpenChoirTool}>            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
+              <h3 className="font-extrabold text-sm text-slate-900">
+                Aktif Koro Üyeleri ({activeChoir.memberIds.length})
+              </h3>
+              {activeChoir.memberIds.map((mId) => {
+                const u = store.users.find((usr) => usr.id === mId);
+                return (
+                  <div key={mId} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900"><Avatar id={mId} name={u?.name}/> {u?.name || mId}</div>
+                      <div className="text-[11px] text-slate-500">{u?.email || 'Koro Üyesi'}</div>
+                    </div>
+                    <button
+                      onClick={() => handleRemoveMember(activeChoir.id, mId)}
+                      className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold"
+                    >
+                      Çıkar
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+</SettingsAccordion><SettingsAccordion id="members-add" title="Korist Ekle" Icon={UserPlus} open={openChoirTool} setOpen={setOpenChoirTool}>            <div className="bg-white rounded-2xl p-4 space-y-2"><h3 className="font-bold">Korist ekle</h3><select className="w-full border rounded p-2" value="" onChange={e=>{const uid=e.target.value;if(uid)mutate(async()=>{checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'}));return await notifyChoir({type:'membership_approved',choir_id:activeChoir.id,target_user_id:uid});},'Korist eklendi.');}}><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
+</SettingsAccordion><SettingsAccordion id="members-requests" title={`Katılım Başvuruları (${activeChoir.pendingRequests.length})`} Icon={UserPlus} open={openChoirTool} setOpen={setOpenChoirTool}>            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
               <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-red-700" />
                 Katılım Talepleri ({activeChoir.pendingRequests.length})
@@ -1466,28 +1511,8 @@ export default function App() {
               )}
             </div>
 
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
-              <h3 className="font-extrabold text-sm text-slate-900">
-                Aktif Koro Üyeleri ({activeChoir.memberIds.length})
-              </h3>
-              {activeChoir.memberIds.map((mId) => {
-                const u = store.users.find((usr) => usr.id === mId);
-                return (
-                  <div key={mId} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                    <div>
-                      <div className="text-xs font-bold text-slate-900"><Avatar id={mId} name={u?.name}/> {u?.name || mId}</div>
-                      <div className="text-[11px] text-slate-500">{u?.email || 'Koro Üyesi'}</div>
-                    </div>
-                    <button
-                      onClick={() => handleRemoveMember(activeChoir.id, mId)}
-                      className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold"
-                    >
-                      Çıkar
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+</SettingsAccordion><SettingsAccordion id="choir-edit" title="Koro Ayarları" Icon={Folder} open={openChoirTool} setOpen={setOpenChoirTool}><form key={activeChoir.id} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const name=String(data.get('name')||'').trim();if(!name)return;mutate(async()=>checked(await supabase.from('choirs').update({name,description:String(data.get('description')||'').trim()}).eq('id',activeChoir.id).eq('conductor_id',currentUser.id).select().single()),'Koro güncellendi.');}} className="space-y-3"><label className="block text-sm">Koro adı<input name="name" required defaultValue={activeChoir.name} className="w-full border border-slate-200 rounded-xl p-3"/></label><label className="block text-sm">Açıklama<textarea name="description" defaultValue={activeChoir.description||''} className="w-full border border-slate-200 rounded-xl p-3"/></label><button disabled={busy} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold">Kaydet</button></form></SettingsAccordion>{accessibleChoirs.length>1 && <button disabled={busy} onClick={()=>handleDeleteChoir(activeChoir.id)} className="w-full rounded-xl border border-red-200 bg-white text-red-700 p-3 text-sm font-bold">Koroyu Sil</button>}
+            </div>}
           </div>
         )}
 
@@ -1509,9 +1534,7 @@ export default function App() {
                     <p className="text-xs text-slate-500 mt-0.5">{choir.description}</p>
                   </div>
                   {isMember ? (
-                    <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-1 shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Üyesiniz
-                    </span>
+                    <div className="shrink-0 space-y-2"><span className="text-emerald-700 text-xs font-bold">Üyesiniz</span><button disabled={busy} onClick={()=>{if(window.confirm("Bu korodan ayrılmak istediğinize emin misiniz?"))handleRemoveMember(choir.id,currentUser.id);}} className="block text-xs text-red-700 border border-red-200 rounded-lg p-2">Korodan Ayrıl</button></div>
                   ) : isPending ? (
                     <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 text-xs font-bold flex items-center gap-1 shrink-0">
                       <Clock className="w-3.5 h-3.5" /> Onay Bekliyor
@@ -1604,44 +1627,6 @@ export default function App() {
         {activeTab === 'account' && <div className="space-y-4"><h2 className="font-bold text-lg">Hesabım</h2>            <ProfilePhoto key={currentUser.id} user={currentUser} version={avatarVersion} onChange={()=>setAvatarVersion(v=>v+1)}/><AccountDetails key={currentUser.id} user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></div>}
         {activeTab === 'settings' && (<div className="space-y-3"><h2 className="font-bold text-lg text-slate-900">Ayarlar</h2>
 <SettingsAccordion id="profile" title="Profil" Icon={Users} open={openSetting} setOpen={setOpenSetting}><ProfilePhoto key={currentUser.id} user={currentUser} version={avatarVersion} onChange={()=>setAvatarVersion(v=>v+1)}/><AccountDetails section="profile" user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></SettingsAccordion>
-{isConductor ? <SettingsAccordion id="choirs" title="Koro Yönetimi" Icon={Folder} open={openSetting} setOpen={setOpenSetting}>                <form onSubmit={handleCreateChoir} className="space-y-2">
-                  <input
-                    required
-                    value={newChoirName}
-                    onChange={(e) => setNewChoirName(e.target.value)}
-                    placeholder="Yeni koro adı..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <input
-                    value={newChoirDesc}
-                    onChange={(e) => setNewChoirDesc(e.target.value)}
-                    placeholder="Kısa açıklama..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <button type="submit" className="w-full py-2 rounded-xl bg-red-700 text-white text-xs font-bold">
-                    + Yeni Koro Oluştur
-                  </button>
-                </form>
-
-                <div className="space-y-2 pt-2">
-                  {accessibleChoirs.map((c) => (
-                    <div key={c.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">{c.name}</div>
-                        <div className="text-[11px] text-slate-500">{c.memberIds.length} üye</div>
-                      </div>
-                      {accessibleChoirs.length > 1 && (
-                        <button
-                          onClick={() => handleDeleteChoir(c.id)}
-                          className="p-1.5 rounded-lg text-red-700 hover:bg-red-100"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-</SettingsAccordion> : <SettingsAccordion id="choirs" title="Korolarım" Icon={Folder} open={openSetting} setOpen={setOpenSetting}><button className={toolButton} onClick={()=>setActiveTab("choirs")}>Korolarım / Koroya Katıl</button></SettingsAccordion>}
 {!isConductor && <SettingsAccordion id="notifications" title="Bildirimler" Icon={Bell} open={openSetting} setOpen={setOpenSetting}>                <p className="text-xs text-slate-600">{activeChoir?.name || 'Koro seçilmedi'} · {pushStatus}</p>
                 <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('enable')} className="w-full py-2.5 rounded-xl bg-red-700 text-white text-xs font-bold disabled:opacity-50">Bildirimleri Etkinleştir</button>
                 <button disabled={pushBusy || pushStatus !== 'Etkin'} onClick={()=>handlePush('test')} className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50">Test Bildirimi Gönder</button>
