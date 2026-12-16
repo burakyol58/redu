@@ -1,15 +1,18 @@
 {
-  "name": "REduvar",
-  "short_name": "REduvar",
+  "name": "RE.duvar",
+  "short_name": "RE.duvar",
   "description": "Koro şefleri ve koristler için repertuvar, nota ve ses stüdyosu.",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "orientation": "portrait",
   "background_color": "#f8fafc",
   "theme_color": "#b91c1c",
   "lang": "tr",
-  "categories": ["music", "education", "productivity"],
+  "categories": [
+    "music",
+    "education",
+    "productivity"
+  ],
   "icons": [
     {
       "src": "/icons/icon-192.png",
@@ -23,5 +26,6 @@
       "type": "image/png",
       "purpose": "any maskable"
     }
-  ]
+  ],
+  "id": "/"
 }
