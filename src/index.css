@@ -20,3 +20,22 @@
   );
   background-size: 100% 42px;
 }
+
+/* iOS safe areas and small screens */
+html, body, #root { min-width: 0; max-width: 100%; }
+body { margin: 0; -webkit-text-size-adjust: 100%; }
+.login-shell, .app-shell { min-height: 100dvh; padding-left: env(safe-area-inset-left); padding-right: env(safe-area-inset-right); }
+.login-shell { padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left)); }
+.app-shell { padding-bottom: calc(96px + env(safe-area-inset-bottom)); }
+.app-shell > header { padding-top: env(safe-area-inset-top); }
+.app-shell main { min-width: 0; overflow-wrap: anywhere; }
+img, video, audio, iframe { max-width: 100%; }
+@media (max-width: 640px) {
+  input:not([type=checkbox]):not([type=radio]):not([type=range]), select, textarea { font-size: 16px !important; max-width: 100%; min-width: 0; }
+  .mobile-header { flex-wrap: wrap; padding-inline: 12px; }
+  .mobile-header > div { min-width: 0; }
+  .mobile-header > div:last-child { flex-wrap: wrap; margin-left: auto; }
+  .mobile-header button { min-height: 40px; }
+  .app-shell nav > div { overscroll-behavior-x: contain; }
+  .login-shell > div { flex-shrink: 0; }
+}

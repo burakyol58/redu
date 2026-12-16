@@ -299,15 +299,16 @@ export default function App() {
     if (!('serviceWorker' in navigator)) return;
 
     let refreshing = false;
+    const hadController = Boolean(navigator.serviceWorker.controller);
     const onControllerChange = () => {
-      if (refreshing) return;
+      if (refreshing || !hadController || recoveryEntry) return;
       refreshing = true;
       window.location.reload();
     };
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
 
     navigator.serviceWorker
-      .register('./sw.js')
+      .register('/sw.js')
       .then((reg) => {
         if (reg.waiting) {
           setWaitingWorker(reg.waiting);
@@ -621,14 +622,14 @@ export default function App() {
       await installPrompt.userChoice;
       setInstallPrompt(null);
     } else {
-      showToast('Tarayıcı menüsünden "Ana Ekrana Ekle" seçeneğiyle yükleyebilirsiniz.');
+      showToast(/iPhone|iPad|iPod/.test(navigator.userAgent) ? 'Safari → Paylaş → Ana Ekrana Ekle.' : 'Tarayıcı menüsünden "Ana Ekrana Ekle" seçeneğiyle yükleyebilirsiniz.');
     }
   };
 
   // GİRİŞ EKRANI
   if (!currentUser || authMode === 'update_password') {
     return (
-      <div style={STAFF_BG_STYLE} className="min-h-screen flex flex-col items-center justify-center p-4">
+      <div style={STAFF_BG_STYLE} className="login-shell min-h-screen flex flex-col items-center justify-center p-4">
         <div className="w-full max-w-md bg-white rounded-3xl shadow-xl border border-slate-200/80 overflow-hidden">
           <div className="p-6 text-center border-b border-slate-100 bg-gradient-to-b from-red-50/60 to-white">
             <div className="w-32 h-32 mx-auto rounded-full shadow-lg border-4 border-white overflow-hidden mb-3 bg-white flex items-center justify-center">
@@ -859,10 +860,10 @@ export default function App() {
       ];
 
   return (
-    <div style={STAFF_BG_STYLE} className="min-h-screen pb-24">
+    <div style={STAFF_BG_STYLE} className="app-shell min-h-screen pb-24">
       {/* ÜST BAŞLIK ÇUBUĞU */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
+        <div className="mobile-header max-w-2xl mx-auto px-4 py-3 flex items-center justify-between gap-2">
           <div className="flex items-center gap-2.5">
             <div className="w-14 h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0">
               <img
@@ -913,7 +914,7 @@ export default function App() {
         {activeTab !== 'wall' && activeTab !== 'account' && accessibleChoirs.length > 0 && (
           <div className="max-w-2xl mx-auto px-4 pb-2.5 flex items-center gap-2">
             <TrebleClef className="w-4 h-4 text-red-700 shrink-0" />
-            <div className="relative flex-1">
+            <div className="relative flex-1 min-w-0">
               <select
                 value={selectedChoirId}
                 onChange={(e) => setSelectedChoirId(e.target.value)}
@@ -989,7 +990,7 @@ export default function App() {
 
       {fileWarnings.length > 0 && (
         <div className="fixed inset-0 z-[100] bg-slate-900/60 flex items-center justify-center p-4">
-          <section role="alertdialog" aria-modal="true" aria-labelledby="file-warning-title" className="w-full max-w-sm bg-white rounded-3xl shadow-xl p-6 space-y-4 max-h-[90vh] overflow-y-auto">
+          <section role="alertdialog" aria-modal="true" aria-labelledby="file-warning-title" className="w-full max-w-sm bg-white rounded-3xl shadow-xl p-6 space-y-4 max-h-[85dvh] overflow-y-auto">
             <div className="mx-auto w-14 h-14 rounded-full bg-red-100 text-red-700 flex items-center justify-center text-3xl font-bold">!</div>
             <h2 id="file-warning-title" className="text-center font-extrabold text-xl text-red-700">{fileWarnings.length===1?fileWarnings[0].title:'Dosya Yükleme Uyarıları'}</h2>
             {fileWarnings.map((w,i)=><div key={i} className="bg-slate-50 rounded-xl p-3 space-y-2 text-sm break-words">
