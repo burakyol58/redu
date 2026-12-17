@@ -922,8 +922,8 @@ export default function App() {
   const navItems = isConductor
     ? [
         { id: 'wall', label: 'Duvar', icon: Home },
-        { id: 'archive', label: 'Eser Arşivi', icon: Folder },
         { id: 'members', label: 'Korolar', icon: Users, badge: accessibleChoirs.reduce((n,c)=>n+c.pendingRequests.length,0) },
+        { id: 'archive', label: 'Eser Arşivi', icon: Folder },
         { id: 'announcements', label: 'Duyuru', icon: Bell },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ]
