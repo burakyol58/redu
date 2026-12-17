@@ -261,7 +261,7 @@ export default function App() {
   // Yeni Koro & Duyuru Formları
   const [newChoirName, setNewChoirName] = useState('');
   const [newChoirDesc, setNewChoirDesc] = useState('');
-  const [annForm, setAnnForm] = useState({ title: '', body: '', pinned: false });
+  const [annForm, setAnnForm] = useState({ title: '', body: '', pinned: false, expires: '' });
 
   useEffect(() => {
     let alive=true; let revision=0; let recovering=recoveryEntry;
@@ -445,12 +445,14 @@ export default function App() {
 
   const allChoirSongs=orderedSongs;
   useEffect(()=>{setChoirOpen(false);setOpenSong(null);},[currentUser?.id,activeTab]);
+  const [announcementNow,setAnnouncementNow]=useState(Date.now());
+  useEffect(()=>{const tick=()=>setAnnouncementNow(Date.now());const timer=setInterval(tick,1000);window.addEventListener("focus",tick);return()=>{clearInterval(timer);window.removeEventListener("focus",tick);};},[]);
   const choirAnnouncements = useMemo(() => {
     if (!activeChoir) return [];
     return store.announcements
-      .filter((a) => a.choirId === activeChoir.id)
+      .filter((a) => a.choirId === activeChoir.id && (!a.expires_at || Date.parse(a.expires_at)>announcementNow))
       .sort((a, b) => Number(b.pinned) - Number(a.pinned));
-  }, [store.announcements, activeChoir]);
+  }, [store.announcements, activeChoir, announcementNow]);
 
   const unreadCount = useMemo(() => {
     if (!currentUser || currentUser.role !== 'chorister') return 0;
@@ -699,7 +701,8 @@ export default function App() {
     }finally{setPublishing(false);setBusy(false);setUploadProgress('');}
   };
   const handleDeleteSongRecord=(id,category,rid)=>mutate(async()=>{const song=store.songs.find(s=>s.id===id);const key=category==='vocal'?'vocalRecords':'instrumentRecords';const column=category==='vocal'?'vocal_records':'instrument_records';const rec=song[key].find(r=>r.id===rid);checked(await supabase.from('songs').update({[column]:song[key].filter(r=>r.id!==rid).map(({url,...r})=>r)}).eq('id',id).select().single());if(rec?.path)checked(await supabase.storage.from('choir-media').remove([rec.path]));},'Kayıt silindi.');
-  const handlePublishAnnouncement=e=>{e.preventDefault();if(!activeChoir||!annForm.title.trim()||!annForm.body.trim())return;mutate(async()=>{const ann=checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,created_by:currentUser.id}).select('id').single());setAnnForm({title:'',body:'',pinned:false});return await notifyChoir({type:'announcement',choir_id:activeChoir.id,announcement_id:ann.id});},'Duyuru yayınlandı.');};
+  const handlePublishAnnouncement=e=>{e.preventDefault();if(!activeChoir||!annForm.title.trim()||!annForm.body.trim())return;const expires=annForm.expires?new Date(annForm.expires+'+03:00'):null;if(expires&&(!Number.isFinite(expires.getTime())||expires.getTime()<=Date.now())){showToast('Bitiş tarihi gelecekte olmalıdır.');return;}mutate(async()=>{const ann=checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,expires_at:expires?expires.toISOString():null,created_by:currentUser.id}).select('id').single());setAnnForm({title:'',body:'',pinned:false,expires:''});return await notifyChoir({type:'announcement',choir_id:activeChoir.id,announcement_id:ann.id});},'Duyuru yayınlandı.');};
+  const handleDeleteAnnouncement=ann=>{if(!isConductor||activeChoir?.conductorId!==currentUser.id||ann.choirId!==activeChoir.id)return;if(!window.confirm('Bu duyuru kalıcı olarak silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('announcements').delete().eq('id',ann.id).eq('choir_id',activeChoir.id).select('id').single());},'Duyuru silindi.');};
   const handleMarkAnnRead=id=>mutate(async()=>checked(await supabase.rpc('mark_announcement_read',{p_announcement_id:id})));
 
   const handleInstallPwa = async () => {
@@ -1585,6 +1588,10 @@ export default function App() {
                   placeholder="Duyuru mesajınız..."
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
                 />
+                <label className="block text-xs font-semibold text-slate-600">Bitiş tarihi ve saati (isteğe bağlı · Türkiye saati)
+                  <input type="datetime-local" value={annForm.expires} onChange={e=>setAnnForm({...annForm,expires:e.target.value})} className="mt-1 w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-xs"/>
+                  <span className="block mt-1 font-normal text-slate-500">Boş bırakılırsa duyuru silinene kadar kalır.</span>
+                </label>
                 <div className="flex items-center justify-between">
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
                     <input
@@ -1610,9 +1617,9 @@ export default function App() {
                       {ann.pinned && <Pin className="w-3.5 h-3.5 text-red-700" />}
                       <h4 className="font-extrabold text-sm text-slate-900">{ann.title}</h4>
                     </div>
-                    <span className="text-[11px] text-slate-400">{ann.createdAt}</span>
+                    <div className="flex items-center gap-2 shrink-0"><span className="text-[11px] text-slate-400">{ann.createdAt}</span>{isConductor && activeChoir?.conductorId===currentUser.id && <button type="button" disabled={busy} aria-label="Duyuruyu sil" title="Duyuruyu sil" onClick={()=>handleDeleteAnnouncement(ann)} className="p-2 rounded-lg bg-red-50 text-red-700"><Trash2 className="w-4 h-4"/></button>}</div>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{ann.body}</p><ReportContent choirId={activeChoir.id} targetId={ann.id} targetType="announcement"/>
+                  <p className="text-xs text-slate-600 leading-relaxed">{ann.body}</p>{ann.expires_at && <p className="text-xs text-red-700">Bitiş: {new Date(ann.expires_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</p>}<ReportContent choirId={activeChoir.id} targetId={ann.id} targetType="announcement"/>
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-[11px] text-slate-400 flex items-center gap-1">
                       <Eye className="w-3.5 h-3.5" /> {ann.readBy?.length || 0} korist gördü
