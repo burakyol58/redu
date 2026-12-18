@@ -996,8 +996,8 @@ export default function App() {
         </div>
 
       <nav className="bg-white/95 border-t border-slate-200">
-        <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,800;1,900&display=swap');
-        @keyframes reNoteFloat {0%{opacity:0;transform:translate(0,6px) scale(.65)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-25px) rotate(var(--rot)) scale(1.1)}}
+        <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800;900&display=swap');
+        @keyframes reNoteFloat {0%{opacity:0;transform:translate(0,6px) scale(.65)}20%{opacity:.75}100%{opacity:0;transform:translate(var(--dx),-25px) rotate(var(--rot)) scale(1.1)}}
         @keyframes reNavPulse {0%,100%{transform:scale(1)}40%{transform:scale(1.16)}}
         @keyframes reNavLine {from{transform:scaleX(.15)}to{transform:scaleX(1)}}
         .re-nav-note{animation:reNoteFloat .6s ease-out both}.re-nav-pulse{animation:reNavPulse .6s ease-out}.re-nav-line{animation:reNavLine .25s ease-out both}
@@ -1012,13 +1012,13 @@ export default function App() {
                 type="button" aria-current={active ? "page" : undefined}
                 onClick={() => {setActiveTab(item.id);setNavEffect(prev=>({id:item.id,seq:prev.seq+1}));}}
                 className={`relative flex flex-1 min-w-0 flex-col items-center justify-center pt-1 pb-2 rounded-none transition ${
-                  active ? 'text-red-700' : 'text-slate-700 hover:text-slate-900'
+                  active ? 'text-[#a43b43]' : 'text-[#526174] hover:text-[#435267]'
                 }`}
               >
                 <div key={navEffect.id===item.id ? navEffect.seq : 'idle'} className={`relative flex items-center justify-center ${navEffect.id===item.id?'re-nav-pulse':''}`}>
-                  {navEffect.id===item.id && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10"><span className="re-nav-note absolute -left-3 top-1 text-red-700 text-sm" style={{'--dx':'-9px','--rot':'-18deg'}}>♪</span><span className="re-nav-note absolute -right-3 top-1 text-red-700 text-sm" style={{'--dx':'9px','--rot':'16deg'}}>♫</span></span>}
+                  {navEffect.id===item.id && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10"><span className="re-nav-note absolute -left-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'-9px','--rot':'-18deg'}}>♪</span><span className="re-nav-note absolute -right-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'9px','--rot':'16deg'}}>♫</span></span>}
                   {active ? (
-                    <span key={activeTab} className="animate-clef flex items-center gap-0.5 text-red-700">
+                    <span key={activeTab} className="animate-clef flex items-center gap-0.5 text-[#a43b43]">
                       <TrebleClef className="hidden sm:block w-4 h-4" />
                       <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
@@ -1026,13 +1026,13 @@ export default function App() {
                     <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                   )}
                   {item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-red-700 text-white text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">
                       {item.badge}
                     </span>
                   )}
                 </div>
-                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 900}} className="mt-1 text-[10px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
-                {active && <span key={navEffect.id===item.id?navEffect.seq:'line'} aria-hidden="true" className="re-nav-line absolute bottom-0 inset-x-1 h-[3px] rounded-full bg-red-700"/>}
+                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[10px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
+                {active && <span key={navEffect.id===item.id?navEffect.seq:'line'} aria-hidden="true" className="re-nav-line absolute bottom-0 inset-x-1 h-[3px] rounded-full bg-[#a43b43]"/>}
               </button>
             );
           })}
