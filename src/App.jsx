@@ -1007,19 +1007,19 @@ export default function App() {
                 key={item.id}
                 type="button" aria-current={active ? "page" : undefined}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-1 min-w-0 h-14 flex-col items-center justify-center pt-1 pb-2 rounded-none transition ${
+                className={`relative flex flex-1 min-w-0 h-16 sm:h-14 flex-col items-center justify-center pt-1 pb-2 rounded-none transition border-r border-slate-200 last:border-r-0 sm:border-r-0 ${
                   active ? 'text-[#a43b43]' : 'text-[#526174] hover:text-[#435267]'
                 }`}
               >
                 <div className="relative flex items-center justify-center h-5 w-6 shrink-0">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 sm:w-5 sm:h-5 block shrink-0"><path d={paths[item.id]}/></svg>
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5 block shrink-0"><path d={paths[item.id]}/></svg>
                   {item.badge > 0 && (
                     <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">
                       {item.badge}
                     </span>
                   )}
                 </div>
-                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[10px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
+                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[12px] min-[390px]:text-[13px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolar"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
                 <span aria-hidden="true" className={`absolute bottom-0 inset-x-1 h-[3px] rounded-full ${active ? "bg-[#a43b43]" : "bg-transparent"}`} />
               </button>
             );
