@@ -456,8 +456,8 @@ export default function App() {
 
   const unreadCount = useMemo(() => {
     if (!currentUser || currentUser.role !== 'chorister') return 0;
-    return choirAnnouncements.filter((a) => !a.readBy?.includes(currentUser.id)).length;
-  }, [choirAnnouncements, currentUser]);
+    return store.announcements.filter(a => accessibleChoirs.some(c => c.id === a.choirId) && (!a.expires_at || Date.parse(a.expires_at)>announcementNow) && !a.readBy?.includes(currentUser.id)).length;
+  }, [store.announcements, accessibleChoirs, announcementNow, currentUser]);
 
   const [pushStatus, setPushStatus] = useState('Kontrol ediliyor');
   const [pushBusy, setPushBusy] = useState(false);
@@ -944,13 +944,11 @@ export default function App() {
         { id: 'wall', label: 'Duvar', icon: Home },
         { id: 'members', label: 'Korolar', icon: Users, badge: accessibleChoirs.reduce((n,c)=>n+c.pendingRequests.length,0) },
         { id: 'archive', label: 'Eser Arşivi', icon: Folder },
-        { id: 'announcements', label: 'Duyuru', icon: Bell },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ]
     : [
         { id: 'wall', label: 'Duvar', icon: Home },
         { id: 'choirs', label: 'Korolarım', icon: Users },
-        { id: 'announcements', label: 'Duyuru', icon: Bell, badge: unreadCount },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ];
 
@@ -982,13 +980,14 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center justify-center sm:justify-end gap-1 sm:gap-2 min-w-0 w-fit max-w-full sm:w-auto sm:flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm px-2 py-2 sm:border-0 sm:shadow-none sm:bg-transparent sm:p-0">
+          <div className="flex items-center justify-center sm:justify-end gap-0.5 sm:gap-2 min-w-0 w-fit max-w-full sm:w-auto sm:flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm px-2 py-2 sm:border-0 sm:shadow-none sm:bg-transparent sm:p-0">
             <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>}
             <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex items-center gap-2 min-w-0 border-r border-slate-200 pr-2 mr-1 sm:border-0 sm:pr-0 sm:mr-0" onClick={()=>setActiveTab('account')}>
               <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={56} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
               <span className="flex flex-col items-start gap-0.5 text-left min-w-0"><span className="text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[100px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[100px] sm:max-w-none">@{currentUser.username}</span>}</span>
             </button>
+            <button type="button" onClick={()=>{if(!isConductor){const next=accessibleChoirs.find(c=>store.announcements.some(a=>a.choirId===c.id&&(!a.expires_at||Date.parse(a.expires_at)>Date.now())&&!a.readBy?.includes(currentUser.id)));if(next)setSelectedChoirId(next.id);}setActiveTab('announcements');}} title="Duyurular" aria-label={unreadCount ? `Duyurular, ${unreadCount} okunmamış` : 'Duyurular'} aria-pressed={activeTab==='announcements'} className={`relative p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='announcements'?'bg-red-50 text-[#a43b43]':'text-slate-600 hover:bg-slate-100'}`}><Bell className="w-[22px] h-[22px] sm:w-5 sm:h-5"/>{!isConductor&&unreadCount>0&&<span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">{unreadCount>99?'99+':unreadCount}</span>}</button>
             <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
             <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
           </div>
@@ -997,7 +996,7 @@ export default function App() {
       <nav key="static-navigation-v3" translate="no" className="bg-white/95 border-t border-slate-200">
         <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800;900&display=swap');
 `}</style>
-        <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-5' : 'grid-cols-4'}`}>
+        <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-4' : 'grid-cols-3'}`}>
           {navItems.map((item) => {
             const paths = {wall:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',members:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-4',archive:'M3 6h7l2 3h9v11H3z',announcements:'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9 M10 21h4',apps:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M8 12l3 3 5-6'};
             paths.choirs=paths.members;
@@ -1019,7 +1018,7 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[12px] min-[390px]:text-[13px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolar"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
+                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[13px] min-[390px]:text-[14px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolar"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
                 <span aria-hidden="true" className={`absolute bottom-0 inset-x-1 h-[3px] rounded-full ${active ? "bg-[#a43b43]" : "bg-transparent"}`} />
               </button>
             );
