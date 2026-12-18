@@ -1,4 +1,5 @@
 import React, { useState, useEffect, useMemo } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from './lib/supabase';
 import AdminPanel from './components/AdminPanel';
 import {
@@ -9,16 +10,21 @@ import {
 } from 'lucide-react';
 
 // Tek sayfalı nota defteri; tam ekran görünümü aynı sayfa seçimini korur.
-function SheetBook({sheets,canEdit,onDownload,onDelete}) {
+function SheetBook({sheets,canEdit,onDownload,onDelete,onReorder}) {
   const [index,setIndex]=useState(0), [zoom,setZoom]=useState(1), [full,setFull]=useState(false);
-  const touch=React.useRef(null);
+  const touch=React.useRef(null), suppressTap=React.useRef(0);
+  const [draft,setDraft]=useState(null), [saving,setSaving]=useState(false), [orderError,setOrderError]=useState('');
+  const drag=React.useRef(null), finger=React.useRef(null);
+  const shift=(from,to)=>setDraft(old=>{if(!old||from===to||from<0||to<0||from>=old.length||to>=old.length)return old;const next=[...old];next.splice(to,0,next.splice(from,1)[0]);return next;});
+  const saveOrder=async()=>{setSaving(true);setOrderError('');try{await onReorder(draft);setDraft(null);setIndex(0);setZoom(1);}catch(e){setOrderError(e.message||'Sıralama kaydedilemedi.');}finally{setSaving(false);}};
+
   const page=Math.min(index,Math.max(0,sheets.length-1));
   const sh=sheets[page];
   const move=delta=>{setIndex(i=>Math.max(0,Math.min(sheets.length-1,Math.min(i,sheets.length-1)+delta)));setZoom(1);};
   useEffect(()=>{setIndex(i=>Math.min(i,Math.max(0,sheets.length-1)));},[sheets.length]);
-  useEffect(()=>{if(!full)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const key=e=>{if(e.key==='Escape')setFull(false);if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);};window.addEventListener('keydown',key);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',key);};},[full,sheets.length]);
+  useEffect(()=>{if(!full)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const key=e=>{if(e.key==='Escape')setFull(false);if(!draft&&e.key==='ArrowLeft')move(-1);if(!draft&&e.key==='ArrowRight')move(1);};window.addEventListener('keydown',key);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',key);};},[full,sheets.length,draft]);
   if(!sh)return null;
-  return <section className={full?'fixed inset-0 z-[9999] bg-white flex flex-col p-2 sm:p-4':'rounded-xl border border-slate-200 bg-white overflow-hidden'} style={full?{paddingTop:'max(8px, env(safe-area-inset-top))',paddingBottom:'max(8px, env(safe-area-inset-bottom))'}:undefined}>
+  const book = <section className={full?'fixed inset-0 z-[9999] bg-white flex flex-col p-2 sm:p-4':'rounded-xl border border-slate-200 bg-white overflow-hidden'} style={full?{paddingTop:'max(8px, env(safe-area-inset-top))',paddingBottom:'max(8px, env(safe-area-inset-bottom))'}:undefined}>
     <div className="flex flex-wrap items-center justify-between gap-1 p-2 border-b border-slate-200">
       <span className="text-xs font-bold text-red-800">NOTA DEFTERİ · {page+1}/{sheets.length}</span>
       <div className="flex items-center gap-1 text-slate-600">
@@ -27,12 +33,26 @@ function SheetBook({sheets,canEdit,onDownload,onDelete}) {
         <button type="button" aria-label="Büyüt" className="p-2" onClick={()=>setZoom(z=>Math.min(3,z+.25))}><ZoomIn size={17}/></button>
         <button type="button" aria-label={full?'Tam ekranı kapat':'Tam ekran'} className="p-2" onClick={()=>setFull(v=>!v)}>{full?<X size={19}/>:<span className="text-xl">⛶</span>}</button>
         <button type="button" aria-label="Notayı indir" className="p-2" onClick={()=>onDownload(sh)}><Download size={17}/></button>
-        {canEdit&&<button type="button" aria-label="Notayı sil" className="p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
+        {canEdit&&sheets.length>1&&<button type="button" disabled={saving} className="px-2 py-2 text-xs font-bold text-red-800" onClick={()=>{setDraft(draft?null:[...sheets]);setOrderError('');}}>Sayfaları Sırala</button>}
+        {canEdit&&!draft&&<button type="button" aria-label="Notayı sil" className="p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
       </div>
     </div>
-    <div className={full?'flex-1 min-h-0 overflow-auto bg-slate-100 p-1':'overflow-auto bg-slate-100 p-1 sm:p-3'} onTouchStart={e=>{touch.current=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;}} onTouchEnd={e=>{const t=touch.current;touch.current=null;if(!t||zoom!==1||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-t.x,dy=e.changedTouches[0].clientY-t.y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1);}}>
+    {canEdit&&draft&&<div className="p-3 border-b border-slate-200 bg-slate-50 overflow-auto" style={{maxHeight:full?'55dvh':'none'}}>
+      <div className="font-bold text-red-800 text-sm">Sayfa Sıralaması</div>
+      <p className="text-xs text-slate-600 my-2">Sayfaları sürükleyin veya oklarla taşıyın.</p>
+      {draft.map((item,i)=><div key={item.id||item.path||i} data-sheet-order={i} className="flex items-center gap-2 p-2 mb-2 rounded-lg border border-slate-200 bg-white" onDragOver={e=>e.preventDefault()} onDrop={e=>{e.preventDefault();if(!saving&&drag.current!==null)shift(drag.current,i);drag.current=null;}}>
+        <span draggable={!saving} onDragStart={e=>{drag.current=i;e.dataTransfer.setData('text/plain',String(i));e.dataTransfer.effectAllowed='move';}} onDragEnd={()=>{drag.current=null;}} onTouchStart={e=>{if(!saving)finger.current=i;}} onTouchEnd={e=>{const from=finger.current;finger.current=null;const t=e.changedTouches[0];const target=t&&document.elementFromPoint(t.clientX,t.clientY)?.closest('[data-sheet-order]');if(!saving&&from!==null&&target)shift(from,Number(target.dataset.sheetOrder));}} onTouchCancel={()=>{finger.current=null;}} style={{touchAction:'none',cursor:'grab'}} className="p-3 text-slate-500" aria-label="Sürükle">⠿</span>
+        {isPdfSheet(item)?<span className="w-12 text-xs text-red-800">PDF</span>:<img src={item.url} alt={`Sayfa ${i+1}`} className="w-12 h-16 object-contain" draggable={false}/>}
+        <div className="flex-1 min-w-0"><div className="text-sm font-bold">{i+1}. Sayfa</div><div className="text-xs text-slate-500 truncate">{item.name}</div></div>
+        <button type="button" disabled={saving||i===0} onClick={()=>shift(i,i-1)} className="p-2 border rounded disabled:opacity-30" aria-label="Yukarı taşı">↑</button>
+        <button type="button" disabled={saving||i===draft.length-1} onClick={()=>shift(i,i+1)} className="p-2 border rounded disabled:opacity-30" aria-label="Aşağı taşı">↓</button>
+      </div>)}
+      {orderError&&<p role="alert" className="text-xs text-red-800 mb-2">{orderError}</p>}
+      <div className="flex justify-end gap-2"><button type="button" disabled={saving} onClick={()=>setDraft(null)} className="px-3 py-2 border rounded-lg text-sm">Vazgeç</button><button type="button" disabled={saving} onClick={saveOrder} className="px-3 py-2 bg-red-800 text-white rounded-lg text-sm disabled:opacity-50">{saving?'Kaydediliyor…':'Sıralamayı Kaydet'}</button></div>
+    </div>}
+    <div className={full?'flex-1 min-h-0 overflow-auto bg-slate-100 p-1':'overflow-auto bg-slate-100 p-1 sm:p-3'} onTouchStart={e=>{touch.current=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;}} onTouchEnd={e=>{const t=touch.current;touch.current=null;if(!t||zoom!==1||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-t.x,dy=e.changedTouches[0].clientY-t.y;if(Math.abs(dx)>12||Math.abs(dy)>12)suppressTap.current=Date.now()+500;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1);}}>
       <div key={sh.id||page} className="bg-white rounded-md border border-red-200 shadow-sm mx-auto overflow-hidden" style={{width:`${zoom*100}%`,animation:'reSheetTurn 180ms ease-out'}}>
-        {isPdfSheet(sh)?<><a href={sh.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-red-700 p-2">PDF ayrı aç</a><iframe title={sh.name||'Nota PDF'} src={sh.url} style={{width:'100%',height:full?'75dvh':'65vh',border:0}}/></>:<img src={sh.url} alt={`Nota sayfası ${page+1}`} draggable={false} style={{display:'block',width:'100%',height:'auto',maxWidth:'none'}}/>}
+        {isPdfSheet(sh)?<>{!full&&<button type="button" className="w-full p-3 text-sm font-bold text-red-800" onClick={()=>setFull(true)}>⛶ Tam ekran aç</button>}<a href={sh.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-red-700 p-2">PDF ayrı aç</a><iframe title={sh.name||'Nota PDF'} src={sh.url} style={{width:'100%',height:full?'75dvh':'65vh',border:0}}/></>:<img src={sh.url} alt={`Nota sayfası ${page+1}`} draggable={false} role={full?undefined:'button'} tabIndex={full?undefined:0} aria-label={full?undefined:'Notayı tam ekran aç'} onClick={()=>{if(!full&&!draft&&Date.now()>suppressTap.current)setFull(true);}} onKeyDown={e=>{if(!full&&!draft&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setFull(true);}}} style={{display:'block',width:'100%',height:'auto',maxWidth:'none',cursor:full?'default':'zoom-in'}}/>}
       </div>
     </div>
     <div className="flex items-center justify-between gap-2 p-2 border-t border-slate-200">
@@ -42,6 +62,7 @@ function SheetBook({sheets,canEdit,onDownload,onDelete}) {
     </div>
     <style>{`@keyframes reSheetTurn{from{opacity:.65;transform:translateX(5px)}to{opacity:1;transform:translateX(0)}}@media(prefers-reduced-motion:reduce){[style*="reSheetTurn"]{animation:none!important}}`}</style>
   </section>;
+  return full ? createPortal(book,document.body) : book;
 }
 
 // Şifre alanlarında bağımsız göster/gizle kontrolü.
@@ -713,6 +734,21 @@ export default function App() {
     const valid=files.filter(f=>!fileIssue(f,'sheet'));
     setNewSong(p=>({...p,sheets:[...p.sheets,...valid.map(file=>({id:crypto.randomUUID(),name:file.name,mimeType:/\.pdf$/i.test(file.name)?'application/pdf':file.type,file,url:URL.createObjectURL(file)}))]}));
   };
+  const handleReorderSheets=async(song,ordered)=>{
+    if(busy)throw new Error('Başka bir işlem devam ediyor.');
+    setBusy(true);
+    try{
+      const latest=checked(await supabase.from('songs').select('sheets').eq('id',song.id).single());
+      const original=latest.sheets||[];
+      const key=r=>r.id||r.path;
+      const map=new Map(original.map(r=>[key(r),r]));
+      const ids=ordered.map(key);
+      if(ids.length!==original.length||new Set(ids).size!==ids.length||ids.some(id=>!id||!map.has(id)))throw new Error('Nota listesi değişti. Sıralamayı kapatıp yeniden açın.');
+      const next=ids.map(id=>map.get(id));
+      checked(await supabase.from('songs').update({sheets:next}).eq('id',song.id).eq('sheets',JSON.stringify(original)).select('id').single());
+      setStore(await loadStore());showToast('Nota sıralaması kaydedildi.');
+    }finally{setBusy(false);}
+  };
   const handleDeleteSheet=(song,sh)=>{if(!window.confirm('Nota dosyası silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('songs').update({sheets:song.sheets.filter(r=>r.id!==sh.id).map(({url,...r})=>r)}).eq('id',song.id).select().single());if(sh.path)checked(await supabase.storage.from('choir-sheets').remove([sh.path]));},'Nota silindi.');};
   const downloadSheet=async sh=>{try{const blob=sh.path?checked(await supabase.storage.from('choir-sheets').download(sh.path)):await (await fetch(sh.url)).blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=sh.name||'nota';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){showToast(e.message||'Nota indirilemedi.');}};
   const handleAudioUpload=(e,category)=>{
@@ -1205,7 +1241,7 @@ export default function App() {
                         <div className="p-4 border-b border-slate-100">
                           <div className="flex justify-between text-xs font-bold mb-2"><span>NOTA ({song.sheets.length})</span>{uploadControl('sheet','.pdf,.jpg,.jpeg,.png,.webp,.gif')}</div>
                           {!song.sheets.length&&<p className="text-xs text-slate-400">Henüz nota eklenmedi.</p>}
-                            {!!song.sheets.length && <SheetBook sheets={song.sheets} canEdit={canEdit} onDownload={downloadSheet} onDelete={sh=>handleDeleteSheet(song,sh)} />}
+                            {!!song.sheets.length && <SheetBook sheets={song.sheets} canEdit={canEdit} onDownload={downloadSheet} onDelete={sh=>handleDeleteSheet(song,sh)} onReorder={ordered=>handleReorderSheets(song,ordered)} />}
 
                           </div>
 
