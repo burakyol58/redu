@@ -25,17 +25,17 @@ function SheetBook({sheets,canEdit,onDownload,onDelete,onReorder}) {
   useEffect(()=>{if(!full)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const key=e=>{if(e.key==='Escape')setFull(false);if(!draft&&e.key==='ArrowLeft')move(-1);if(!draft&&e.key==='ArrowRight')move(1);};window.addEventListener('keydown',key);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',key);};},[full,sheets.length,draft]);
   if(!sh)return null;
   const book = <section className={full?'fixed inset-0 z-[9999] bg-white flex flex-col p-2 sm:p-4':'rounded-xl border border-slate-200 bg-white overflow-hidden'} style={full?{paddingTop:'max(8px, env(safe-area-inset-top))',paddingBottom:'max(8px, env(safe-area-inset-bottom))'}:undefined}>
-    <div className="flex items-center gap-1 p-1 border-b border-slate-200">
-      <div className="flex flex-wrap items-center gap-0 sm:gap-1 text-slate-600 flex-1 min-w-0">
-        <button type="button" aria-label="Küçült" className="p-2" onClick={()=>setZoom(z=>Math.max(1,z-.25))}><ZoomOut size={17}/></button>
-        <button type="button" className="text-xs" onClick={()=>setZoom(1)}>%{Math.round(zoom*100)}</button>
-        <button type="button" aria-label="Büyüt" className="p-2" onClick={()=>setZoom(z=>Math.min(3,z+.25))}><ZoomIn size={17}/></button>
-        <button type="button" aria-label={full?'Tam ekranı kapat':'Tam ekran'} className="p-2" onClick={()=>setFull(v=>!v)}>{full?<X size={19}/>:<span className="text-xl">⛶</span>}</button>
-        <button type="button" aria-label="Notayı indir" className="p-2" onClick={()=>onDownload(sh)}><Download size={17}/></button>
-        {canEdit&&sheets.length>1&&<button type="button" disabled={saving} className="px-2 py-2 text-xs font-bold text-red-800" onClick={()=>{setDraft(draft?null:[...sheets]);setOrderError('');}}>Sırala</button>}
-        {canEdit&&!draft&&<button type="button" aria-label="Notayı sil" className="p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
+    <div className="flex items-center flex-nowrap gap-0 p-1 border-b border-slate-200 overflow-x-auto">
+      <div className="flex flex-nowrap items-center justify-between gap-0 sm:gap-1 text-slate-600 flex-1 shrink-0">
+        <button type="button" aria-label="Küçült" className="shrink-0 p-1 sm:p-2" onClick={()=>setZoom(z=>Math.max(1,z-.25))}><ZoomOut size={17}/></button>
+        <button type="button" className="shrink-0 whitespace-nowrap text-[10px] sm:text-xs" onClick={()=>setZoom(1)}>%{Math.round(zoom*100)}</button>
+        <button type="button" aria-label="Büyüt" className="shrink-0 p-1 sm:p-2" onClick={()=>setZoom(z=>Math.min(3,z+.25))}><ZoomIn size={17}/></button>
+        <button type="button" aria-label={full?'Tam ekranı kapat':'Tam ekran'} className="shrink-0 p-1 sm:p-2" onClick={()=>setFull(v=>!v)}>{full?<X size={19}/>:<span className="text-xl">⛶</span>}</button>
+        <button type="button" aria-label="Notayı indir" className="shrink-0 p-1 sm:p-2" onClick={()=>onDownload(sh)}><Download size={17}/></button>
+        {canEdit&&sheets.length>1&&<button type="button" disabled={saving} className="shrink-0 px-1 py-2 text-[10px] sm:text-xs font-bold text-red-800" onClick={()=>{setDraft(draft?null:[...sheets]);setOrderError('');}}>Sırala</button>}
+        {canEdit&&!draft&&<button type="button" aria-label="Notayı sil" className="shrink-0 p-1 sm:p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
       </div>
-      <span className="shrink-0 px-2 text-xs font-bold text-red-800 tabular-nums" aria-label="Sayfa numarası">{page+1}/{sheets.length}</span>
+      <span className="shrink-0 whitespace-nowrap px-1 sm:px-2 text-[10px] sm:text-xs font-bold text-red-800 tabular-nums" aria-label="Sayfa numarası">{page+1}/{sheets.length}</span>
     </div>
     {canEdit&&draft&&<div className="p-3 border-b border-slate-200 bg-slate-50 overflow-auto" style={{maxHeight:full?'55dvh':'none'}}>
       <div className="font-bold text-red-800 text-sm">Sayfa Sıralaması</div>
