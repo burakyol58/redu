@@ -297,7 +297,6 @@ function SettingsAccordion({id,title,Icon,open,setOpen,children,danger=false}) {
 }
 
 // Koro devri: ayrı RPC, eski kurulumlarda ana uygulamayı engellemez.
-const transferStatusLabel = {pending:'Onay bekliyor',accepted:'Kabul edildi',rejected:'Reddedildi',cancelled:'İptal edildi'};
 const transferErrorText = e => ['PGRST202','42883'].includes(e?.code)
   ? 'Koro devri kurulumu henüz tamamlanmadı. Sistem yöneticisine başvurun.'
   : (e?.message || 'Koro devri işlemi tamamlanamadı.');
@@ -329,14 +328,14 @@ function useChoirTransfers(user) {
   return {rows:state.userId===userId?state.rows:[],error:state.userId===userId?state.error:'',loading:!!userId&&(state.userId!==userId||state.loading),reload};
 }
 
-function ChoirTransferForm({choirId,choirName,hasArchive,pending,disabled,onRequest}) {
+function ChoirTransferForm({choirId,choirName,pending,disabled,onRequest,onDecision,listError,onRefresh}) {
   const [targets,setTargets]=useState([]);
   const [receiver,setReceiver]=useState('');
   const [loading,setLoading]=useState(true);
   const [error,setError]=useState('');
   const [attempt,setAttempt]=useState(0);
   useEffect(()=>{
-    if(hasArchive||pending)return;
+    if(pending)return;
     let alive=true;
     setLoading(true);setError('');setReceiver('');setTargets([]);
     supabase.rpc('list_choir_transfer_targets',{p_choir:choirId}).then(result=>{
@@ -344,13 +343,16 @@ function ChoirTransferForm({choirId,choirName,hasArchive,pending,disabled,onRequ
       setTargets(checked(result)||[]);
     }).catch(e=>{if(alive)setError(transferErrorText(e));}).finally(()=>{if(alive)setLoading(false);});
     return()=>{alive=false;};
-  },[choirId,hasArchive,pending?.id,attempt]);
+  },[choirId,pending?.id,attempt]);
   return <section className="border-t border-slate-200 pt-4 mt-4 space-y-3">
     <h3 className="font-bold text-sm text-red-800">Koroyu Başka Şefe Devret</h3>
-    {pending ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">{pending.to_name} adlı şefin onayı bekleniyor. Talebinizi Koro Devirleri bölümünden iptal edebilirsiniz.</p>
-      : hasArchive ? <p className="rounded-xl bg-amber-50 p-3 text-sm text-amber-900">Bu koroda arşivlenmiş eser var. Kişisel arşivin yanlışlıkla devredilmemesi için önce arşivinizi düzenlemeniz gerekir.</p>
+    {listError&&<div role="alert" className="space-y-2 text-sm text-red-700"><p>{listError}</p><button type="button" className={toolButton} onClick={onRefresh}>Tekrar Dene</button></div>}
+    {pending ? <div className="rounded-xl border border-amber-200 bg-amber-50 p-3 space-y-2">
+        <p className="text-sm text-amber-900">{pending.to_name} adlı şefin onayı bekleniyor.</p>
+        <button type="button" disabled={disabled} className="rounded-xl border border-red-200 bg-white px-3 py-2 text-sm text-red-700 font-bold disabled:opacity-40" onClick={()=>{if(window.confirm('Devir talebi iptal edilsin mi?'))onDecision(pending,'cancel');}}>Talebi İptal Et</button>
+      </div>
       : <>
-        <p className="text-xs text-slate-600">Koristler, repertuvar, kayıtlar, duyurular ve yoklama geçmişi korunur. Yeni şef kabul edene kadar koro sizde kalır.</p>
+        <p className="text-xs text-slate-600">Arşivlenmiş eserler dahil tüm koro içeriği yeni şefe geçer. Yeni şef kabul edene kadar koro sizde kalır.</p>
         {error ? <div role="alert" className="space-y-2 text-sm text-red-700"><p>{error}</p><button type="button" className={toolButton} onClick={()=>setAttempt(n=>n+1)}>Tekrar Dene</button></div>
           : loading ? <p className="text-sm text-slate-500">Şefler yükleniyor…</p>
           : targets.length===0 ? <p className="text-sm text-slate-500">Devir için başka bir onaylı ve aktif şef bulunamadı.</p>
@@ -363,41 +365,31 @@ function ChoirTransferForm({choirId,choirName,hasArchive,pending,disabled,onRequ
             </label>
             <button type="button" disabled={disabled||!receiver} className="w-full rounded-xl border border-red-200 bg-red-50 text-red-800 p-3 text-sm font-bold disabled:opacity-40" onClick={()=>{
               const target=targets.find(t=>t.id===receiver);
-              if(target&&window.confirm(choirName+' korosunu '+target.full_name+' adlı şefe devretmek için talep gönderilsin mi?'))onRequest(choirId,receiver);
+              if(target&&window.confirm(choirName+' korosunu, arşivlenmiş eserler dahil tüm içeriğiyle '+target.full_name+' adlı şefe devretmek için talep gönderilsin mi?'))onRequest(choirId,receiver);
             }}>Devir Talebi Gönder</button>
           </>}
       </>}
   </section>;
 }
 
-function ChoirTransferInbox({rows,userId,loading,error,disabled,onDecision,onRefresh}) {
-  const [showHistory,setShowHistory]=useState(false);
-  const pending=rows.filter(r=>r.status==='pending');
-  const recent=rows.filter(r=>r.status!=='pending').slice(0,20);
+function ChoirTransferInbox({rows,userId,error,disabled,onDecision,onRefresh}) {
+  const pending=rows.filter(r=>r.status==='pending'&&r.to_user_id===userId);
+  if(!pending.length&&!error)return null;
   return <section className="rounded-2xl border border-slate-200 bg-white p-4 space-y-3">
     <div className="flex items-center justify-between gap-2">
-      <h3 className="font-bold text-sm text-red-800">Koro Devirleri {pending.length>0&&<span className="ml-1 rounded-full bg-red-700 px-2 py-0.5 text-xs text-white">{pending.length}</span>}</h3>
+      <h3 className="font-bold text-sm text-red-800">Gelen Koro Devirleri {pending.length>0&&<span className="ml-1 rounded-full bg-red-700 px-2 py-0.5 text-xs text-white">{pending.length}</span>}</h3>
       <button type="button" disabled={disabled} className={toolButton} onClick={onRefresh}>Yenile</button>
     </div>
     {error&&<p role="alert" className="text-sm text-red-700">{error}</p>}
-    {loading&&!error&&<p className="text-xs text-slate-500">Devir talepleri yükleniyor…</p>}
-    {!loading&&!error&&!pending.length&&<p className="text-xs text-slate-500">Bekleyen devir talebi yok.</p>}
-    {pending.map(r=>{
-      const incoming=r.to_user_id===userId;
-      return <article key={r.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
-        <div className="flex flex-wrap items-center justify-between gap-1"><span className="text-xs font-bold text-red-800">{incoming?'Gelen talep':'Gönderilen talep'}</span><span className="text-xs text-amber-700">Onay bekliyor</span></div>
+    {pending.map(r=><article key={r.id} className="rounded-xl border border-slate-200 p-3 space-y-2">
         <h4 className="font-bold text-slate-900 text-sm break-words">{r.choir_name}</h4>
-        <p className="text-xs text-slate-600 break-words">{incoming?'Gönderen: '+r.from_name:'Yeni şef: '+r.to_name}</p>
-        {incoming?<div className="flex gap-2 flex-wrap">
-          <button type="button" disabled={disabled} className="flex-1 rounded-xl bg-red-700 py-2 px-3 text-white text-sm font-bold disabled:opacity-40" onClick={()=>{if(window.confirm(r.choir_name+' korosunun yönetimini devralmak istediğinizden emin misiniz?'))onDecision(r,'accept');}}>Kabul Et</button>
-          <button type="button" disabled={disabled} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold disabled:opacity-40" onClick={()=>{if(window.confirm('Devir talebi reddedilsin mi?'))onDecision(r,'reject');}}>Reddet</button>
-        </div>:<button type="button" disabled={disabled} className="rounded-xl border border-red-200 px-3 py-2 text-sm text-red-700 font-bold disabled:opacity-40" onClick={()=>{if(window.confirm('Devir talebi iptal edilsin mi?'))onDecision(r,'cancel');}}>Talebi İptal Et</button>}
-      </article>;
-    })}
-    {recent.length>0&&<>
-      <button type="button" className="w-full flex items-center justify-between border-t border-slate-100 pt-3 text-sm text-slate-600 font-semibold" aria-expanded={showHistory} onClick={()=>setShowHistory(v=>!v)}>Son Devir İşlemleri <ChevronDown className={'h-4 w-4 '+(showHistory?'rotate-180':'')}/></button>
-      {showHistory&&recent.map(r=><div key={r.id} className="rounded-lg bg-slate-50 p-2 text-xs space-y-1"><div className="font-bold break-words">{r.choir_name} · {transferStatusLabel[r.status]||r.status}</div><div className="text-slate-600 break-words">{r.from_name} → {r.to_name}</div><div className="text-slate-500">{new Date(r.resolved_at||r.created_at).toLocaleString('tr-TR')}</div></div>)}
-    </>}
+        <p className="text-xs text-slate-600 break-words">Gönderen: {r.from_name}</p>
+        <p className="text-xs text-slate-600">Arşivlenmiş eserler dahil tüm koro içeriğini devralacaksınız.</p>
+        <div className="flex gap-2 flex-wrap">
+          <button type="button" disabled={disabled||!!error} className="flex-1 rounded-xl bg-red-700 py-2 px-3 text-white text-sm font-bold disabled:opacity-40" onClick={()=>{if(window.confirm(r.choir_name+' korosunu arşivlenmiş eserler dahil tüm içeriğiyle devralmak istediğinizden emin misiniz?'))onDecision(r,'accept');}}>Kabul Et</button>
+          <button type="button" disabled={disabled||!!error} className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-bold disabled:opacity-40" onClick={()=>{if(window.confirm('Devir talebi reddedilsin mi?'))onDecision(r,'reject');}}>Reddet</button>
+        </div>
+      </article>)}
   </section>;
 }
 
@@ -1670,7 +1662,7 @@ export default function App() {
                     Yeni Koro Kur
                   </button>
                 </form></div>}
-            <ChoirTransferInbox key={currentUser.id} rows={transfers.rows} userId={currentUser.id} loading={transfers.loading} error={transfers.error} disabled={busy||transferBusy} onDecision={decideTransfer} onRefresh={transfers.reload}/>
+            <ChoirTransferInbox key={currentUser.id} rows={transfers.rows} userId={currentUser.id} error={!activeChoir||transfers.rows.some(r=>r.status==='pending'&&r.to_user_id===currentUser.id)?transfers.error:''} disabled={busy||transferBusy} onDecision={decideTransfer} onRefresh={transfers.reload}/>
             {!activeChoir && <p className="bg-white rounded-xl p-4 text-sm text-slate-600">Henüz koronuz yok. Yeni Koro Kur ile başlayabilirsiniz.</p>}
             {activeChoir && <div key={activeChoir.id} className="space-y-3">
               <div className="bg-white rounded-2xl border border-slate-200 p-3 text-sm text-slate-600">{store.songs.filter(s=>s.choirId===activeChoir.id&&!s.archived_at).length} eser · {activeChoir.memberIds.length} korist</div>
@@ -1731,7 +1723,7 @@ export default function App() {
             </div>
 
 </SettingsAccordion><SettingsAccordion id="choir-edit" title="Koro Ayarları" Icon={Folder} open={openChoirTool} setOpen={setOpenChoirTool}><form key={activeChoir.id} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const name=String(data.get('name')||'').trim();if(!name)return;mutate(async()=>checked(await supabase.from('choirs').update({name,description:String(data.get('description')||'').trim()}).eq('id',activeChoir.id).eq('conductor_id',currentUser.id).select().single()),'Koro güncellendi.');}} className="space-y-3"><label className="block text-sm">Koro adı<input name="name" required defaultValue={activeChoir.name} className="w-full border border-slate-200 rounded-xl p-3"/></label><label className="block text-sm">Açıklama<textarea name="description" defaultValue={activeChoir.description||''} className="w-full border border-slate-200 rounded-xl p-3"/></label><button disabled={busy} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold">Kaydet</button></form>
-<ChoirTransferForm key={activeChoir.id} choirId={activeChoir.id} choirName={activeChoir.name} hasArchive={store.songs.some(s=>s.choirId===activeChoir.id&&s.archived_at)} pending={transfers.rows.find(r=>r.choir_id===activeChoir.id&&r.status==='pending'&&r.from_user_id===currentUser.id)} disabled={busy||transferBusy||transfers.loading||!!transfers.error} onRequest={requestTransfer}/>
+<ChoirTransferForm key={activeChoir.id} choirId={activeChoir.id} choirName={activeChoir.name} pending={transfers.rows.find(r=>r.choir_id===activeChoir.id&&r.status==='pending'&&r.from_user_id===currentUser.id)} disabled={busy||transferBusy||transfers.loading||!!transfers.error} listError={transfers.error} onRefresh={transfers.reload} onRequest={requestTransfer} onDecision={decideTransfer}/>
 </SettingsAccordion>{accessibleChoirs.length>1 && <button disabled={busy} onClick={()=>handleDeleteChoir(activeChoir.id)} className="w-full rounded-xl border border-red-200 bg-white text-red-700 p-3 text-sm font-bold">Koroyu Sil</button>}
             </div>}
           </div>
