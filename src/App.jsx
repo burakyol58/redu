@@ -1314,16 +1314,9 @@ export default function App() {
                                   const isVid = rec.mediaType === 'video';
                                   const link = rec.mediaType === 'external' ? parseVideoLink(rec.externalUrl || '') : null;
                                   return (
-                                    <div key={rec.id} className="p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex items-start justify-between gap-2">
+                                    <div key={rec.id} className={`p-2.5 rounded-xl bg-slate-50 border border-slate-200/80 flex gap-2 ${isVid ? "flex-col" : "items-start justify-between"}`}>
                                       <div className="min-w-0 flex-1">
-                                        <div className="flex items-center gap-1.5">
-                                          {isVid && (
-                                            <span className="px-1.5 py-0.5 rounded bg-slate-800 text-white text-[10px] font-bold flex items-center gap-1">
-                                              <Video className="w-3 h-3" /> Video
-                                            </span>
-                                          )}
-                                          <span className="text-xs font-bold text-slate-800 truncate">{rec.title}</span>
-                                        </div>
+                                        {!isVid && <div className="flex items-center gap-1.5"><span className="text-xs font-bold text-slate-800 truncate">{rec.title}</span></div>}
                                         {link ? (
                                           <div className="mt-2 space-y-2">
                                             {link.provider==='youtube' && <iframe title={rec.title} src={`https://www.youtube-nocookie.com/embed/${link.videoId}`} className="w-full aspect-video rounded-lg" loading="lazy" allow="encrypted-media; picture-in-picture; fullscreen" allowFullScreen referrerPolicy="strict-origin-when-cross-origin" />}
@@ -1336,7 +1329,7 @@ export default function App() {
                                               playsInline
                                               preload="metadata"
                                               src={rec.url}
-                                              className="w-full max-h-60 rounded-lg mt-2 bg-black"
+                                              className="block w-full max-h-96 rounded-lg bg-black"
                                             />
                                           ) : (
                                             <SazPlayer rec={rec}/>
@@ -1345,7 +1338,7 @@ export default function App() {
                                           <div className="text-[11px] text-slate-400 mt-0.5">{rec.duration} • Enstrüman Eşlik</div>
                                         )}
                                       </div>
-                                      <div className="flex items-center gap-1">
+                                      <div className={`flex items-center gap-1 ${isVid ? "justify-end" : ""}`}>
                                         {rec.url && (
                                           <a
                                             href={rec.url}
