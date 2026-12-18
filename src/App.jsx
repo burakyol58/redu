@@ -231,6 +231,7 @@ export default function App() {
   const [authFeedback, setAuthFeedback] = useState('');
 
   const [activeTab, setActiveTab] = useState('wall');
+  const [navEffect, setNavEffect] = useState({id:null, seq:0});
   const [openSetting,setOpenSetting]=useState('');
   const [openChoirTool,setOpenChoirTool]=useState('');
   const [showCreateChoir,setShowCreateChoir]=useState(false);
@@ -995,6 +996,12 @@ export default function App() {
         </div>
 
       <nav className="bg-white/95 border-t border-slate-200">
+        <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@1,800;1,900&display=swap');
+        @keyframes reNoteFloat {0%{opacity:0;transform:translate(0,6px) scale(.65)}20%{opacity:.9}100%{opacity:0;transform:translate(var(--dx),-25px) rotate(var(--rot)) scale(1.1)}}
+        @keyframes reNavPulse {0%,100%{transform:scale(1)}40%{transform:scale(1.16)}}
+        @keyframes reNavLine {from{transform:scaleX(.15)}to{transform:scaleX(1)}}
+        .re-nav-note{animation:reNoteFloat .6s ease-out both}.re-nav-pulse{animation:reNavPulse .6s ease-out}.re-nav-line{animation:reNavLine .25s ease-out both}
+        @media(prefers-reduced-motion:reduce){.re-nav-note{display:none}.re-nav-pulse,.re-nav-line{animation:none}}`}</style>
         <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -1002,12 +1009,14 @@ export default function App() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-1 min-w-0 flex-col items-center justify-center py-1 rounded-none transition ${
-                  active ? 'text-red-700 border-b-2 border-red-700' : 'text-slate-700 hover:text-slate-900'
+                type="button" aria-current={active ? "page" : undefined}
+                onClick={() => {setActiveTab(item.id);setNavEffect(prev=>({id:item.id,seq:prev.seq+1}));}}
+                className={`relative flex flex-1 min-w-0 flex-col items-center justify-center pt-1 pb-2 rounded-none transition ${
+                  active ? 'text-red-700' : 'text-slate-700 hover:text-slate-900'
                 }`}
               >
-                <div className="relative flex items-center justify-center">
+                <div key={navEffect.id===item.id ? navEffect.seq : 'idle'} className={`relative flex items-center justify-center ${navEffect.id===item.id?'re-nav-pulse':''}`}>
+                  {navEffect.id===item.id && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10"><span className="re-nav-note absolute -left-3 top-1 text-red-700 text-sm" style={{'--dx':'-9px','--rot':'-18deg'}}>♪</span><span className="re-nav-note absolute -right-3 top-1 text-red-700 text-sm" style={{'--dx':'9px','--rot':'16deg'}}>♫</span></span>}
                   {active ? (
                     <span key={activeTab} className="animate-clef flex items-center gap-0.5 text-red-700">
                       <TrebleClef className="hidden sm:block w-4 h-4" />
@@ -1022,7 +1031,8 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span style={{fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 600}} className="mt-1 text-[12px] sm:text-[16px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label}</span><span className="hidden sm:inline">{item.label}</span></span>
+                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 900}} className="mt-1 text-[10px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
+                {active && <span key={navEffect.id===item.id?navEffect.seq:'line'} aria-hidden="true" className="re-nav-line absolute bottom-0 inset-x-1 h-[3px] rounded-full bg-red-700"/>}
               </button>
             );
           })}
