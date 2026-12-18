@@ -113,10 +113,36 @@ async function loadStore(){
 }
 
 const toolButton = 'px-3 py-2 rounded-lg bg-red-50 text-red-800 text-xs font-bold disabled:opacity-40';
-function SazPlayer({rec}) {
-  const ref=React.useRef(null); const [rate,setRate]=useState(1);
-  return <div><audio ref={ref} controls src={rec.url} className="w-full h-8 mt-1.5" onLoadedMetadata={()=>{if(ref.current)ref.current.playbackRate=rate;}}/><div className="flex gap-2 mt-2">{[0.75,1,1.25].map(r=><button key={r} type="button" aria-pressed={rate===r} className={toolButton+(rate===r?' ring-2 ring-red-700':'')} onClick={()=>{setRate(r);if(ref.current){ref.current.preservesPitch=true;ref.current.playbackRate=r;}}}>{r}×</button>)}</div></div>;
+function StableAudioPlayer({rec, speeds=false}) {
+  const ref=React.useRef(null), latest=React.useRef(rec), resume=React.useRef(null), position=React.useRef(0), alive=React.useRef(true);
+  latest.current=rec;
+  const [src,setSrc]=useState(rec.url), [rate,setRate]=useState(1), [error,setError]=useState(''), [waiting,setWaiting]=useState(false), [retrying,setRetrying]=useState(false);
+  useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
+  const seek=delta=>{const a=ref.current;if(a&&Number.isFinite(a.duration))a.currentTime=Math.max(0,Math.min(a.duration,a.currentTime+delta));};
+  const retry=async()=>{
+    if(retrying)return;
+    const a=ref.current; if(!a)return;
+    resume.current={time:position.current};setRetrying(true);setError('');
+    try{
+      const r=latest.current;
+      const next=r.path?checked(await supabase.storage.from('choir-media').createSignedUrl(r.path,3600)).signedUrl:r.url;
+      if(!alive.current)return;
+      if(next===src)a.load();else setSrc(next);
+    }catch(e){if(alive.current)setError('Bağlantı yenilenemedi. Tekrar deneyin.');}
+    finally{if(alive.current)setRetrying(false);}
+  };
+  return <div className="mt-2 space-y-2">
+    <audio ref={ref} controls preload="metadata" src={src} className="w-full h-10" onTimeUpdate={e=>{if(!resume.current)position.current=e.currentTarget.currentTime;}} onLoadedMetadata={e=>{const a=e.currentTarget;a.preservesPitch=true;a.playbackRate=rate;if(resume.current){const t=resume.current.time;resume.current=null;if(Number.isFinite(a.duration))a.currentTime=Math.min(t,a.duration);}}} onWaiting={()=>setWaiting(true)} onPlaying={()=>{setWaiting(false);setError('');}} onCanPlay={()=>setWaiting(false)} onPause={()=>setWaiting(false)} onError={()=>{setWaiting(false);setError('Ses bağlantısı kesildi veya dosya oynatılamıyor.');}} />
+    <div className="flex flex-wrap items-center gap-2">
+      <button type="button" className={toolButton} onClick={()=>seek(-10)} aria-label="10 saniye geri">−10 sn</button>
+      <button type="button" className={toolButton} onClick={()=>seek(10)} aria-label="10 saniye ileri">+10 sn</button>
+      {speeds&&[0.75,1,1.25].map(r=><button key={r} type="button" aria-pressed={rate===r} className={toolButton+(rate===r?' ring-2 ring-red-700':'')} onClick={()=>{setRate(r);if(ref.current){ref.current.preservesPitch=true;ref.current.playbackRate=r;}}}>{r}×</button>)}
+    </div>
+    {waiting&&!error&&<p role="status" className="text-xs text-slate-500">Ses yükleniyor…</p>}
+    {error&&<div role="status" className="text-xs text-red-800 space-y-1"><p>{error}</p><button type="button" className={toolButton} disabled={retrying} onClick={retry}>{retrying?'Yenileniyor…':'Bağlantıyı yenile'}</button><p className="text-slate-500">Yeniledikten sonra oynat düğmesine basın.</p></div>}
+  </div>;
 }
+function SazPlayer({rec}) {return <StableAudioPlayer key={rec.path||rec.id} rec={rec} speeds/>;}
 function VoiceRecorder({save,busy}) {
   const ref=React.useRef(null), stream=React.useRef(null), alive=React.useRef(true);
   const [state,setState]=useState('idle'),[file,setFile]=useState(null),[url,setUrl]=useState(''),[error,setError]=useState('');
@@ -1184,7 +1210,7 @@ export default function App() {
                                         <span className="text-xs font-bold text-slate-800 truncate">{rec.title}</span>
                                       </div>
                                       {rec.url ? (
-                                        <audio controls src={rec.url} className="w-full h-8 mt-1.5" />
+                                        <StableAudioPlayer key={rec.path||rec.id} rec={rec}/>
                                       ) : (
                                         <div className="text-[11px] text-slate-400 mt-0.5">{rec.duration} • Örnek Stüdyo Kaydı</div>
                                       )}
