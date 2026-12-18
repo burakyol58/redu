@@ -231,12 +231,6 @@ export default function App() {
   const [authFeedback, setAuthFeedback] = useState('');
 
   const [activeTab, setActiveTab] = useState('wall');
-  const [navEffect, setNavEffect] = useState({id:null, seq:0});
-  useEffect(() => {
-    if (!navEffect.id) return;
-    const timer = setTimeout(() => setNavEffect(prev => prev.seq === navEffect.seq ? {...prev, id:null} : prev), 650);
-    return () => clearTimeout(timer);
-  }, [navEffect.id, navEffect.seq]);
   const [openSetting,setOpenSetting]=useState('');
   const [openChoirTool,setOpenChoirTool]=useState('');
   const [showCreateChoir,setShowCreateChoir]=useState(false);
@@ -1000,36 +994,25 @@ export default function App() {
           </div>
         </div>
 
-      <nav className="bg-white/95 border-t border-slate-200">
+      <nav key="static-navigation-v3" translate="no" className="bg-white/95 border-t border-slate-200">
         <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800;900&display=swap');
-        @keyframes reNoteFloat {0%{opacity:0;transform:translate(0,6px) scale(.65)}20%{opacity:.75}100%{opacity:0;transform:translate(var(--dx),-25px) rotate(var(--rot)) scale(1.1)}}
-        @keyframes reNavPulse {0%,100%{transform:scale(1)}40%{transform:scale(1.16)}}
-        @keyframes reNavLine {from{transform:scaleX(.15)}to{transform:scaleX(1)}}
-        .re-nav-note{animation:reNoteFloat .6s ease-out both}.re-nav-pulse{animation:reNavPulse .6s ease-out}.re-nav-line{animation:reNavLine .25s ease-out both}
-        @media(prefers-reduced-motion:reduce){.re-nav-note{display:none}.re-nav-pulse,.re-nav-line{animation:none}}`}</style>
+`}</style>
         <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {navItems.map((item) => {
-            const Icon = item.icon;
+            const paths = {wall:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',members:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-4',archive:'M3 6h7l2 3h9v11H3z',announcements:'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9 M10 21h4',apps:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M8 12l3 3 5-6'};
+            paths.choirs=paths.members;
             const active = activeTab === item.id;
             return (
               <button
                 key={item.id}
                 type="button" aria-current={active ? "page" : undefined}
-                onClick={() => {setActiveTab(item.id);setNavEffect(prev=>({id:item.id,seq:prev.seq+1}));}}
-                className={`relative flex flex-1 min-w-0 flex-col items-center justify-center pt-1 pb-2 rounded-none transition ${
+                onClick={() => setActiveTab(item.id)}
+                className={`relative flex flex-1 min-w-0 h-14 flex-col items-center justify-center pt-1 pb-2 rounded-none transition ${
                   active ? 'text-[#a43b43]' : 'text-[#526174] hover:text-[#435267]'
                 }`}
               >
-                <div className="relative flex items-center justify-center">
-                  {navEffect.id===item.id && <span key={`notes-${navEffect.seq}`} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10"><span className="re-nav-note absolute -left-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'-9px','--rot':'-18deg'}}>♪</span><span className="re-nav-note absolute -right-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'9px','--rot':'16deg'}}>♫</span></span>}
-                  {active ? (
-                    <span className="flex items-center gap-0.5 text-[#a43b43]">
-                      <TrebleClef className="hidden sm:block w-4 h-4" />
-                      <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                    </span>
-                  ) : (
-                    <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
-                  )}
+                <div className="relative flex items-center justify-center h-5 w-6 shrink-0">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round" className="w-4 h-4 sm:w-5 sm:h-5 block shrink-0"><path d={paths[item.id]}/></svg>
                   {item.badge > 0 && (
                     <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">
                       {item.badge}
@@ -1037,7 +1020,7 @@ export default function App() {
                   )}
                 </div>
                 <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[10px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
-                {active && <span key={`line-${navEffect.id===item.id?navEffect.seq:'idle'}`} aria-hidden="true" className="re-nav-line absolute bottom-0 inset-x-1 h-[3px] rounded-full bg-[#a43b43]"/>}
+                <span aria-hidden="true" className={`absolute bottom-0 inset-x-1 h-[3px] rounded-full ${active ? "bg-[#a43b43]" : "bg-transparent"}`} />
               </button>
             );
           })}
