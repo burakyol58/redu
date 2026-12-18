@@ -232,6 +232,11 @@ export default function App() {
 
   const [activeTab, setActiveTab] = useState('wall');
   const [navEffect, setNavEffect] = useState({id:null, seq:0});
+  useEffect(() => {
+    if (!navEffect.id) return;
+    const timer = setTimeout(() => setNavEffect(prev => prev.seq === navEffect.seq ? {...prev, id:null} : prev), 650);
+    return () => clearTimeout(timer);
+  }, [navEffect.id, navEffect.seq]);
   const [openSetting,setOpenSetting]=useState('');
   const [openChoirTool,setOpenChoirTool]=useState('');
   const [showCreateChoir,setShowCreateChoir]=useState(false);
@@ -1015,10 +1020,10 @@ export default function App() {
                   active ? 'text-[#a43b43]' : 'text-[#526174] hover:text-[#435267]'
                 }`}
               >
-                <div key={navEffect.id===item.id ? navEffect.seq : 'idle'} className={`relative flex items-center justify-center ${navEffect.id===item.id?'re-nav-pulse':''}`}>
-                  {navEffect.id===item.id && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10"><span className="re-nav-note absolute -left-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'-9px','--rot':'-18deg'}}>♪</span><span className="re-nav-note absolute -right-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'9px','--rot':'16deg'}}>♫</span></span>}
+                <div className="relative flex items-center justify-center">
+                  {navEffect.id===item.id && <span key={`notes-${navEffect.seq}`} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10"><span className="re-nav-note absolute -left-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'-9px','--rot':'-18deg'}}>♪</span><span className="re-nav-note absolute -right-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'9px','--rot':'16deg'}}>♫</span></span>}
                   {active ? (
-                    <span key={activeTab} className="animate-clef flex items-center gap-0.5 text-[#a43b43]">
+                    <span className="flex items-center gap-0.5 text-[#a43b43]">
                       <TrebleClef className="hidden sm:block w-4 h-4" />
                       <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
@@ -1032,7 +1037,7 @@ export default function App() {
                   )}
                 </div>
                 <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[10px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
-                {active && <span key={navEffect.id===item.id?navEffect.seq:'line'} aria-hidden="true" className="re-nav-line absolute bottom-0 inset-x-1 h-[3px] rounded-full bg-[#a43b43]"/>}
+                {active && <span key={`line-${navEffect.id===item.id?navEffect.seq:'idle'}`} aria-hidden="true" className="re-nav-line absolute bottom-0 inset-x-1 h-[3px] rounded-full bg-[#a43b43]"/>}
               </button>
             );
           })}
