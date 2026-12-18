@@ -33,7 +33,7 @@ function SheetBook({sheets,canEdit,onDownload,onDelete,onReorder}) {
         <button type="button" aria-label="Büyüt" className="p-2" onClick={()=>setZoom(z=>Math.min(3,z+.25))}><ZoomIn size={17}/></button>
         <button type="button" aria-label={full?'Tam ekranı kapat':'Tam ekran'} className="p-2" onClick={()=>setFull(v=>!v)}>{full?<X size={19}/>:<span className="text-xl">⛶</span>}</button>
         <button type="button" aria-label="Notayı indir" className="p-2" onClick={()=>onDownload(sh)}><Download size={17}/></button>
-        {canEdit&&sheets.length>1&&<button type="button" disabled={saving} className="px-2 py-2 text-xs font-bold text-red-800" onClick={()=>{setDraft(draft?null:[...sheets]);setOrderError('');}}>Sayfaları Sırala</button>}
+        {canEdit&&sheets.length>1&&<button type="button" disabled={saving} className="px-2 py-2 text-xs font-bold text-red-800" onClick={()=>{setDraft(draft?null:[...sheets]);setOrderError('');}}>Sırala</button>}
         {canEdit&&!draft&&<button type="button" aria-label="Notayı sil" className="p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
       </div>
     </div>
@@ -1235,15 +1235,16 @@ export default function App() {
                         {openSong===song.id && <div className="re-folder-enter ml-3 border-l border-slate-200 bg-slate-50/40">
 
                         <div className="p-4 border-b border-slate-100">
-                          <div className="flex justify-between text-xs font-bold mb-2"><span>ŞEFİN NOTLARI</span>{canEdit&&<button onClick={()=>editSongField(song,'note',song.note)}>+ Düzenle</button>}</div>
-                          <p className="text-xs text-slate-600 whitespace-pre-wrap">{song.note||'Henüz not eklenmedi.'}</p>
-                        </div>
-                        <div className="p-4 border-b border-slate-100">
                           <div className="flex justify-between text-xs font-bold mb-2"><span>NOTA ({song.sheets.length})</span>{uploadControl('sheet','.pdf,.jpg,.jpeg,.png,.webp,.gif')}</div>
                           {!song.sheets.length&&<p className="text-xs text-slate-400">Henüz nota eklenmedi.</p>}
                             {!!song.sheets.length && <SheetBook sheets={song.sheets} canEdit={canEdit} onDownload={downloadSheet} onDelete={sh=>handleDeleteSheet(song,sh)} onReorder={ordered=>handleReorderSheets(song,ordered)} />}
 
                           </div>
+
+                        <div className="p-4 border-b border-slate-100">
+                          <div className="flex justify-between text-xs font-bold mb-2"><span>ŞEFİN NOTLARI</span>{canEdit&&<button onClick={()=>editSongField(song,'note',song.note)}>+ Düzenle</button>}</div>
+                          <p className="text-xs text-slate-600 whitespace-pre-wrap">{song.note||'Henüz not eklenmedi.'}</p>
+                        </div>
 
                         {/* İki Bağımsız Kategori: SES KAYDI ve SAZ KAYDI */}
                         <div className="p-4 space-y-4">
