@@ -25,9 +25,8 @@ function SheetBook({sheets,canEdit,onDownload,onDelete,onReorder}) {
   useEffect(()=>{if(!full)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const key=e=>{if(e.key==='Escape')setFull(false);if(!draft&&e.key==='ArrowLeft')move(-1);if(!draft&&e.key==='ArrowRight')move(1);};window.addEventListener('keydown',key);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',key);};},[full,sheets.length,draft]);
   if(!sh)return null;
   const book = <section className={full?'fixed inset-0 z-[9999] bg-white flex flex-col p-2 sm:p-4':'rounded-xl border border-slate-200 bg-white overflow-hidden'} style={full?{paddingTop:'max(8px, env(safe-area-inset-top))',paddingBottom:'max(8px, env(safe-area-inset-bottom))'}:undefined}>
-    <div className="flex flex-wrap items-center justify-between gap-1 p-2 border-b border-slate-200">
-      <span className="text-xs font-bold text-red-800">NOTA DEFTERİ · {page+1}/{sheets.length}</span>
-      <div className="flex items-center gap-1 text-slate-600">
+    <div className="flex items-center gap-1 p-1 border-b border-slate-200">
+      <div className="flex flex-wrap items-center gap-0 sm:gap-1 text-slate-600 flex-1 min-w-0">
         <button type="button" aria-label="Küçült" className="p-2" onClick={()=>setZoom(z=>Math.max(1,z-.25))}><ZoomOut size={17}/></button>
         <button type="button" className="text-xs" onClick={()=>setZoom(1)}>%{Math.round(zoom*100)}</button>
         <button type="button" aria-label="Büyüt" className="p-2" onClick={()=>setZoom(z=>Math.min(3,z+.25))}><ZoomIn size={17}/></button>
@@ -36,6 +35,7 @@ function SheetBook({sheets,canEdit,onDownload,onDelete,onReorder}) {
         {canEdit&&sheets.length>1&&<button type="button" disabled={saving} className="px-2 py-2 text-xs font-bold text-red-800" onClick={()=>{setDraft(draft?null:[...sheets]);setOrderError('');}}>Sırala</button>}
         {canEdit&&!draft&&<button type="button" aria-label="Notayı sil" className="p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
       </div>
+      <span className="shrink-0 px-2 text-xs font-bold text-red-800 tabular-nums" aria-label="Sayfa numarası">{page+1}/{sheets.length}</span>
     </div>
     {canEdit&&draft&&<div className="p-3 border-b border-slate-200 bg-slate-50 overflow-auto" style={{maxHeight:full?'55dvh':'none'}}>
       <div className="font-bold text-red-800 text-sm">Sayfa Sıralaması</div>
@@ -53,12 +53,11 @@ function SheetBook({sheets,canEdit,onDownload,onDelete,onReorder}) {
     <div className={full?'flex-1 min-h-0 overflow-auto bg-slate-100 p-1':'overflow-auto bg-slate-100 p-1 sm:p-3'} onTouchStart={e=>{touch.current=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;}} onTouchEnd={e=>{const t=touch.current;touch.current=null;if(!t||zoom!==1||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-t.x,dy=e.changedTouches[0].clientY-t.y;if(Math.abs(dx)>12||Math.abs(dy)>12)suppressTap.current=Date.now()+500;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1);}}>
       <div key={sh.id||page} className="bg-white rounded-md border border-red-200 shadow-sm mx-auto overflow-hidden" style={{width:`${zoom*100}%`,animation:'reSheetTurn 180ms ease-out'}}>
         {isPdfSheet(sh)?<>{!full&&<button type="button" className="w-full p-3 text-sm font-bold text-red-800" onClick={()=>setFull(true)}>⛶ Tam ekran aç</button>}<a href={sh.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-red-700 p-2">PDF ayrı aç</a><iframe title={sh.name||'Nota PDF'} src={sh.url} style={{width:'100%',height:full?'75dvh':'65vh',border:0}}/></>:<img src={sh.url} alt={`Nota sayfası ${page+1}`} draggable={false} role={full?undefined:'button'} tabIndex={full?undefined:0} aria-label={full?undefined:'Notayı tam ekran aç'} onClick={()=>{if(!full&&!draft&&Date.now()>suppressTap.current)setFull(true);}} onKeyDown={e=>{if(!full&&!draft&&(e.key==='Enter'||e.key===' ')){e.preventDefault();setFull(true);}}} style={{display:'block',width:'100%',height:'auto',maxWidth:'none',cursor:full?'default':'zoom-in'}}/>}
-      </div>
-    </div>
-    <div className="flex items-center justify-between gap-2 p-2 border-t border-slate-200">
+    <div className="flex items-center justify-center gap-3 p-2 bg-white">
       <button type="button" disabled={page===0} onClick={()=>move(-1)} className="rounded-lg bg-red-800 text-white px-3 py-2 disabled:opacity-30" aria-label="Önceki sayfa">←</button>
-      <span className="text-sm font-bold text-slate-600">{page+1} / {sheets.length}</span>
       <button type="button" disabled={page===sheets.length-1} onClick={()=>move(1)} className="rounded-lg bg-red-800 text-white px-3 py-2 disabled:opacity-30" aria-label="Sonraki sayfa">→</button>
+    </div>
+      </div>
     </div>
     <style>{`@keyframes reSheetTurn{from{opacity:.65;transform:translateX(5px)}to{opacity:1;transform:translateX(0)}}@media(prefers-reduced-motion:reduce){[style*="reSheetTurn"]{animation:none!important}}`}</style>
   </section>;
