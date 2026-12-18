@@ -28,7 +28,7 @@ const TrebleClef = ({ className = "w-5 h-5" }) => (
 
 const STAFF_BG_STYLE = {
   backgroundColor: '#f8fafc',
-  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='210' viewBox='0 0 420 210'%3E%3Cg stroke='%2394a3b8' stroke-opacity='0.28' stroke-width='1' fill='none'%3E%3Cline x1='0' y1='30' x2='420' y2='30'/%3E%3Cline x1='0' y1='39' x2='420' y2='39'/%3E%3Cline x1='0' y1='48' x2='420' y2='48'/%3E%3Cline x1='0' y1='57' x2='420' y2='57'/%3E%3Cline x1='0' y1='66' x2='420' y2='66'/%3E%3Cline x1='0' y1='135' x2='420' y2='135'/%3E%3Cline x1='0' y1='144' x2='420' y2='144'/%3E%3Cline x1='0' y1='153' x2='420' y2='153'/%3E%3Cline x1='0' y1='162' x2='420' y2='162'/%3E%3Cline x1='0' y1='171' x2='420' y2='171'/%3E%3C/g%3E%3Cg fill='%23b91c1c' fill-opacity='0.14' stroke='%23b91c1c' stroke-opacity='0.14'%3E%3Cpath d='M30,22 C22,29 24,42 36,52 C45,60 47,71 40,78 C35,83 25,80 24,71 C23,64 31,60 36,63' fill='none' stroke-width='1.8'/%3E%3Cpath d='M35,15 L35,84 C35,90 31,93 26,92' fill='none' stroke-width='1.6'/%3E%3Ccircle cx='26' cy='92' r='3'/%3E%3Cellipse cx='118' cy='48' rx='5' ry='3.5' transform='rotate(-15 118 48)'/%3E%3Cline x1='123' y1='48' x2='123' y2='22' stroke-width='1.5'/%3E%3Cellipse cx='172' cy='39' rx='5' ry='3.5' transform='rotate(-15 172 39)'/%3E%3Cline x1='177' y1='39' x2='177' y2='13' stroke-width='1.5'/%3E%3Cline x1='123' y1='22' x2='177' y2='13' stroke-width='2.5'/%3E%3Cpath d='M235,127 C227,134 229,147 241,157 C250,165 252,176 245,183 C240,188 230,185 229,176 C228,169 236,165 241,168' fill='none' stroke-width='1.8'/%3E%3Cpath d='M240,120 L240,189 C240,195 236,198 231,197' fill='none' stroke-width='1.6'/%3E%3Ccircle cx='231' cy='197' r='3'/%3E%3Cellipse cx='315' cy='153' rx='5' ry='3.5' transform='rotate(-15 315 153)'/%3E%3Cline x1='320' y1='153' x2='320' y2='127' stroke-width='1.5'/%3E%3Cpath d='M320,127 C329,130 331,138 328,144' fill='none' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E")`,
+  backgroundImage: `url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='420' height='210' viewBox='0 0 420 210'%3E%3Cg stroke='%2394a3b8' stroke-opacity='0.35' stroke-width='1' fill='none'%3E%3Cline x1='0' y1='30' x2='420' y2='30'/%3E%3Cline x1='0' y1='39' x2='420' y2='39'/%3E%3Cline x1='0' y1='48' x2='420' y2='48'/%3E%3Cline x1='0' y1='57' x2='420' y2='57'/%3E%3Cline x1='0' y1='66' x2='420' y2='66'/%3E%3Cline x1='0' y1='135' x2='420' y2='135'/%3E%3Cline x1='0' y1='144' x2='420' y2='144'/%3E%3Cline x1='0' y1='153' x2='420' y2='153'/%3E%3Cline x1='0' y1='162' x2='420' y2='162'/%3E%3Cline x1='0' y1='171' x2='420' y2='171'/%3E%3C/g%3E%3Cg fill='%23b91c1c' fill-opacity='0.175' stroke='%23b91c1c' stroke-opacity='0.175'%3E%3Cpath d='M30,22 C22,29 24,42 36,52 C45,60 47,71 40,78 C35,83 25,80 24,71 C23,64 31,60 36,63' fill='none' stroke-width='1.8'/%3E%3Cpath d='M35,15 L35,84 C35,90 31,93 26,92' fill='none' stroke-width='1.6'/%3E%3Ccircle cx='26' cy='92' r='3'/%3E%3Cellipse cx='118' cy='48' rx='5' ry='3.5' transform='rotate(-15 118 48)'/%3E%3Cline x1='123' y1='48' x2='123' y2='22' stroke-width='1.5'/%3E%3Cellipse cx='172' cy='39' rx='5' ry='3.5' transform='rotate(-15 172 39)'/%3E%3Cline x1='177' y1='39' x2='177' y2='13' stroke-width='1.5'/%3E%3Cline x1='123' y1='22' x2='177' y2='13' stroke-width='2.5'/%3E%3Cpath d='M235,127 C227,134 229,147 241,157 C250,165 252,176 245,183 C240,188 230,185 229,176 C228,169 236,165 241,168' fill='none' stroke-width='1.8'/%3E%3Cpath d='M240,120 L240,189 C240,195 236,198 231,197' fill='none' stroke-width='1.6'/%3E%3Ccircle cx='231' cy='197' r='3'/%3E%3Cellipse cx='315' cy='153' rx='5' ry='3.5' transform='rotate(-15 315 153)'/%3E%3Cline x1='320' y1='153' x2='320' y2='127' stroke-width='1.5'/%3E%3Cpath d='M320,127 C329,130 331,138 328,144' fill='none' stroke-width='1.5'/%3E%3C/g%3E%3C/svg%3E")`,
   backgroundRepeat: 'repeat',
   backgroundSize: '420px 210px',
 };
@@ -105,7 +105,7 @@ const toUser = async (user) => {
 const mediaUrl = async (r,bucket) => r.path ? {...r,url:checked(await supabase.storage.from(bucket).createSignedUrl(r.path,3600)).signedUrl} : r;
 async function loadStore(){
  const [users,choirs,members,songs,anns] = (await Promise.all([
- supabase.from('profiles').select('id,full_name,role,is_admin'),supabase.from('choirs').select('*'),supabase.from('choir_members').select('*'),supabase.from('songs').select('*').order('created_at',{ascending:false}),supabase.from('announcements').select('*').order('created_at',{ascending:false}) ])).map(checked);
+ supabase.from('profiles').select('id,full_name,role,is_admin,username'),supabase.from('choirs').select('*'),supabase.from('choir_members').select('*'),supabase.from('songs').select('*').order('created_at',{ascending:false}),supabase.from('announcements').select('*').order('created_at',{ascending:false}) ])).map(checked);
  const {data:counts}=await supabase.rpc('approved_choir_counts');
  const countMap=new Map((counts||[]).map(r=>[r.choir_id,Number(r.member_count)]));
  const name=id=>users.find(u=>u.id===id)?.full_name||'Kullanıcı';
@@ -125,15 +125,7 @@ function VoiceRecorder({save,busy}) {
   const start=async()=>{setError('');setState('waiting');try{if(!navigator.mediaDevices?.getUserMedia||!window.MediaRecorder)throw new Error('Bu tarayıcı ses kaydını desteklemiyor.');const s=await navigator.mediaDevices.getUserMedia({audio:true});if(!alive.current){s.getTracks().forEach(t=>t.stop());return;}stream.current=s;const mime=['audio/webm;codecs=opus','audio/mp4','audio/ogg;codecs=opus'].find(t=>MediaRecorder.isTypeSupported(t));const r=new MediaRecorder(s,mime?{mimeType:mime}:undefined);ref.current=r;const chunks=[];r.ondataavailable=e=>{if(e.data.size)chunks.push(e.data);};r.onstop=()=>{s.getTracks().forEach(t=>t.stop());if(!alive.current)return;const type=r.mimeType||chunks[0]?.type||'audio/webm';const ext=type.includes('mp4')?'m4a':type.includes('ogg')?'ogg':'webm';setFile(new File(chunks,`Ses-kaydi-${Date.now()}.${ext}`,{type}));setState('preview');};r.onerror=()=>{s.getTracks().forEach(t=>t.stop());if(alive.current){setError('Kayıt hatası.');setState('idle');}};r.start();setState('recording');}catch(e){stream.current?.getTracks().forEach(t=>t.stop());if(alive.current){setError(e.message);setState('idle');}}};
   return <div className="my-2 space-y-2">{state==='idle'&&<button className={toolButton} disabled={busy} onClick={start}>● Ses Kaydet</button>}{state==='waiting'&&<p>Mikrofon izni bekleniyor…</p>}{state==='recording'&&<button className={toolButton} onClick={()=>{if(ref.current?.state==='recording'){ref.current.stop();setState('waiting');}}}>■ Kaydı Durdur</button>}{state==='preview'&&<><audio controls src={url} className="w-full"/><button className={toolButton} disabled={busy} onClick={async()=>{setState('saving');try{await save(file);if(alive.current){setFile(null);setState('idle');}}catch(e){if(alive.current){setError(e.message);setState('preview');}}}}>Kaydet</button> <button className={toolButton} onClick={()=>{setFile(null);setState('idle');}}>Vazgeç</button></>}{state==='saving'&&<p>Kaydediliyor…</p>}{error&&<p className="text-xs text-red-700">{error}</p>}</div>;
 }
-function NotaStudio({choir,songs,editable}) {
- const [ids,setIds]=useState(null),[error,setError]=useState(''),[busy,setBusy]=useState(false),[open,setOpen]=useState(false),[page,setPage]=useState(0),[zoom,setZoom]=useState(1);
- useEffect(()=>{let alive=true;supabase.from('choir_concert_orders').select('song_ids').eq('choir_id',choir.id).maybeSingle().then(({data,error})=>{if(alive){if(error)setError(error.message);else setIds(data?.song_ids||[]);}});return()=>{alive=false;};},[choir.id]);
- const [pageView,setPageView]=useState(false);
- const ordered=(ids||[]).map(id=>songs.find(s=>s.id===id)).filter(Boolean);const pages=ordered.flatMap(s=>s.sheets.map(sh=>({s,sh})));const item=pages[page];
- const move=(i,d)=>setIds(old=>{const a=old.filter(id=>songs.some(s=>s.id===id));[a[i],a[i+d]]=[a[i+d],a[i]];return a;});
- return <section className="p-3 space-y-2"><button type="button" aria-expanded={open} className="w-full flex items-center gap-3 rounded-xl bg-red-50 text-red-800 px-3 py-3 text-left" onClick={()=>setOpen(!open)}><Music className="w-5 h-5 shrink-0"/><span className="flex-1 text-lg" style={{fontFamily:'Georgia, serif',fontStyle:'italic'}}>Eser Stüdyosu</span><ChevronDown className={`w-4 h-4 ${open?'rotate-180':'-rotate-90'}`}/></button>{open&&<div className="space-y-2">{error&&<p className="text-red-700 text-xs">{error}</p>}{ids===null?<p>Liste yükleniyor…</p>:<>{ordered.map((s,i)=><div key={s.id} className="flex items-center gap-2 text-sm"><span className="flex-1">{i+1}. {s.title}</span>{editable&&<><button disabled={i===0||busy} onClick={()=>move(i,-1)}>↑</button><button disabled={i===ordered.length-1||busy} onClick={()=>move(i,1)}>↓</button><button disabled={busy} onClick={()=>setIds(ids.filter(id=>id!==s.id))}>✕</button></>}</div>)}{editable&&<><select className="w-full border rounded p-2" value="" disabled={busy} onChange={e=>{if(e.target.value)setIds([...ids,e.target.value]);}}><option value="">Konser listesine eser ekle</option>{songs.filter(s=>!ids.includes(s.id)).map(s=><option key={s.id} value={s.id}>{s.title}</option>)}</select><button className={toolButton} disabled={busy} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_concert_orders').upsert({choir_id:choir.id,song_ids:ordered.map(s=>s.id)}));setError('Sıralama kaydedildi.');}catch(e){setError(e.message);}finally{setBusy(false);}}}>Sıralamayı Kaydet</button></>} <button className={toolButton} disabled={!pages.length} onClick={()=>{setPage(0);setZoom(1);setPageView(true);}}>Notaları Aç</button></>}</div>}{pageView&&item&&<div className="fixed inset-0 z-[90] bg-white flex flex-col"><div className="flex flex-wrap gap-2 p-3 items-center"><strong className="flex-1">{item.s.title} · {page+1}/{pages.length}</strong><button onClick={()=>setPageView(false)}>Kapat ✕</button><button disabled={!page} onClick={()=>setPage(page-1)}>Önceki</button><button disabled={page>=pages.length-1} onClick={()=>setPage(page+1)}>Sonraki</button><button onClick={()=>setZoom(Math.max(.5,zoom-.25))}>−</button><button onClick={()=>setZoom(1)}>{Math.round(zoom*100)}%</button><button onClick={()=>setZoom(Math.min(3,zoom+.25))}>+</button></div><div className="flex-1 overflow-auto">{isPdfSheet(item.sh)?<iframe title={item.sh.name} src={item.sh.url} style={{width:`${zoom*100}%`,height:'100%'}}/>:<img src={item.sh.url} alt={item.sh.name} style={{width:`${zoom*100}%`,maxWidth:'none'}}/>}</div></div>}</section>;
-}
-function AccountDetails({user,onSaved}) {
+function AccountDetails({user,onSaved,section="all"}) {
  const [name,setName]=useState(user.name||''); const [username,setUsername]=useState(user.username||''); const [phone,setPhone]=useState('');
  const [ready,setReady]=useState(false); const [busy,setBusy]=useState(false); const [message,setMessage]=useState('');
  const [old,setOld]=useState(''); const [next,setNext]=useState(''); const [repeat,setRepeat]=useState('');
@@ -141,7 +133,7 @@ function AccountDetails({user,onSaved}) {
  const save=async e=>{e.preventDefault();if(busy||!ready)return;setBusy(true);setMessage('');try{const handle=username.trim().toLowerCase();if(!/^[a-z0-9_]{3,30}$/.test(handle))throw new Error('Kullanıcı adı 3–30 karakter, küçük İngilizce harf, rakam veya alt çizgi olmalı.');checked(await supabase.rpc('save_account_details',{p_name:name.trim(),p_username:handle,p_phone:phone.trim()}));onSaved({name:name.trim(),username:handle});setUsername(handle);setMessage('Bilgiler kaydedildi.');}catch(e){setMessage(e.code==='23505'?'Bu kullanıcı adı kullanılıyor.':e.message);}finally{setBusy(false);}};
  const password=async e=>{e.preventDefault();if(busy)return;setBusy(true);setMessage('');try{if(next.length<8||next!==repeat)throw new Error('Yeni şifre en az 8 karakter olmalı ve tekrar alanıyla eşleşmeli.');const result=checked(await supabase.auth.signInWithPassword({email:user.email,password:old}));if(result.user?.id!==user.id)throw new Error('Hesap doğrulanamadı.');checked(await supabase.auth.updateUser({password:next}));setOld('');setNext('');setRepeat('');setMessage('Şifreniz değiştirildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
  const field='w-full border border-slate-200 rounded-xl p-3 text-sm';const button='w-full bg-red-700 text-white rounded-xl p-3 font-bold disabled:opacity-50';
- return <div className="space-y-4"><form onSubmit={save} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Kişisel Bilgiler</h3><label className="block text-sm">Ad Soyad<input className={field} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Kullanıcı Adı<input className={field} required value={username} maxLength={30} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label className="block text-sm">E-posta<input className={field} value={user.email||''} readOnly/></label><label className="block text-sm">Telefon Numarası<input className={field} type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><button className={button} disabled={busy||!ready}>Bilgilerimi Kaydet</button></form><form onSubmit={password} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Şifre ve Güvenlik</h3><label className="block text-sm">Mevcut Şifre<PasswordInput className={field}  autoComplete="current-password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block text-sm">Yeni Şifre<PasswordInput className={field}  autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label className="block text-sm">Yeni Şifre Tekrar<PasswordInput className={field}  autoComplete="new-password" required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button className={button} disabled={busy}>Şifremi Değiştir</button></form>{message&&<p role="status" className="bg-white rounded-xl p-3 text-sm">{message}</p>}</div>;
+ return <div className="space-y-4">{section!=="security"&&<form onSubmit={save} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Kişisel Bilgiler</h3><label className="block text-sm">Ad Soyad<input className={field} required maxLength={100} value={name} onChange={e=>setName(e.target.value)}/></label><label className="block text-sm">Kullanıcı Adı<input className={field} required value={username} maxLength={30} onChange={e=>setUsername(e.target.value)} autoComplete="username"/></label><label className="block text-sm">E-posta<input className={field} value={user.email||''} readOnly/></label><label className="block text-sm">Telefon Numarası<input className={field} type="tel" maxLength={25} value={phone} onChange={e=>setPhone(e.target.value)} autoComplete="tel"/></label><button className={button} disabled={busy||!ready}>Bilgilerimi Kaydet</button></form>}{section!=="profile"&&<form onSubmit={password} className="bg-white rounded-3xl p-4 border space-y-3"><h3 className="font-bold">Şifre ve Güvenlik</h3><label className="block text-sm">Mevcut Şifre<PasswordInput className={field}  autoComplete="current-password" required value={old} onChange={e=>setOld(e.target.value)}/></label><label className="block text-sm">Yeni Şifre<PasswordInput className={field}  autoComplete="new-password" required minLength={8} value={next} onChange={e=>setNext(e.target.value)}/></label><label className="block text-sm">Yeni Şifre Tekrar<PasswordInput className={field}  autoComplete="new-password" required value={repeat} onChange={e=>setRepeat(e.target.value)}/></label><button className={button} disabled={busy}>Şifremi Değiştir</button></form>}{message&&<p role="status" className="bg-white rounded-xl p-3 text-sm">{message}</p>}</div>;
 }
 
 function Avatar({id,name,size=36,version=0}) {
@@ -157,14 +149,29 @@ function ProfilePhoto({user,onChange,version}) {
  return <section className="bg-white rounded-3xl p-4 border space-y-3 text-center"><h3 className="font-bold">Profil</h3><Avatar id={user.id} name={user.name} size={100} version={version}/><p className="font-bold">{user.name}</p>{user.username&&<p className="text-xs text-slate-500">@{user.username}</p>}<label className="block bg-red-700 text-white rounded-xl p-3 cursor-pointer">{busy?'İşleniyor…':'Profil Fotoğrafı Yükle / Değiştir'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';change(file);}}/></label><button disabled={busy} onClick={remove} className="text-sm text-red-700">Fotoğrafı Kaldır</button>{message&&<p role="status" className="text-sm">{message}</p>}</section>;
 }
 function Attendance({choir,user,users}) {
- const [date,setDate]=useState(()=>new Date().toLocaleDateString('sv-SE')),[rows,setRows]=useState(null),[draft,setDraft]=useState({}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false);const edit=choir.conductorId===user.id;
- const load=async()=>checked(await supabase.from('choir_attendance').select('*').eq('choir_id',choir.id).order('rehearsal_date',{ascending:false}));
- useEffect(()=>{let alive=true;load().then(r=>{if(alive)setRows(r);}).catch(e=>{if(alive)setMessage(e.message);});return()=>{alive=false;};},[choir.id]);
+ const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
+ const [date,setDate]=useState(today),[rows,setRows]=useState(null),[draft,setDraft]=useState({}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[schedule,setSchedule]=useState(null),[form,setForm]=useState({mode:'weekly',weekdays:[2],starts_on:today(),rehearsal_time:'19:30',custom_dates:[],extra_dates:[],cancelled_dates:[]}),[open,setOpen]=useState(false),[exception,setException]=useState(today);
+ const edit=choir.conductorId===user.id, ids=choir.memberIds||[], statuses=['Var','Yok','İzinli'];
+ const load=async()=>{let all=[];for(let offset=0;;offset+=500){const page=checked(await supabase.from('choir_attendance').select('*').eq('choir_id',choir.id).order('rehearsal_date').order('user_id').range(offset,offset+499));all.push(...page);if(page.length<500)return all;}};
+ useEffect(()=>{let alive=true;Promise.all([load(),supabase.from('choir_rehearsal_schedule').select('*').eq('choir_id',choir.id).maybeSingle().then(checked)]).then(([r,s])=>{if(alive){setRows(r);setSchedule(s);if(s)setForm(s);}}).catch(e=>{if(alive)setMessage(e.message);});return()=>{alive=false;};},[choir.id]);
  useEffect(()=>{setDraft(Object.fromEntries((rows||[]).filter(r=>r.rehearsal_date===date).map(r=>[r.user_id,r.status])));},[rows,date]);
- const {data:counts}=await supabase.rpc('approved_choir_counts');
- const countMap=new Map((counts||[]).map(r=>[r.choir_id,Number(r.member_count)]));
- const name=id=>users.find(u=>u.id===id)?.name||'Korist';const rate=id=>{const a=(rows||[]).filter(r=>r.user_id===id&&r.status!=='İzinli');return a.length?`%${Math.round(100*a.filter(r=>r.status==='Var').length/a.length)}`:'—';};
- return <section className="bg-white rounded-2xl p-4 space-y-3"><h2 className="font-bold">Yoklama · {choir.name}</h2>{message&&<p className="text-xs">{message}</p>}{rows===null?<p>Yükleniyor…</p>:<>{edit?<><input type="date" value={date} disabled={busy} onChange={e=>setDate(e.target.value)}/>{choir.memberIds.map(id=><div key={id} className="flex flex-wrap gap-2 items-center text-sm"><span className="flex-1"><Avatar id={id} name={name(id)}/> {name(id)} ({rate(id)})</span>{['Var','Yok','İzinli'].map(s=><button key={s} disabled={busy} aria-pressed={draft[id]===s} className={toolButton+(draft[id]===s?' ring-2 ring-red-700':'')} onClick={()=>setDraft({...draft,[id]:s})}>{s}</button>)}</div>)}<button className={toolButton} disabled={busy||!date||!choir.memberIds.length||choir.memberIds.some(id=>!draft[id])} onClick={async()=>{setBusy(true);try{checked(await supabase.from('choir_attendance').upsert(choir.memberIds.map(id=>({choir_id:choir.id,user_id:id,rehearsal_date:date,status:draft[id]})),{onConflict:'choir_id,rehearsal_date,user_id'}));setRows(await load());setMessage('Yoklama kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}}}>Yoklamayı Kaydet</button></>:<p>Katılım oranım: {rate(user.id)}</p>}<h3 className="font-bold text-sm">Geçmiş Yoklamalar</h3>{rows.filter(r=>edit||r.user_id===user.id).map(r=><div key={`${r.rehearsal_date}-${r.user_id}`} className="text-xs border-b py-2">{r.rehearsal_date} · {name(r.user_id)} · {r.status}</div>)}</>}</section>;
+ const planned=(d,s=schedule)=>!!(s&&!s.cancelled_dates.includes(d)&&(s.extra_dates.includes(d)||(d>=s.starts_on&&(s.mode==='daily'||(s.mode==='weekly'&&s.weekdays.includes(new Date(d+'T12:00:00Z').getUTCDay()))||(s.mode==='custom'&&s.custom_dates.includes(d))))));
+ const recorded=d=>(rows||[]).some(r=>r.rehearsal_date===d);
+ const allowed=date<=today()&&(planned(date)||recorded(date));
+ const name=id=>users.find(u=>u.id===id)?.name||'Korist';
+ const count=(id,status)=>new Set((rows||[]).filter(r=>r.user_id===id&&r.status===status).map(r=>r.rehearsal_date)).size;
+ const next=(()=>{if(!schedule)return '';const base=new Date(today()+'T12:00:00Z');for(let i=0;i<370;i++){const d=new Date(base.getTime()+i*86400000).toISOString().slice(0,10);if(planned(d))return d;}return [...schedule.custom_dates,...schedule.extra_dates].filter(d=>d>=today()&&planned(d)).sort()[0]||'';})();
+ const fmt=d=>new Date(d+'T12:00:00Z').toLocaleDateString('tr-TR',{dateStyle:'full',timeZone:'Europe/Istanbul'});
+ const saveSchedule=async()=>{if(!form.starts_on||!form.rehearsal_time||(form.mode==='weekly'&&!form.weekdays.length)||(form.mode==='custom'&&!form.custom_dates.length)){setMessage('Prova günlerini ve saatini seçin.');return;}setBusy(true);try{const s=checked(await supabase.from('choir_rehearsal_schedule').upsert({...form,choir_id:choir.id},{onConflict:'choir_id'}).select().single());setSchedule(s);setForm(s);setOpen(false);setMessage('Prova düzeni kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
+ const changeDates=(key,d)=>{if(!d)return;setForm(f=>({...f,[key]:f[key].includes(d)?f[key].filter(x=>x!==d):[...f[key],d].sort(),...(key==='extra_dates'?{cancelled_dates:f.cancelled_dates.filter(x=>x!==d)}:key==='cancelled_dates'?{extra_dates:f.extra_dates.filter(x=>x!==d)}:{})}));};
+ const save=async()=>{if(!allowed||ids.some(id=>!draft[id]))return;setBusy(true);try{checked(await supabase.from('choir_attendance').upsert(ids.map(id=>({choir_id:choir.id,user_id:id,rehearsal_date:date,status:draft[id]})),{onConflict:'choir_id,rehearsal_date,user_id'}));setRows(await load());setMessage('Yoklama kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
+ return <section className="bg-white rounded-2xl p-4 space-y-4"><h2 className="font-bold text-red-800">Prova ve Yoklama</h2><p className="text-sm text-slate-600">{choir.name}</p>{message&&<p role="status" className="text-sm">{message}</p>}{rows===null?<p>Veriler yükleniyor…</p>:<>
+ <div className="rounded-xl border border-slate-200 p-3"><p className="text-xs text-slate-500">Yaklaşan prova</p><p className="font-semibold">{next?`${fmt(next)} · ${schedule.rehearsal_time.slice(0,5)}`:'Planlanan prova yok'}</p></div>
+ {edit?<><button className="w-full text-left font-semibold text-red-800 border border-slate-200 rounded-xl p-3" onClick={()=>setOpen(v=>!v)}>Prova Takvimi <span className="float-right">{open?'−':'+'}</span></button>{open&&<fieldset disabled={busy} className="space-y-3"><label className="block text-sm">Prova sıklığı<select className="w-full rounded-lg border p-2" value={form.mode} onChange={e=>setForm(f=>({...f,mode:e.target.value}))}><option value="daily">Her gün</option><option value="weekly">Her hafta belirli günlerde</option><option value="custom">Belirli tarihlerde</option></select></label>
+ {form.mode==='weekly'&&<div className="flex flex-wrap gap-2">{['Paz','Pzt','Sal','Çar','Per','Cum','Cmt'].map((d,i)=><label key={d} className="text-sm border rounded-lg p-2"><input type="checkbox" checked={form.weekdays.includes(i)} onChange={()=>setForm(f=>({...f,weekdays:f.weekdays.includes(i)?f.weekdays.filter(x=>x!==i):[...f.weekdays,i]}))}/> {d}</label>)}</div>}
+ <label className="block text-sm">Başlangıç tarihi <input type="date" className="block w-full border rounded-lg p-2" value={form.starts_on} onChange={e=>setForm(f=>({...f,starts_on:e.target.value}))}/></label><label className="block text-sm">Prova saati <input type="time" className="block w-full border rounded-lg p-2" value={form.rehearsal_time.slice(0,5)} onChange={e=>setForm(f=>({...f,rehearsal_time:e.target.value}))}/></label>
+ <label className="block text-sm">Tarih seç <input type="date" className="block w-full border rounded-lg p-2" value={exception} onChange={e=>setException(e.target.value)}/></label><div className="flex flex-wrap gap-2">{form.mode==='custom'&&<button className={toolButton} onClick={()=>changeDates('custom_dates',exception)}>Prova tarihi ekle</button>}<button className={toolButton} onClick={()=>changeDates('extra_dates',exception)}>Ek prova</button><button className={toolButton} onClick={()=>changeDates('cancelled_dates',exception)}>Prova iptal</button></div>{[['custom_dates','Belirli tarihler'],['extra_dates','Ek provalar'],['cancelled_dates','İptaller']].filter(([k])=>k!=='custom_dates'||form.mode==='custom').map(([k,label])=><div key={k} className="text-xs">{label}: {form[k].map(d=><button key={d} className="border rounded p-1 m-1" onClick={()=>changeDates(k,d)}>{d} ×</button>)}</div>)}<button className="w-full bg-red-700 text-white rounded-xl p-3" onClick={saveSchedule}>Prova Düzenini Kaydet</button></fieldset>}
+ <label className="block text-sm">Yoklama tarihi<input type="date" max={today()} value={date} disabled={busy} className="block w-full border rounded-lg p-2" onChange={e=>setDate(e.target.value)}/></label>{!allowed?<p className="text-sm text-slate-500">Bu tarih için planlanmış prova veya eski yoklama yok.</p>:<><div className="overflow-x-auto"><table className="w-full text-sm"><thead><tr className="text-xs text-slate-500"><th className="text-left py-2">Korist</th>{statuses.map(s=><th key={s} className="px-1">{s}</th>)}<th>Devamsız</th></tr></thead><tbody>{ids.map(id=><tr key={id} className="border-t border-slate-100"><td className="py-3 pr-1 break-words">{name(id)}</td>{statuses.map((s,j)=><td key={s} className="text-center"><input type="radio" name={`attendance-${id}`} aria-label={`${name(id)} ${s}`} checked={draft[id]===s} disabled={busy} onChange={()=>setDraft(f=>({...f,[id]:s}))} style={{appearance:'none',WebkitAppearance:'none',width:22,height:22,borderRadius:4,border:'1px solid #cbd5e1',background:draft[id]===s?['#15803d','#b91c1c','#b45309'][j]:'#fff',backgroundImage:draft[id]===s?`url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Cpath d='m5 12 4 4 10-10' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E")`:'none'}}/></td>)}<td className="text-center text-red-800 font-semibold">{count(id,'Yok')}</td></tr>)}</tbody></table></div><button className="w-full bg-red-700 text-white rounded-xl p-3 disabled:opacity-50" disabled={busy||!ids.length||ids.some(id=>!draft[id])} onClick={save}>Yoklamayı Kaydet</button></>}</>:<div className="grid grid-cols-3 gap-2">{statuses.map((s,i)=><div key={s} className="border border-slate-200 rounded-xl p-2 text-center"><p className="text-2xl font-bold" style={{color:['#15803d','#b91c1c','#b45309'][i]}}>{count(user.id,s)}</p><p className="text-xs">{['Katılım','Devamsızlık','İzinli'][i]} · gün</p></div>)}</div>}</>}</section>;
 }
 
 const REPORT_REASONS=['Uygunsuz içerik','Telif hakkı ihlali','Hakaret, zorbalık veya taciz','Kişisel veri ihlali','Çocuk güvenliği','Diğer'];
@@ -198,7 +205,19 @@ function DeleteAccount({onDeleted}) {
  {!open?<button className="w-full rounded-xl border border-red-200 text-red-700 p-3 font-bold" onClick={()=>setOpen(true)}><Trash2 className="inline w-4 h-4 mr-2"/>Hesabımı Sil</button>:<form onSubmit={remove} className="space-y-3"><p className="text-sm text-red-700">Hesabınız kalıcı olarak silinir. Bu işlem geri alınamaz. Şefler önce korolarını devretmeli veya silmelidir. Yöneticiler destek ile iletişime geçmelidir.</p><label className="block text-sm">Mevcut şifreniz<PasswordInput autoComplete="current-password" required value={password} onChange={e=>setPassword(e.target.value)} disabled={busy} className="mt-1 border rounded-xl p-3"/></label><label className="flex items-center gap-2 text-sm"><input type="checkbox" checked={confirmed} disabled={busy} onChange={e=>setConfirmed(e.target.checked)}/> Hesabımın kalıcı olarak silinmesini onaylıyorum.</label>{message&&<p role="alert" className="text-sm text-red-700">{message}</p>}<button disabled={busy||!confirmed||!password} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold disabled:opacity-50">{busy?'Siliniyor…':'Hesabımı Kalıcı Olarak Sil'}</button><button type="button" disabled={busy} onClick={()=>{setOpen(false);setPassword('');setConfirmed(false);setMessage('');}} className="w-full p-2">Vazgeç</button></form>}</section>;
 }
 
+const THEME_CSS = "@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');\nbody, button, input, select, textarea {font-family:Inter,system-ui,sans-serif;}\n.re-folder-enter {animation:re-folder-in 200ms ease-out both;}\n@keyframes re-folder-in {from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:translateY(0)}}\n@media(prefers-reduced-motion:reduce){.re-folder-enter{animation:none}}\nhtml{color-scheme:light;background:#f8fafc}\n.app-shell header,.app-shell nav{background:#fff!important;color:#1e293b}\n.app-shell header nav button{opacity:1}\n";
+function SettingsAccordion({id,title,Icon,open,setOpen,children,danger=false}) {
+ const expanded=open===id;
+ return <section className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+ <button type="button" aria-expanded={expanded} aria-controls={'settings-'+id} onClick={()=>setOpen(expanded?'':id)} className="w-full flex items-center gap-3 p-4 text-left">
+ <Icon className="w-5 h-5 text-red-700 shrink-0"/><span className={'flex-1 font-semibold text-sm '+(danger?'text-red-700':'text-slate-900')}>{title}</span><ChevronDown className={'w-5 h-5 text-red-700 transition-transform duration-200 '+(expanded?'rotate-180':'')}/></button>
+ {expanded&&<div id={'settings-'+id} className="border-t border-slate-100 p-3 space-y-3 re-folder-enter">{children}</div>}</section>;
+}
+
 export default function App() {
+  useEffect(()=>{const style=document.createElement('style');style.textContent=THEME_CSS;document.head.appendChild(style);return()=>style.remove();},[]);
+  useEffect(()=>{delete document.documentElement.dataset.reTheme;try{localStorage.removeItem('reduvar-theme');}catch{}},[]);
+
   const [showAdminPanel, setShowAdminPanel] = useState(false);
 
   const [store, setStore] = useState(INITIAL_DATA);
@@ -212,6 +231,11 @@ export default function App() {
   const [authFeedback, setAuthFeedback] = useState('');
 
   const [activeTab, setActiveTab] = useState('wall');
+  const [navEffect, setNavEffect] = useState({id:null, seq:0});
+  const [openSetting,setOpenSetting]=useState('');
+  const [openChoirTool,setOpenChoirTool]=useState('');
+  const [showCreateChoir,setShowCreateChoir]=useState(false);
+  useEffect(()=>{setOpenSetting('');},[activeTab]);
   const [archiveSearch,setArchiveSearch]=useState('');
   const [archiveTargets,setArchiveTargets]=useState({});
   const [selectedChoirId, setSelectedChoirId] = useState('choir-1');
@@ -238,7 +262,7 @@ export default function App() {
   // Yeni Koro & Duyuru Formları
   const [newChoirName, setNewChoirName] = useState('');
   const [newChoirDesc, setNewChoirDesc] = useState('');
-  const [annForm, setAnnForm] = useState({ title: '', body: '', pinned: false });
+  const [annForm, setAnnForm] = useState({ title: '', body: '', pinned: false, expires: '' });
 
   useEffect(() => {
     let alive=true; let revision=0; let recovering=recoveryEntry;
@@ -422,12 +446,14 @@ export default function App() {
 
   const allChoirSongs=orderedSongs;
   useEffect(()=>{setChoirOpen(false);setOpenSong(null);},[currentUser?.id,activeTab]);
+  const [announcementNow,setAnnouncementNow]=useState(Date.now());
+  useEffect(()=>{const tick=()=>setAnnouncementNow(Date.now());const timer=setInterval(tick,1000);window.addEventListener("focus",tick);return()=>{clearInterval(timer);window.removeEventListener("focus",tick);};},[]);
   const choirAnnouncements = useMemo(() => {
     if (!activeChoir) return [];
     return store.announcements
-      .filter((a) => a.choirId === activeChoir.id)
+      .filter((a) => a.choirId === activeChoir.id && (!a.expires_at || Date.parse(a.expires_at)>announcementNow))
       .sort((a, b) => Number(b.pinned) - Number(a.pinned));
-  }, [store.announcements, activeChoir]);
+  }, [store.announcements, activeChoir, announcementNow]);
 
   const unreadCount = useMemo(() => {
     if (!currentUser || currentUser.role !== 'chorister') return 0;
@@ -578,7 +604,7 @@ export default function App() {
     else if(e.clientY<100)window.scrollBy(0,-18);
   };
   const mutate = async (fn,msg) => {if(busy)return;setBusy(true);try{const result=await fn();setStore(await loadStore());if(msg)showToast(msg+(result===false?" Bildirim gönderimi tamamlanamadı.":""));}catch(e){showToast(e.message||'İşlem başarısız.');}finally{setBusy(false);}};
-  const handleCreateChoir=e=>{e.preventDefault();if(!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');},'Koro oluşturuldu.');};
+  const handleCreateChoir=e=>{e.preventDefault();if(!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');setShowCreateChoir(false);},'Koro oluşturuldu.');};
   const handleDeleteChoir=id=>{if(window.confirm('Koro silinsin mi?'))mutate(async()=>checked(await supabase.from('choirs').delete().eq('id',id).select().single()),'Koro silindi.');};
   const handleJoinRequest=id=>mutate(async()=>checked(await supabase.from('choir_members').insert({choir_id:id,user_id:currentUser.id,status:'pending'})),'Katılım talebi gönderildi.');
   const handleRequestDecision=(id,uid,approve)=>mutate(async()=>{checked(await (approve?supabase.from('choir_members').update({status:'approved'}):supabase.from('choir_members').delete()).eq('choir_id',id).eq('user_id',uid).eq('status','pending').select().single());if(approve)return await notifyChoir({type:'membership_approved',choir_id:id,target_user_id:uid});},approve?'Korist onaylandı.':'Talep reddedildi.');
@@ -676,7 +702,8 @@ export default function App() {
     }finally{setPublishing(false);setBusy(false);setUploadProgress('');}
   };
   const handleDeleteSongRecord=(id,category,rid)=>mutate(async()=>{const song=store.songs.find(s=>s.id===id);const key=category==='vocal'?'vocalRecords':'instrumentRecords';const column=category==='vocal'?'vocal_records':'instrument_records';const rec=song[key].find(r=>r.id===rid);checked(await supabase.from('songs').update({[column]:song[key].filter(r=>r.id!==rid).map(({url,...r})=>r)}).eq('id',id).select().single());if(rec?.path)checked(await supabase.storage.from('choir-media').remove([rec.path]));},'Kayıt silindi.');
-  const handlePublishAnnouncement=e=>{e.preventDefault();if(!activeChoir||!annForm.title.trim()||!annForm.body.trim())return;mutate(async()=>{const ann=checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,created_by:currentUser.id}).select('id').single());setAnnForm({title:'',body:'',pinned:false});return await notifyChoir({type:'announcement',choir_id:activeChoir.id,announcement_id:ann.id});},'Duyuru yayınlandı.');};
+  const handlePublishAnnouncement=e=>{e.preventDefault();if(!activeChoir||!annForm.title.trim()||!annForm.body.trim())return;const expires=annForm.expires?new Date(annForm.expires+'+03:00'):null;if(expires&&(!Number.isFinite(expires.getTime())||expires.getTime()<=Date.now())){showToast('Bitiş tarihi gelecekte olmalıdır.');return;}mutate(async()=>{const ann=checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,expires_at:expires?expires.toISOString():null,created_by:currentUser.id}).select('id').single());setAnnForm({title:'',body:'',pinned:false,expires:''});return await notifyChoir({type:'announcement',choir_id:activeChoir.id,announcement_id:ann.id});},'Duyuru yayınlandı.');};
+  const handleDeleteAnnouncement=ann=>{if(!isConductor||activeChoir?.conductorId!==currentUser.id||ann.choirId!==activeChoir.id)return;if(!window.confirm('Bu duyuru kalıcı olarak silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('announcements').delete().eq('id',ann.id).eq('choir_id',activeChoir.id).select('id').single());},'Duyuru silindi.');};
   const handleMarkAnnRead=id=>mutate(async()=>checked(await supabase.rpc('mark_announcement_read',{p_announcement_id:id})));
 
   const handleInstallPwa = async () => {
@@ -916,8 +943,8 @@ export default function App() {
   const navItems = isConductor
     ? [
         { id: 'wall', label: 'Duvar', icon: Home },
+        { id: 'members', label: 'Korolar', icon: Users, badge: accessibleChoirs.reduce((n,c)=>n+c.pendingRequests.length,0) },
         { id: 'archive', label: 'Eser Arşivi', icon: Folder },
-        { id: 'members', label: 'Üyeler', icon: Users, badge: activeChoir?.pendingRequests?.length || 0 },
         { id: 'announcements', label: 'Duyuru', icon: Bell },
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ]
@@ -932,9 +959,13 @@ export default function App() {
     <div style={STAFF_BG_STYLE} className="app-shell min-h-screen pb-24">
       {/* ÜST BAŞLIK ÇUBUĞU */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="max-w-3xl mx-auto px-2 sm:px-4 py-2 sm:py-3 flex flex-nowrap items-center justify-between gap-1 sm:gap-2">
-          <div className="flex items-center gap-1 sm:gap-2.5 shrink-0">
-            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-8 h-8 sm:w-14 sm:h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
+        <div className="max-w-3xl mx-auto px-2 sm:px-4 py-2 sm:py-3 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-2">
+          <div className="relative isolate flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 shrink-0 w-full sm:w-auto">
+            <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none -z-10 sm:hidden" viewBox="0 0 360 125" preserveAspectRatio="none" fill="none">
+              <g stroke="#9f1239" strokeWidth="0.8" opacity="0.10">{[0,1,2,3,4].map(i=><path key={i} d={`M0 ${42+i*7} Q75 ${8+i*7} 180 ${48+i*7} T360 ${42+i*7}`}/>)}</g>
+              <g fill="#9f1239" opacity="0.12"><text x="14" y="91" fontSize="70" fontFamily="serif">𝄞</text><text x="84" y="46" fontSize="29">♪</text><text x="272" y="63" fontSize="35">♫</text><text x="325" y="91" fontSize="28">♪</text></g>
+            </svg>
+            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-20 h-20 sm:w-14 sm:h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
                 src="/icons/icon-192.png"
                 alt="REduvar"
@@ -942,49 +973,35 @@ export default function App() {
               />
             </button>
             <div>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm sm:text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
+              <div className="flex items-center justify-center sm:justify-start gap-1.5">
+                <span className="text-[26px] leading-tight sm:text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
               </div>
-              <div className="text-[9px] sm:text-[11px] text-slate-500 flex items-center gap-1">
+              <div className="text-[13px] sm:text-[11px] text-slate-500 flex items-center justify-center sm:justify-start gap-1">
                 {isOnline ? <Wifi className="w-3 h-3 text-emerald-600" /> : <WifiOff className="w-3 h-3 text-amber-600" />}
-                <span className="sm:hidden">{isOnline ? 'Çevrimiçi' : 'Çevrimdışı'}</span><span className="hidden sm:inline">{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı'}</span>
+                <span>{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı'}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-end gap-0.5 sm:gap-2 min-w-0 flex-1">
-            <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-4 h-4 sm:w-5 sm:h-5" /></button>
-            {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-4 h-4 sm:w-5 sm:h-5" /></button>}
-            <button type="button" title="Hesabım" aria-label="Hesabım" className="flex items-center gap-1 sm:gap-2 min-w-0" onClick={()=>setActiveTab('account')}>
-              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={34} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
-              <span className="flex flex-col sm:flex-row sm:flex-wrap sm:items-baseline gap-x-1 text-left min-w-0"><span className="text-[10px] sm:text-sm font-normal text-slate-600 truncate max-w-[65px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[9px] sm:text-xs font-normal text-slate-500 truncate max-w-[65px] sm:max-w-none">@{currentUser.username}</span>}</span>
+          <div className="flex items-center justify-center sm:justify-end gap-1 sm:gap-2 min-w-0 w-fit max-w-full sm:w-auto sm:flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm px-2 py-2 sm:border-0 sm:shadow-none sm:bg-transparent sm:p-0">
+            <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
+            {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>}
+            <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex items-center gap-2 min-w-0 border-r border-slate-200 pr-2 mr-1 sm:border-0 sm:pr-0 sm:mr-0" onClick={()=>setActiveTab('account')}>
+              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={56} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
+              <span className="flex flex-col items-start gap-0.5 text-left min-w-0"><span className="text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[100px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[100px] sm:max-w-none">@{currentUser.username}</span>}</span>
             </button>
-            <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-4 h-4 sm:w-5 sm:h-5" /></button>
-            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-4 h-4 sm:w-5 sm:h-5" /></button>
+            <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
+            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
           </div>
         </div>
 
-        {/* KORO SEÇİCİ */}
-        {activeTab !== 'wall' && activeTab !== 'account' && accessibleChoirs.length > 0 && (
-          <div className="max-w-2xl mx-auto px-4 pb-2.5 flex items-center gap-2">
-            <TrebleClef className="w-4 h-4 text-red-700 shrink-0" />
-            <div className="relative flex-1 min-w-0">
-              <select
-                value={selectedChoirId}
-                onChange={(e) => setSelectedChoirId(e.target.value)}
-                className="w-full appearance-none bg-slate-100/90 border border-slate-200 rounded-xl px-3 py-1.5 pr-8 text-xs font-bold text-slate-800 focus:outline-none focus:border-red-700"
-              >
-                {accessibleChoirs.map((c) => (
-                  <option key={c.id} value={c.id}>
-                    {c.name} (Şef: {c.conductorName})
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-slate-500 absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
-          </div>
-        )}
       <nav className="bg-white/95 border-t border-slate-200">
+        <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800;900&display=swap');
+        @keyframes reNoteFloat {0%{opacity:0;transform:translate(0,6px) scale(.65)}20%{opacity:.75}100%{opacity:0;transform:translate(var(--dx),-25px) rotate(var(--rot)) scale(1.1)}}
+        @keyframes reNavPulse {0%,100%{transform:scale(1)}40%{transform:scale(1.16)}}
+        @keyframes reNavLine {from{transform:scaleX(.15)}to{transform:scaleX(1)}}
+        .re-nav-note{animation:reNoteFloat .6s ease-out both}.re-nav-pulse{animation:reNavPulse .6s ease-out}.re-nav-line{animation:reNavLine .25s ease-out both}
+        @media(prefers-reduced-motion:reduce){.re-nav-note{display:none}.re-nav-pulse,.re-nav-line{animation:none}}`}</style>
         <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-5' : 'grid-cols-4'}`}>
           {navItems.map((item) => {
             const Icon = item.icon;
@@ -992,14 +1009,16 @@ export default function App() {
             return (
               <button
                 key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-1 min-w-0 flex-col items-center justify-center py-1 rounded-none transition ${
-                  active ? 'text-red-700 border-b-2 border-red-700' : 'text-slate-700 hover:text-slate-900'
+                type="button" aria-current={active ? "page" : undefined}
+                onClick={() => {setActiveTab(item.id);setNavEffect(prev=>({id:item.id,seq:prev.seq+1}));}}
+                className={`relative flex flex-1 min-w-0 flex-col items-center justify-center pt-1 pb-2 rounded-none transition ${
+                  active ? 'text-[#a43b43]' : 'text-[#526174] hover:text-[#435267]'
                 }`}
               >
-                <div className="relative flex items-center justify-center">
+                <div key={navEffect.id===item.id ? navEffect.seq : 'idle'} className={`relative flex items-center justify-center ${navEffect.id===item.id?'re-nav-pulse':''}`}>
+                  {navEffect.id===item.id && <span aria-hidden="true" className="pointer-events-none absolute inset-0 z-10"><span className="re-nav-note absolute -left-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'-9px','--rot':'-18deg'}}>♪</span><span className="re-nav-note absolute -right-3 top-1 text-[#a43b43] text-sm" style={{'--dx':'9px','--rot':'16deg'}}>♫</span></span>}
                   {active ? (
-                    <span key={activeTab} className="animate-clef flex items-center gap-0.5 text-red-700">
+                    <span key={activeTab} className="animate-clef flex items-center gap-0.5 text-[#a43b43]">
                       <TrebleClef className="hidden sm:block w-4 h-4" />
                       <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                     </span>
@@ -1007,12 +1026,13 @@ export default function App() {
                     <Icon className="w-4 h-4 sm:w-5 sm:h-5" />
                   )}
                   {item.badge > 0 && (
-                    <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-red-700 text-white text-[10px] font-bold flex items-center justify-center">
+                    <span className="absolute -top-1.5 -right-2.5 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">
                       {item.badge}
                     </span>
                   )}
                 </div>
-                <span style={{fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "italic", fontWeight: 500}} className="mt-1 text-[12px] sm:text-[16px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label}</span><span className="hidden sm:inline">{item.label}</span></span>
+                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[10px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolarım"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
+                {active && <span key={navEffect.id===item.id?navEffect.seq:'line'} aria-hidden="true" className="re-nav-line absolute bottom-0 inset-x-1 h-[3px] rounded-full bg-[#a43b43]"/>}
               </button>
             );
           })}
@@ -1059,6 +1079,21 @@ export default function App() {
       )}
       {/* ANA İÇERİK ALANI */}
       <main className="max-w-2xl mx-auto p-4 space-y-4">
+        {activeTab !== 'wall' && activeTab !== 'account' && accessibleChoirs.length > 0 && (
+          <div className="relative flex items-center gap-3 rounded-2xl border border-slate-200 bg-white p-3 shadow-sm focus-within:ring-2 focus-within:ring-red-700">
+            <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-red-50 text-red-700"><Users className="w-5 h-5" /></div>
+            <div className="flex-1 min-w-0">
+              <div className="text-xs text-slate-500">Seçili koro</div>
+              <div className="text-sm font-bold text-red-800 break-words">{activeChoir?.name || 'Koro seçin'}</div>
+              {!isConductor && activeChoir && <div className="mt-1 text-xs text-slate-600 break-words">Şef: {activeChoir.conductorName}</div>}
+            </div>
+            <ChevronDown className="w-5 h-5 shrink-0 text-slate-500" />
+            <select aria-label="Seçili koro" value={selectedChoirId} onChange={e=>setSelectedChoirId(e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{fontSize:16}}>
+              {accessibleChoirs.map(c=><option key={c.id} value={c.id}>{c.name}{!isConductor ? ` (Şef: ${c.conductorName})` : ''}</option>)}
+            </select>
+          </div>
+        )}
+
         {/* 1. DUVAR / REPERTUVAR */}
         {activeTab === 'wall' && (
           <>
@@ -1068,11 +1103,11 @@ export default function App() {
                 <h2 className="font-bold text-slate-900">Henüz Aktif Bir Koronuz Yok</h2>
                 <p className="text-xs text-slate-500 max-w-xs mx-auto">
                   {isConductor
-                    ? 'Ayarlar bölümünden ilk koronuzu oluşturarak eser ve kayıt eklemeye başlayabilirsiniz.'
+                    ? 'Korolar bölümünden ilk koronuzu oluşturarak eser ve kayıt eklemeye başlayabilirsiniz.'
                     : 'Korolarım sekmesinden şeflerin korolarını listeleyip katılım talebi gönderebilirsiniz.'}
                 </p>
                 <button
-                  onClick={() => setActiveTab(isConductor ? 'settings' : 'choirs')}
+                  onClick={() => setActiveTab(isConductor ? 'members' : 'choirs')}
                   className="px-4 py-2 rounded-xl bg-red-700 text-white text-xs font-bold"
                 >
                   {isConductor ? 'Koro Oluştur' : 'Korolara Göz At'}
@@ -1080,17 +1115,17 @@ export default function App() {
               </div>
             ) : (
               <>
-                <div className="bg-white rounded-2xl border border-slate-200 divide-y divide-slate-100">
+                <div className="space-y-3">
                 {accessibleChoirs.map(c => {
                   const expanded = choirOpen && activeChoir.id === c.id;
-                  return <section key={c.id}>
+                  return <section key={c.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <button type="button" aria-expanded={expanded} onClick={()=>{setSelectedChoirId(c.id);setChoirOpen(!expanded);setSortChoir(null);setOpenSong(null);setSearchQuery('');setStatusFilter('Tümü');}} className="w-full flex items-center gap-3 p-4 text-left">
                       <span className="w-11 h-11 rounded-xl bg-red-700 text-white shrink-0 flex items-center justify-center">{expanded ? <FolderOpen className="w-5 h-5"/> : <Folder className="w-5 h-5"/>}</span>
-                      <span className="flex-1 min-w-0"><span className="block font-semibold text-red-800 break-words">{c.name}</span><span className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-slate-500"><Music className="w-3 h-3"/>{store.songs.filter(s=>s.choirId===c.id&&!s.archived_at).length} eser <span>·</span><Users className="w-3 h-3"/>{c.approvedCount ?? '—'} korist</span></span>
+                      <span className="flex-1 min-w-0"><span className="block font-bold text-red-800 break-words">{c.name}</span><span className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-slate-500"><Music className="w-3 h-3"/>{store.songs.filter(s=>s.choirId===c.id&&!s.archived_at).length} eser <span>·</span><Users className="w-3 h-3"/>{c.approvedCount ?? '—'} korist</span></span>
                       <ChevronDown className={`w-4 h-4 text-red-700 ${expanded?'rotate-180':'-rotate-90'}`}/>
                     </button>
-                    {expanded && <div className="mx-2 sm:mx-4 mb-3 divide-y divide-slate-100">
-                <NotaStudio key={c.id} choir={c} songs={allChoirSongs} editable={isConductor && c.conductorId===currentUser.id}/>
+                    {expanded && <div className="re-folder-enter mx-2 sm:mx-4 mb-3 divide-y divide-slate-100">
+
                 {/* Eser Kartları */}
                 {choirSongs.length === 0 ? (
                   <div className="bg-white rounded-2xl p-8 text-center border border-slate-200 text-xs text-slate-500">
@@ -1112,7 +1147,7 @@ export default function App() {
                         </button>
                         {canEdit&&sortChoir===c.id&&<div className="flex shrink-0 gap-1"><button type="button" className="p-2 text-slate-600 disabled:opacity-30" aria-label="Eseri yukarı taşı" disabled={busy||!!searchQuery||statusFilter!=='Tümü'||index===0} onClick={()=>saveSongOrder(song.id,orderedSongs[index-1]?.id)}>↑</button><button type="button" className="p-2 text-slate-600 disabled:opacity-30" aria-label="Eseri aşağı taşı" disabled={busy||!!searchQuery||statusFilter!=='Tümü'||index===orderedSongs.length-1} onClick={()=>saveSongOrder(song.id,orderedSongs[index+1]?.id)}>↓</button></div>}
                         </div>
-                        {openSong===song.id && <div className="ml-3 border-l border-slate-200 bg-slate-50/40">
+                        {openSong===song.id && <div className="re-folder-enter ml-3 border-l border-slate-200 bg-slate-50/40">
 
                         <div className="p-4 border-b border-slate-100">
                           <div className="flex justify-between text-xs font-bold mb-2"><span>ŞEFİN NOTLARI</span>{canEdit&&<button onClick={()=>editSongField(song,'note',song.note)}>+ Düzenle</button>}</div>
@@ -1418,11 +1453,54 @@ export default function App() {
           </form>
         )}
 
-        {/* 3. ÜYELER (ŞEF) */}
-        {activeTab === 'members' && isConductor && activeChoir && (
-          <div className="space-y-4">
-            <div className="bg-white rounded-2xl p-4 space-y-2"><h3 className="font-bold">Korist ekle</h3><select className="w-full border rounded p-2" value="" onChange={e=>{const uid=e.target.value;if(uid)mutate(async()=>{checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'}));return await notifyChoir({type:'membership_approved',choir_id:activeChoir.id,target_user_id:uid});},'Korist eklendi.');}}><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}</option>)}</select></div>
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
+        {activeTab === 'members' && isConductor && (
+          <div className="space-y-3">
+            <div className="flex items-center justify-between gap-2"><h2 className="font-bold text-lg text-red-800">Korolarım</h2><button type="button" onClick={()=>setShowCreateChoir(v=>!v)} aria-expanded={showCreateChoir} className="rounded-xl bg-red-700 text-white px-3 py-2 text-sm font-bold">{showCreateChoir?'Vazgeç':'+ Yeni Koro Kur'}</button></div>
+            {showCreateChoir && <div className="bg-white border border-slate-200 rounded-2xl p-4 re-folder-enter"><form onSubmit={handleCreateChoir} className="space-y-2">
+                  <input
+                    required
+                    value={newChoirName}
+                    onChange={(e) => setNewChoirName(e.target.value)}
+                    placeholder="Yeni koro adı..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  />
+                  <input
+                    value={newChoirDesc}
+                    onChange={(e) => setNewChoirDesc(e.target.value)}
+                    placeholder="Kısa açıklama..."
+                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
+                  />
+                  <button type="submit" disabled={busy} className="w-full py-2 rounded-xl bg-red-700 text-white text-xs font-bold">
+                    Yeni Koro Kur
+                  </button>
+                </form></div>}
+            {!activeChoir && <p className="bg-white rounded-xl p-4 text-sm text-slate-600">Henüz koronuz yok. Yeni Koro Kur ile başlayabilirsiniz.</p>}
+            {activeChoir && <div key={activeChoir.id} className="space-y-3">
+              <div className="bg-white rounded-2xl border border-slate-200 p-3 text-sm text-slate-600">{store.songs.filter(s=>s.choirId===activeChoir.id&&!s.archived_at).length} eser · {activeChoir.memberIds.length} korist</div>
+<SettingsAccordion id="members-list" title="Koro Üyeleri" Icon={Users} open={openChoirTool} setOpen={setOpenChoirTool}>            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
+              <h3 className="font-extrabold text-sm text-slate-900">
+                Aktif Koro Üyeleri ({activeChoir.memberIds.length})
+              </h3>
+              {activeChoir.memberIds.map((mId) => {
+                const u = store.users.find((usr) => usr.id === mId);
+                return (
+                  <div key={mId} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
+                    <div>
+                      <div className="text-xs font-bold text-slate-900"><Avatar id={mId} name={u?.name}/> {u?.name || mId}</div>
+                      <div className="text-[11px] text-slate-500">{u?.email || 'Koro Üyesi'}</div>
+                    </div>
+                    <button
+                      onClick={() => handleRemoveMember(activeChoir.id, mId)}
+                      className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold"
+                    >
+                      Çıkar
+                    </button>
+                  </div>
+                );
+              })}
+            </div>
+<div className="border-t border-slate-200 pt-4 mt-3"><h3 className="font-bold text-red-800 flex items-center gap-2"><UserPlus className="w-5 h-5"/> Korist Ekle</h3><p className="text-xs text-slate-600 mt-1 mb-3">Eklenecek koro: <strong>{activeChoir.name}</strong></p><form key={activeChoir.id} className="space-y-2" onSubmit={e=>{e.preventDefault();const uid=new FormData(e.currentTarget).get('member');const candidate=store.users.find(u=>u.id===uid&&u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id));if(!candidate||busy)return;if(!window.confirm(`${candidate.name} adlı korist ${activeChoir.name} korosuna eklensin mi?`))return;mutate(async()=>{checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'}));return await notifyChoir({type:'membership_approved',choir_id:activeChoir.id,target_user_id:uid});},'Korist eklendi.');}}><select name="member" required defaultValue="" className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}{u.username?' (@'+u.username+')':''}</option>)}</select><button type="submit" disabled={busy} className="w-full rounded-xl bg-red-700 text-white p-3 text-sm font-bold disabled:opacity-50">Seçili Koroya Ekle</button><p className="text-xs text-slate-500">Yalnızca kayıtlı, bu koroya üye olmayan koristler listelenir. Bekleyen başvurular ayrı bölümden onaylanır.</p></form></div>
+</SettingsAccordion><SettingsAccordion id="members-requests" title={`Katılım Başvuruları (${activeChoir.pendingRequests.length})`} Icon={UserPlus} open={openChoirTool} setOpen={setOpenChoirTool}>            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
               <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-red-700" />
                 Katılım Talepleri ({activeChoir.pendingRequests.length})
@@ -1455,28 +1533,8 @@ export default function App() {
               )}
             </div>
 
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
-              <h3 className="font-extrabold text-sm text-slate-900">
-                Aktif Koro Üyeleri ({activeChoir.memberIds.length})
-              </h3>
-              {activeChoir.memberIds.map((mId) => {
-                const u = store.users.find((usr) => usr.id === mId);
-                return (
-                  <div key={mId} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                    <div>
-                      <div className="text-xs font-bold text-slate-900"><Avatar id={mId} name={u?.name}/> {u?.name || mId}</div>
-                      <div className="text-[11px] text-slate-500">{u?.email || 'Koro Üyesi'}</div>
-                    </div>
-                    <button
-                      onClick={() => handleRemoveMember(activeChoir.id, mId)}
-                      className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold"
-                    >
-                      Çıkar
-                    </button>
-                  </div>
-                );
-              })}
-            </div>
+</SettingsAccordion><SettingsAccordion id="choir-edit" title="Koro Ayarları" Icon={Folder} open={openChoirTool} setOpen={setOpenChoirTool}><form key={activeChoir.id} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const name=String(data.get('name')||'').trim();if(!name)return;mutate(async()=>checked(await supabase.from('choirs').update({name,description:String(data.get('description')||'').trim()}).eq('id',activeChoir.id).eq('conductor_id',currentUser.id).select().single()),'Koro güncellendi.');}} className="space-y-3"><label className="block text-sm">Koro adı<input name="name" required defaultValue={activeChoir.name} className="w-full border border-slate-200 rounded-xl p-3"/></label><label className="block text-sm">Açıklama<textarea name="description" defaultValue={activeChoir.description||''} className="w-full border border-slate-200 rounded-xl p-3"/></label><button disabled={busy} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold">Kaydet</button></form></SettingsAccordion>{accessibleChoirs.length>1 && <button disabled={busy} onClick={()=>handleDeleteChoir(activeChoir.id)} className="w-full rounded-xl border border-red-200 bg-white text-red-700 p-3 text-sm font-bold">Koroyu Sil</button>}
+            </div>}
           </div>
         )}
 
@@ -1498,9 +1556,7 @@ export default function App() {
                     <p className="text-xs text-slate-500 mt-0.5">{choir.description}</p>
                   </div>
                   {isMember ? (
-                    <span className="px-3 py-1.5 rounded-xl bg-emerald-50 text-emerald-700 text-xs font-bold flex items-center gap-1 shrink-0">
-                      <CheckCircle2 className="w-3.5 h-3.5" /> Üyesiniz
-                    </span>
+                    <div className="shrink-0 space-y-2"><span className="text-emerald-700 text-xs font-bold">Üyesiniz</span><button disabled={busy} onClick={()=>{if(window.confirm("Bu korodan ayrılmak istediğinize emin misiniz?"))handleRemoveMember(choir.id,currentUser.id);}} className="block text-xs text-red-700 border border-red-200 rounded-lg p-2">Korodan Ayrıl</button></div>
                   ) : isPending ? (
                     <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 text-xs font-bold flex items-center gap-1 shrink-0">
                       <Clock className="w-3.5 h-3.5" /> Onay Bekliyor
@@ -1542,6 +1598,10 @@ export default function App() {
                   placeholder="Duyuru mesajınız..."
                   className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
                 />
+                <label className="block text-xs font-semibold text-slate-600">Bitiş tarihi ve saati (isteğe bağlı · Türkiye saati)
+                  <input type="datetime-local" value={annForm.expires} onChange={e=>setAnnForm({...annForm,expires:e.target.value})} className="mt-1 w-full min-w-0 px-3 py-2 rounded-xl border border-slate-200 text-xs"/>
+                  <span className="block mt-1 font-normal text-slate-500">Boş bırakılırsa duyuru silinene kadar kalır.</span>
+                </label>
                 <div className="flex items-center justify-between">
                   <label className="flex items-center gap-2 text-xs font-semibold text-slate-600 cursor-pointer">
                     <input
@@ -1567,9 +1627,9 @@ export default function App() {
                       {ann.pinned && <Pin className="w-3.5 h-3.5 text-red-700" />}
                       <h4 className="font-extrabold text-sm text-slate-900">{ann.title}</h4>
                     </div>
-                    <span className="text-[11px] text-slate-400">{ann.createdAt}</span>
+                    <div className="flex items-center gap-2 shrink-0"><span className="text-[11px] text-slate-400">{ann.createdAt}</span>{isConductor && activeChoir?.conductorId===currentUser.id && <button type="button" disabled={busy} aria-label="Duyuruyu sil" title="Duyuruyu sil" onClick={()=>handleDeleteAnnouncement(ann)} className="p-2 rounded-lg bg-red-50 text-red-700"><Trash2 className="w-4 h-4"/></button>}</div>
                   </div>
-                  <p className="text-xs text-slate-600 leading-relaxed">{ann.body}</p><ReportContent choirId={activeChoir.id} targetId={ann.id} targetType="announcement"/>
+                  <p className="text-xs text-slate-600 leading-relaxed">{ann.body}</p>{ann.expires_at && <p className="text-xs text-red-700">Bitiş: {new Date(ann.expires_at).toLocaleString('tr-TR',{timeZone:'Europe/Istanbul'})}</p>}<ReportContent choirId={activeChoir.id} targetId={ann.id} targetType="announcement"/>
                   <div className="pt-2 border-t border-slate-100 flex items-center justify-between">
                     <span className="text-[11px] text-slate-400 flex items-center gap-1">
                       <Eye className="w-3.5 h-3.5" /> {ann.readBy?.length || 0} korist gördü
@@ -1591,81 +1651,28 @@ export default function App() {
 
         {/* 5. AYARLAR & ÇOKLU KORO & PWA */}
         {activeTab === 'account' && <div className="space-y-4"><h2 className="font-bold text-lg">Hesabım</h2>            <ProfilePhoto key={currentUser.id} user={currentUser} version={avatarVersion} onChange={()=>setAvatarVersion(v=>v+1)}/><AccountDetails key={currentUser.id} user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></div>}
-        {activeTab === 'settings' && (
-          <div className="space-y-4">
-
-            {isConductor && (
-              <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
-                <h3 className="font-extrabold text-sm text-slate-900">Korolarım ({accessibleChoirs.length})</h3>
-                <form onSubmit={handleCreateChoir} className="space-y-2">
-                  <input
-                    required
-                    value={newChoirName}
-                    onChange={(e) => setNewChoirName(e.target.value)}
-                    placeholder="Yeni koro adı..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <input
-                    value={newChoirDesc}
-                    onChange={(e) => setNewChoirDesc(e.target.value)}
-                    placeholder="Kısa açıklama..."
-                    className="w-full px-3 py-2 rounded-xl border border-slate-200 text-xs"
-                  />
-                  <button type="submit" className="w-full py-2 rounded-xl bg-red-700 text-white text-xs font-bold">
-                    + Yeni Koro Oluştur
-                  </button>
-                </form>
-
-                <div className="space-y-2 pt-2">
-                  {accessibleChoirs.map((c) => (
-                    <div key={c.id} className="p-3 rounded-2xl bg-slate-50 border border-slate-200 flex items-center justify-between">
-                      <div>
-                        <div className="text-xs font-bold text-slate-900">{c.name}</div>
-                        <div className="text-[11px] text-slate-500">{c.memberIds.length} üye</div>
-                      </div>
-                      {accessibleChoirs.length > 1 && (
-                        <button
-                          onClick={() => handleDeleteChoir(c.id)}
-                          className="p-1.5 rounded-lg text-red-700 hover:bg-red-100"
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
-                      )}
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-2">
-              <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
-                <ShieldCheck className="w-4 h-4 text-red-700" /> PWA & Bildirim Durumu
-              </h3>
-              <p className="text-xs text-slate-500">
-                Uygulama ikonunuz, manifest dosyanız ve çevrimdışı önbellek servisi hazır durumda.
-              </p>
-              <button
-                onClick={handleInstallPwa}
-                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
-              >
-                Ana Ekrana / Masaüstüne Uygulama Olarak Kur
-              </button>
-              <div className="border-t border-slate-200 pt-3 space-y-2">
-                <h3 className="font-bold text-sm flex items-center gap-2"><Bell className="w-4 h-4 text-red-700"/> Bildirim Ayarları</h3>
-                <p className="text-xs text-slate-600">{activeChoir?.name || 'Koro seçilmedi'} · {pushStatus}</p>
+        {activeTab === 'settings' && (<div className="space-y-3"><h2 className="font-bold text-lg text-slate-900">Ayarlar</h2>
+<SettingsAccordion id="profile" title="Profil" Icon={Users} open={openSetting} setOpen={setOpenSetting}><ProfilePhoto key={currentUser.id} user={currentUser} version={avatarVersion} onChange={()=>setAvatarVersion(v=>v+1)}/><AccountDetails section="profile" user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></SettingsAccordion>
+{!isConductor && <SettingsAccordion id="notifications" title="Bildirimler" Icon={Bell} open={openSetting} setOpen={setOpenSetting}>                <p className="text-xs text-slate-600">{activeChoir?.name || 'Koro seçilmedi'} · {pushStatus}</p>
                 <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('enable')} className="w-full py-2.5 rounded-xl bg-red-700 text-white text-xs font-bold disabled:opacity-50">Bildirimleri Etkinleştir</button>
                 <button disabled={pushBusy || pushStatus !== 'Etkin'} onClick={()=>handlePush('test')} className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold disabled:opacity-50">Test Bildirimi Gönder</button>
                 <button disabled={pushBusy || !activeChoir} onClick={()=>handlePush('disable')} className="w-full py-2.5 rounded-xl border border-red-200 text-red-700 text-xs font-bold disabled:opacity-50">Bu Koro İçin Bildirimleri Kapat</button>
                 {pushBusy && <p className="text-xs">İşlem sürüyor…</p>}
                 {pushMessage && <p role="status" className="text-xs text-slate-700">{pushMessage}</p>}
-              </div>
-            </div>
-          </div>
-        )}
-        {activeTab === 'settings' && currentUser.isAdmin && <ReportAdmin />}
-        {activeTab === 'settings' && <LegalLinks />}
-        {activeTab === 'settings' && <DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/>}
-        {activeTab === 'wall' && <DeveloperSignature />}
+</SettingsAccordion>}
+<SettingsAccordion id="security" title="Güvenlik" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><AccountDetails section="security" user={currentUser} onSaved={values=>setCurrentUser(u=>({...u,...values}))}/></SettingsAccordion>
+{currentUser.isAdmin && <SettingsAccordion id="reports" title="Şikayet Yönetimi" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><ReportAdmin/></SettingsAccordion>}
+<SettingsAccordion id="legal" title="Gizlilik ve Yasal Bilgiler" Icon={ShieldCheck} open={openSetting} setOpen={setOpenSetting}><LegalLinks/></SettingsAccordion>
+<SettingsAccordion id="about" title="Hakkında" Icon={Music} open={openSetting} setOpen={setOpenSetting}><p className="font-bold text-slate-900">RE.duvar</p><p className="text-sm text-slate-600">Çevrimiçi Koro Stüdyosu</p>              <button
+                onClick={handleInstallPwa}
+                className="w-full py-2.5 rounded-xl bg-slate-900 text-white text-xs font-bold"
+              >
+                Ana Ekrana / Masaüstüne Uygulama Olarak Kur
+              </button>
+</SettingsAccordion>
+<SettingsAccordion id="delete" title="Hesabı Sil" Icon={Trash2} open={openSetting} setOpen={setOpenSetting} danger><DeleteAccount key={currentUser.id} onDeleted={()=>{setCurrentUser(null);setActiveTab('wall');}}/></SettingsAccordion>
+</div>)}
+
       </main>
 
       {/* NOTA TAM EKRAN YAKINLAŞTIRMA PENCERESİ */}
