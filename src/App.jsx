@@ -8,6 +8,42 @@ import {
   Folder, FolderOpen, FileAudio, Mic, Guitar, UserPlus, Clock, CheckCircle2, Eye, EyeOff, Video
 } from 'lucide-react';
 
+// Tek sayfalı nota defteri; tam ekran görünümü aynı sayfa seçimini korur.
+function SheetBook({sheets,canEdit,onDownload,onDelete}) {
+  const [index,setIndex]=useState(0), [zoom,setZoom]=useState(1), [full,setFull]=useState(false);
+  const touch=React.useRef(null);
+  const page=Math.min(index,Math.max(0,sheets.length-1));
+  const sh=sheets[page];
+  const move=delta=>{setIndex(i=>Math.max(0,Math.min(sheets.length-1,Math.min(i,sheets.length-1)+delta)));setZoom(1);};
+  useEffect(()=>{setIndex(i=>Math.min(i,Math.max(0,sheets.length-1)));},[sheets.length]);
+  useEffect(()=>{if(!full)return;const previous=document.body.style.overflow;document.body.style.overflow='hidden';const key=e=>{if(e.key==='Escape')setFull(false);if(e.key==='ArrowLeft')move(-1);if(e.key==='ArrowRight')move(1);};window.addEventListener('keydown',key);return()=>{document.body.style.overflow=previous;window.removeEventListener('keydown',key);};},[full,sheets.length]);
+  if(!sh)return null;
+  return <section className={full?'fixed inset-0 z-[9999] bg-white flex flex-col p-2 sm:p-4':'rounded-xl border border-slate-200 bg-white overflow-hidden'} style={full?{paddingTop:'max(8px, env(safe-area-inset-top))',paddingBottom:'max(8px, env(safe-area-inset-bottom))'}:undefined}>
+    <div className="flex flex-wrap items-center justify-between gap-1 p-2 border-b border-slate-200">
+      <span className="text-xs font-bold text-red-800">NOTA DEFTERİ · {page+1}/{sheets.length}</span>
+      <div className="flex items-center gap-1 text-slate-600">
+        <button type="button" aria-label="Küçült" className="p-2" onClick={()=>setZoom(z=>Math.max(1,z-.25))}><ZoomOut size={17}/></button>
+        <button type="button" className="text-xs" onClick={()=>setZoom(1)}>%{Math.round(zoom*100)}</button>
+        <button type="button" aria-label="Büyüt" className="p-2" onClick={()=>setZoom(z=>Math.min(3,z+.25))}><ZoomIn size={17}/></button>
+        <button type="button" aria-label={full?'Tam ekranı kapat':'Tam ekran'} className="p-2" onClick={()=>setFull(v=>!v)}>{full?<X size={19}/>:<span className="text-xl">⛶</span>}</button>
+        <button type="button" aria-label="Notayı indir" className="p-2" onClick={()=>onDownload(sh)}><Download size={17}/></button>
+        {canEdit&&<button type="button" aria-label="Notayı sil" className="p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
+      </div>
+    </div>
+    <div className={full?'flex-1 min-h-0 overflow-auto bg-slate-100 p-1':'overflow-auto bg-slate-100 p-1 sm:p-3'} onTouchStart={e=>{touch.current=e.touches.length===1?{x:e.touches[0].clientX,y:e.touches[0].clientY}:null;}} onTouchEnd={e=>{const t=touch.current;touch.current=null;if(!t||zoom!==1||!e.changedTouches.length)return;const dx=e.changedTouches[0].clientX-t.x,dy=e.changedTouches[0].clientY-t.y;if(Math.abs(dx)>55&&Math.abs(dx)>Math.abs(dy)*1.5)move(dx<0?1:-1);}}>
+      <div key={sh.id||page} className="bg-white rounded-md border border-red-200 shadow-sm mx-auto overflow-hidden" style={{width:`${zoom*100}%`,animation:'reSheetTurn 180ms ease-out'}}>
+        {isPdfSheet(sh)?<><a href={sh.url} target="_blank" rel="noopener noreferrer" className="block text-xs text-red-700 p-2">PDF ayrı aç</a><iframe title={sh.name||'Nota PDF'} src={sh.url} style={{width:'100%',height:full?'75dvh':'65vh',border:0}}/></>:<img src={sh.url} alt={`Nota sayfası ${page+1}`} draggable={false} style={{display:'block',width:'100%',height:'auto',maxWidth:'none'}}/>}
+      </div>
+    </div>
+    <div className="flex items-center justify-between gap-2 p-2 border-t border-slate-200">
+      <button type="button" disabled={page===0} onClick={()=>move(-1)} className="rounded-lg bg-red-800 text-white px-3 py-2 disabled:opacity-30" aria-label="Önceki sayfa">←</button>
+      <span className="text-sm font-bold text-slate-600">{page+1} / {sheets.length}</span>
+      <button type="button" disabled={page===sheets.length-1} onClick={()=>move(1)} className="rounded-lg bg-red-800 text-white px-3 py-2 disabled:opacity-30" aria-label="Sonraki sayfa">→</button>
+    </div>
+    <style>{`@keyframes reSheetTurn{from{opacity:.65;transform:translateX(5px)}to{opacity:1;transform:translateX(0)}}@media(prefers-reduced-motion:reduce){[style*="reSheetTurn"]{animation:none!important}}`}</style>
+  </section>;
+}
+
 // Şifre alanlarında bağımsız göster/gizle kontrolü.
 function PasswordInput({ className = '', ...props }) {
   const [visible, setVisible] = useState(false);
@@ -1169,22 +1205,8 @@ export default function App() {
                         <div className="p-4 border-b border-slate-100">
                           <div className="flex justify-between text-xs font-bold mb-2"><span>NOTA ({song.sheets.length})</span>{uploadControl('sheet','.pdf,.jpg,.jpeg,.png,.webp,.gif')}</div>
                           {!song.sheets.length&&<p className="text-xs text-slate-400">Henüz nota eklenmedi.</p>}
-                            <div className="flex gap-2 overflow-x-auto pb-1">
-                              {song.sheets.map((sh, idx) => (
-                                <div key={sh.id} className="shrink-0 w-28 space-y-1">
-                                {isPdfSheet(sh) ? <button type="button" onClick={()=>{setZoomImage(sh);setZoomLevel(1);}} className="flex flex-col items-center justify-center w-full h-32 rounded-xl border border-red-200 bg-red-50 text-red-700 text-xs font-bold p-2 break-all"><span>PDF</span><span>{sh.name}</span><span>Notayı Aç</span></button> : <button
-                                  onClick={() => { setZoomImage(sh); setZoomLevel(1); }}
-                                  className="relative shrink-0 w-24 h-32 rounded-xl border border-slate-200 overflow-hidden group"
-                                >
-                                  <img src={sh.url} alt={`Sayfa ${idx + 1}`} className="w-full h-full object-cover" />
-                                  <span className="absolute bottom-1 right-1 bg-slate-900/80 text-white text-[10px] px-1.5 py-0.5 rounded">
-                                    S.{idx + 1}
-                                  </span>
-                                </button>}
-                                <div className="flex justify-center gap-2"><button type="button" title="Notayı indir" onClick={()=>downloadSheet(sh)}><Download className="w-4 h-4" /></button>{isConductor && activeChoir?.conductorId===currentUser.id && <button type="button" title="Notayı sil" onClick={()=>handleDeleteSheet(song,sh)}><Trash2 className="w-4 h-4 text-red-700" /></button>}</div>
-                                </div>
-                              ))}
-                            </div>
+                            {!!song.sheets.length && <SheetBook sheets={song.sheets} canEdit={canEdit} onDownload={downloadSheet} onDelete={sh=>handleDeleteSheet(song,sh)} />}
+
                           </div>
 
                         {/* İki Bağımsız Kategori: SES KAYDI ve SAZ KAYDI */}
