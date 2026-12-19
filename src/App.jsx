@@ -158,7 +158,15 @@ const authDeadline = (promise, ms = 12000) => {
 };
 const suspendedMessage = 'Hesabınız askıya alınmıştır. Şifre yenileme ve giriş işlemleri için sistem yöneticisiyle iletişime geçiniz. Destek: burakyol61@gmail.com';
 const isSuspendedError = (error) => error?.code === 'user_banned' || /\buser is banned\b|\buser has been banned\b/i.test(error?.message || '');
-const authErrorMessage = (error, fallback) => isSuspendedError(error) ? suspendedMessage : (fallback || error?.message || 'İşlem başarısız.');
+const isEmailRateLimit = error => ['over_email_send_rate_limit','over_request_rate_limit'].includes(error?.code) || error?.status===429 || /rate limit|too many requests|for security purposes.*seconds/i.test(error?.message||'');
+const authErrorMessage = (error, fallback) => {
+  if(isSuspendedError(error))return suspendedMessage;
+  if(isEmailRateLimit(error))return 'Çok fazla istek gönderildi veya e-posta gönderim sınırına ulaşıldı. Bir süre bekleyip tekrar deneyin. Sorun sürerse yöneticinizle iletişime geçin.';
+  if(error?.code==='email_not_confirmed'||/email (?:address )?(?:is )?not confirmed/i.test(error?.message||''))return 'E-posta adresiniz henüz doğrulanmadı. E-postanızı kontrol edin veya doğrulama e-postasını tekrar gönderin.';
+  if(error?.code==='email_address_not_authorized'||/email address not authorized|email.*not authorized|email address.*not allowed/i.test(error?.message||''))return 'Bu adrese doğrulama e-postası gönderilemiyor. E-posta hizmeti ayarları için yöneticinizle iletişime geçin.';
+  if(/error sending (confirmation|email)|email.*(delivery|sending) failed|smtp/i.test(error?.message||''))return 'E-posta gönderilemedi. Sistem yöneticisiyle iletişime geçin veya daha sonra tekrar deneyin.';
+  return fallback || error?.message || 'İşlem başarısız.';
+};
 const recoveryRedirectError = {code: recoveryParams.get('error_code') || recoveryQuery.get('error_code'), message: recoveryParams.get('error_description') || recoveryQuery.get('error_description')};
 const checked = ({data,error}) => { if(error) throw error; return data; };
 const toUser = async (user) => {
@@ -307,7 +315,7 @@ function ReportAdmin(){
 
 function LegalLinks(){return <section className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3"><h3 className="font-bold text-sm">Yasal Bilgilendirmeler</h3><a className="block py-2 text-sm text-slate-700 underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a><a className="block py-2 text-sm text-slate-700 underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK Aydınlatma Metni</a><a className="block py-2 text-sm text-slate-700 underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a><a className="block py-2 text-sm text-slate-700 underline" href="mailto:burakyol61@gmail.com">İletişim ve Destek</a></section>}
 function DeveloperSignature() {
-  return <footer data-revision="mail-dogrulama-v1" translate="no" lang="en" className="notranslate w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
+  return <footer data-revision="eposta-tekrar-v1" translate="no" lang="en" className="notranslate w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
 }
 
 function DeleteAccount({onDeleted}) {
@@ -833,6 +841,20 @@ export default function App() {
   };
 
   const [authSubmitting, setAuthSubmitting] = useState(false);
+  const [resendUntil,setResendUntil]=useState(0);
+  const [resendSeconds,setResendSeconds]=useState(0);
+  const startResendCooldown=()=>{setResendUntil(Date.now()+60000);setResendSeconds(60);};
+  useEffect(()=>{
+    if(!resendUntil)return;
+    const tick=()=>{
+      const remaining=Math.max(0,Math.ceil((resendUntil-Date.now())/1000));
+      setResendSeconds(remaining);
+      if(!remaining)setResendUntil(0);
+    };
+    tick();
+    const interval=setInterval(tick,1000);
+    return ()=>clearInterval(interval);
+  },[resendUntil]);
   const [recoveryToken, setRecoveryToken] = useState('');
   const [newPasswordForm, setNewPasswordForm] = useState({ password: '', confirmPassword: '' });
 
@@ -857,6 +879,17 @@ export default function App() {
     setAuthFeedback(''); setAuthSubmitting(true);
     const email = authForm.email.trim().toLowerCase();
     try {
+      if(authMode==='resend'){
+        if(Date.now()<resendUntil){
+          setAuthFeedback('Yeni bir e-posta istemeden önce bekleme süresinin dolmasını bekleyin.');
+          return;
+        }
+        const {error}=await supabase.auth.resend({type:'signup',email,options:{emailRedirectTo:REDIRECT_URL}});
+        if(error)throw error;
+        startResendCooldown();
+        setAuthFeedback('İstek alındı. Bu adrese kayıtlı, doğrulanmamış bir hesap varsa doğrulama e-postası gönderilecektir. Gelen kutunuzu ve spam klasörünü kontrol edin.');
+        return;
+      }
       if (authMode === 'reset') {
         const { error } = await supabase.auth.resetPasswordForEmail(email, { redirectTo: RECOVERY_URL });
         if (error) throw error;
@@ -867,7 +900,10 @@ export default function App() {
         const { data, error } = await supabase.auth.signUp({ email, password: authForm.password, options: { emailRedirectTo: REDIRECT_URL, data: { full_name: authForm.name.trim(), requested_role: authPortal } } });
         if (error) throw error;
         if (data.session) await supabase.auth.signOut();
-        setAuthMode('login'); setAuthFeedback(authPortal === 'conductor' ? 'Şef hesabı için yönetici onayı gerekir.' : 'E-posta doğrulamasından sonra giriş yapabilirsiniz.'); return;
+        if(!data.session)startResendCooldown();
+        setAuthForm(form=>({...form,password:''}));
+        setAuthMode('login');
+        setAuthFeedback(authPortal === 'conductor' ? 'Kaydınız için e-posta doğrulaması ve yönetici onayı gerekir. Gelen kutunuzu ve spam klasörünü kontrol edin.' : 'Kayıt isteğiniz alındı. E-posta doğrulamasından sonra giriş yapabilirsiniz. Gelen kutunuzu ve spam klasörünü kontrol edin.'); return;
       }
       setRememberSession(rememberSession);
       const { data, error } = await supabase.auth.signInWithPassword({ email, password: authForm.password });
@@ -883,7 +919,10 @@ export default function App() {
       if (user.role !== authPortal) { await supabase.auth.signOut(); throw new Error('Bu hesap seçilen giriş türü için yetkili değil.'); }
       setAuthForm(form=>({...form,password:''}));
       setCurrentUser(user); setActiveTab(user.role === 'conductor' ? 'wall' : 'choirs');
-    } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { interactiveAuth.current=false;setAuthSubmitting(false); }
+    } catch (err) {
+      if((authMode==='resend'||authMode==='register')&&isEmailRateLimit(err))startResendCooldown();
+      setAuthFeedback(authErrorMessage(err));
+    } finally { interactiveAuth.current=false;setAuthSubmitting(false); }
   };
   if (showAdminPanel && currentUser?.isAdmin) return <AdminPanel onClose={() => setShowAdminPanel(false)} />;
   if (sessionLoading) return <div className="p-8 text-center">Oturum kontrol ediliyor…</div>;
@@ -1145,6 +1184,7 @@ export default function App() {
               <div className="flex items-center justify-between">
                 <button
                   type="button"
+                  disabled={authSubmitting}
                   onClick={async () => { if(authMode==='update_password'){await supabase.auth.signOut();window.location.replace(REDIRECT_URL);return;} setAuthPortal(null); setAuthFeedback(''); }}
                   className="text-xs font-semibold text-slate-500 hover:text-slate-900"
                 >
@@ -1153,6 +1193,7 @@ export default function App() {
                 <span className={`px-2.5 py-0.5 rounded-full text-xs font-bold ${authPortal === 'conductor' ? 'bg-red-100 text-red-800' : 'bg-slate-200 text-slate-800'}`}>
                   {authMode === 'update_password'
                     ? 'Yeni Şifre Belirle'
+                    : authMode === 'resend' ? 'E-posta Doğrulama'
                     : authPortal === 'conductor'
                     ? 'Şef Paneli'
                     : 'Korist Paneli'}
@@ -1220,7 +1261,7 @@ export default function App() {
                     />
                   </div>
 
-                  {authMode !== 'reset' ? (
+                  {!['reset','resend'].includes(authMode) ? (
                     <div>
                       <label htmlFor="auth-password" className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
                       <PasswordInput
@@ -1236,7 +1277,7 @@ export default function App() {
                     </div>
                   ) : (
                     <p className="text-xs text-slate-500 bg-slate-50 p-3 rounded-xl border border-slate-200/80">
-                      Kayıtlı e-posta adresinize Supabase Auth üzerinden şifre sıfırlama bağlantısı gönderilir.
+                      {authMode==='resend'?'Kayıt olduğunuz e-posta adresini girin. Şifre girmenize gerek yok.':'Kayıtlı e-posta adresinize şifre sıfırlama bağlantısı gönderilir.'}
                     </p>
                   )}
                 </>
@@ -1248,14 +1289,14 @@ export default function App() {
               </label>}
 
               {authFeedback && (
-                <div className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-medium">
+                <div role="status" aria-live="polite" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-medium">
                   {authFeedback}
                 </div>
               )}
 
               <button
                 type="submit"
-                disabled={authSubmitting || (authMode==='update_password' && recoveryToken!=='active')}
+                disabled={authSubmitting || (authMode==='update_password' && recoveryToken!=='active') || (authMode==='resend' && resendSeconds>0)}
                 className="w-full py-3 rounded-xl bg-red-700 hover:bg-red-800 disabled:opacity-60 text-white font-bold text-sm shadow-sm transition"
               >
                 {authSubmitting
@@ -1266,25 +1307,29 @@ export default function App() {
                   ? 'Giriş Yap'
                   : authMode === 'register'
                   ? 'Hesap Oluştur'
+                  : authMode === 'resend'
+                  ? (resendSeconds>0 ? `Tekrar göndermek için ${resendSeconds} sn bekleyin` : 'Doğrulama E-postasını Gönder')
                   : 'Sıfırlama Bağlantısı Gönder'}
               </button>
 
-              {authMode !== 'update_password' && <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
+              {['login','register'].includes(authMode)&&<button type="button" disabled={authSubmitting} onClick={()=>{setAuthMode('resend');setAuthFeedback('');setAuthForm(form=>({...form,password:''}));}} className="block w-full text-center text-xs font-semibold text-red-800 hover:underline py-2 disabled:opacity-50">Doğrulama e-postasını tekrar gönder</button>}
+              {authMode==='resend'&&<button type="button" disabled={authSubmitting} onClick={()=>{setAuthMode('login');setAuthFeedback('');}} className="block w-full text-center text-xs text-slate-600 font-semibold hover:text-red-800 py-2">Giriş Yapmaya Dön</button>}
+              {!['update_password','resend'].includes(authMode) && <div className="flex items-center justify-between text-xs text-slate-500 pt-1">
                 {authMode !== 'register' ? (
-                  <button type="button" onClick={() => { setAuthMode('register'); setAuthFeedback(''); }} className="hover:text-red-700 font-semibold">
+                  <button type="button" disabled={authSubmitting} onClick={() => { setAuthMode('register'); setAuthFeedback(''); }} className="hover:text-red-700 font-semibold">
                     Yeni Hesap Oluştur
                   </button>
                 ) : (
-                  <button type="button" onClick={() => { setAuthMode('login'); setAuthFeedback(''); }} className="hover:text-red-700 font-semibold">
+                  <button type="button" disabled={authSubmitting} onClick={() => { setAuthMode('login'); setAuthFeedback(''); }} className="hover:text-red-700 font-semibold">
                     Zaten Hesabım Var
                   </button>
                 )}
                 {authMode !== 'reset' ? (
-                  <button type="button" onClick={() => { setAuthMode('reset'); setAuthFeedback(''); }} className="hover:text-slate-800">
+                  <button type="button" disabled={authSubmitting} onClick={() => { setAuthMode('reset'); setAuthFeedback(''); }} className="hover:text-slate-800">
                     Şifremi Unuttum
                   </button>
                 ) : (
-                  <button type="button" onClick={() => { setAuthMode('login'); setAuthFeedback(''); }} className="hover:text-slate-800 font-semibold">
+                  <button type="button" disabled={authSubmitting} onClick={() => { setAuthMode('login'); setAuthFeedback(''); }} className="hover:text-slate-800 font-semibold">
                     Giriş Yapmaya Dön
                   </button>
                 )}
@@ -1354,7 +1399,7 @@ export default function App() {
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5" /></button>}
             <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex flex-1 sm:flex-initial items-center gap-1.5 sm:gap-2 min-w-0 border-r border-slate-200 pr-1.5 sm:pr-0 mr-0.5 sm:mr-0 sm:border-0" onClick={()=>setActiveTab('account')}>
               <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={54} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
-              <span data-revision="mail-dogrulama-v1" className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
+              <span data-revision="eposta-tekrar-v1" className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
                 {headerIdentity(currentUser).map(item=><span key={item.kind} className={'block w-full truncate max-w-[160px] '+(item.kind==='email'?'text-[11px] sm:text-xs font-semibold text-slate-700':item.kind==='name'?'text-xs sm:text-sm font-normal text-slate-600':'text-[11px] sm:text-xs font-normal text-slate-500')} title={item.label}>{item.label}</span>)}
               </span>
             </button>
