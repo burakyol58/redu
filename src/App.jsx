@@ -1178,7 +1178,7 @@ export default function App() {
       {/* ÜST BAŞLIK ÇUBUĞU */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
         <div className="max-w-3xl mx-auto px-2 sm:px-4 py-1 sm:py-3 flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-2">
-          <div className="relative isolate flex flex-row items-center justify-between sm:justify-start gap-3 sm:gap-2.5 px-5 sm:px-0 shrink-0 w-full sm:w-auto">
+          <div className="relative isolate flex flex-row items-center justify-center sm:justify-start gap-3 sm:gap-2.5 shrink-0 w-full sm:w-auto">
             <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none -z-10 sm:hidden" viewBox="0 0 360 78" preserveAspectRatio="none" fill="none">
               <g stroke="#9f1239" strokeWidth="0.8" opacity="0.10">{[0,1,2,3,4].map(i=><path key={i} d={`M0 ${22+i*6} Q75 ${4+i*6} 180 ${29+i*6} T360 ${22+i*6}`}/>)}</g>
               <g fill="#9f1239" opacity="0.12"><text x="8" y="70" fontSize="53" fontFamily="serif">𝄞</text><text x="113" y="30" fontSize="23">♪</text><text x="285" y="45" fontSize="29">♫</text><text x="338" y="67" fontSize="20">♪</text></g>
@@ -1190,7 +1190,7 @@ export default function App() {
                 className="w-full h-full object-cover scale-115"
               />
             </button>
-            <div className="flex-1 min-w-0 sm:flex-none">
+            <div className="flex-none min-w-0">
               <div className="flex items-center justify-center sm:justify-start gap-1.5">
                 <span className="text-[28px] min-[390px]:text-[30px] leading-tight sm:text-xl tracking-tight text-slate-900 whitespace-nowrap" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
               </div>
