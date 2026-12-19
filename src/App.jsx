@@ -149,6 +149,13 @@ const recoveryEntry = recoveryQuery.get('recovery') === '1' || recoveryParams.ge
 const recoveryHash = recoveryQuery.get('token_hash');
 let recoveryVerification;
 const recoveryError = recoveryParams.has('error') || recoveryQuery.has('error');
+const emailConfirmationEntry = !recoveryEntry && ['signup','email'].includes(recoveryParams.get('type') || recoveryQuery.get('type'));
+const authDeadline = (promise, ms = 12000) => {
+  let timer;
+  return Promise.race([promise, new Promise((_, reject) => {
+    timer = setTimeout(() => reject(new Error('Oturum kontrolü zaman aşımına uğradı. İnternet bağlantınızı kontrol edip tekrar giriş yapın.')), ms);
+  })]).finally(() => clearTimeout(timer));
+};
 const suspendedMessage = 'Hesabınız askıya alınmıştır. Şifre yenileme ve giriş işlemleri için sistem yöneticisiyle iletişime geçiniz. Destek: burakyol61@gmail.com';
 const isSuspendedError = (error) => error?.code === 'user_banned' || /\buser is banned\b|\buser has been banned\b/i.test(error?.message || '');
 const authErrorMessage = (error, fallback) => isSuspendedError(error) ? suspendedMessage : (fallback || error?.message || 'İşlem başarısız.');
@@ -300,7 +307,7 @@ function ReportAdmin(){
 
 function LegalLinks(){return <section className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3"><h3 className="font-bold text-sm">Yasal Bilgilendirmeler</h3><a className="block py-2 text-sm text-slate-700 underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a><a className="block py-2 text-sm text-slate-700 underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK Aydınlatma Metni</a><a className="block py-2 text-sm text-slate-700 underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a><a className="block py-2 text-sm text-slate-700 underline" href="mailto:burakyol61@gmail.com">İletişim ve Destek</a></section>}
 function DeveloperSignature() {
-  return <footer data-revision="sef-profil-v2" translate="no" lang="en" className="notranslate w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
+  return <footer data-revision="mail-dogrulama-v1" translate="no" lang="en" className="notranslate w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
 }
 
 function DeleteAccount({onDeleted}) {
@@ -437,6 +444,8 @@ export default function App() {
   transferSession.current=currentUser?.id||null;
   const [avatarVersion,setAvatarVersion]=useState(0);
   const [sessionLoading, setSessionLoading] = useState(true);
+  const authAttempt = React.useRef(0);
+  const interactiveAuth = React.useRef(false);
   const [authPortal, setAuthPortal] = useState(recoveryEntry ? 'chorister' : null); // null | 'conductor' | 'chorister'
   const [authMode, setAuthMode] = useState(recoveryEntry ? 'update_password' : 'login');
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
@@ -477,46 +486,130 @@ export default function App() {
   const [annForm, setAnnForm] = useState({ title: '', body: '', pinned: false, expires: '' });
 
   useEffect(() => {
-    let alive=true; let revision=0; let recovering=recoveryEntry;
+    let alive=true, revision=0, recovering=recoveryEntry, booting=true;
+    const finishLoading=()=>{
+      booting=false;
+      clearTimeout(startupTimer);
+      setSessionLoading(false);
+    };
+    const startupTimer=setTimeout(()=>{
+      if(!alive||!booting)return;
+      ++revision;
+      setAuthFeedback('Oturum kontrolü tamamlanamadı. İnternet bağlantınızı kontrol edip tekrar giriş yapın.');
+      finishLoading();
+    },15000);
+    const clearUser=()=>{
+      setCurrentUser(null);setStore(INITIAL_DATA);setShowAdminPanel(false);
+      setAuthForm(form=>({...form,password:''}));
+    };
+    // Supabase'in auth callback'i içinde başka bir auth isteği beklenmez.
+    // Yalnızca gerçekten işlenen olaylar mevcut oturum kontrolünü geçersiz kılar.
+    const syncSession=(event)=>{
+      if(interactiveAuth.current || recovering)return;
+      const ticket=++revision, attempt=authAttempt.current;
+      const valid=()=>alive&&ticket===revision&&attempt===authAttempt.current&&!interactiveAuth.current&&!recovering;
+      setTimeout(async()=>{
+        if(!valid())return;
+        try{
+          // Yerel oturumu oku; başka bir sekmenin yayınladığı tokenı kullanma.
+          const {data,error}=await authDeadline(supabase.auth.getSession());
+          if(!valid())return;
+          if(error)throw error;
+          const session=data?.session;
+          if(!session?.user){
+            clearUser();
+            if(recoveryError||emailConfirmationEntry){
+              setAuthFeedback(authErrorMessage(recoveryRedirectError,'E-posta doğrulama bağlantısı geçersiz veya süresi dolmuş olabilir. Giriş yapmayı deneyin; gerekirse yeni doğrulama bağlantısı isteyin.'));
+            }
+            return;
+          }
+          let user;
+          // Yeni kayıt sırasında profil henüz hazır değilse kısa süre tekrar dene.
+          for(let i=0;i<3;i++){
+            try{user=await authDeadline(toUser(session.user));break;}
+            catch(error){
+              if(!valid())return;
+              if(!emailConfirmationEntry||i===2||error?.code!=='PGRST116')throw error;
+              await new Promise(resolve=>setTimeout(resolve,400*(i+1)));
+              if(!valid())return;
+            }
+          }
+          if(!valid())return;
+          if(!['conductor','chorister'].includes(user.role)){
+            clearUser();setAuthFeedback('Hesabınız için geçerli bir giriş yetkisi bulunamadı.');return;
+          }
+          // E-posta doğrulaması da manuel şef girişiyle aynı onay kuralına uyar.
+          if(user.role==='conductor'&&['pending','rejected'].includes(user.conductorRequest)){
+            clearUser();
+            setAuthPortal('conductor');setAuthMode('login');
+            setAuthFeedback(user.conductorRequest==='pending'?'Şeflik başvurunuz yönetici onayı bekliyor.':'Şeflik başvurunuz reddedildi.');
+            finishLoading();
+            await authDeadline(supabase.auth.signOut({scope:'local'}));
+            return;
+          }
+          if(booting)setActiveTab(user.role==='conductor'?'wall':'choirs');
+          setCurrentUser(user);setAuthFeedback('');
+        }catch(error){
+          if(valid()){
+            clearUser();
+            setAuthFeedback(authErrorMessage(error,'Oturumunuz açılamadı. İnternet bağlantınızı kontrol edip tekrar giriş yapın.'));
+          }
+        }finally{
+          if(valid())finishLoading();
+        }
+      },0);
+    };
     const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{
-      const ticket=++revision;
-      if(event==='PASSWORD_RECOVERY'){recovering=true;setAuthFeedback('');setRecoveryToken('active');setAuthPortal('chorister');setAuthMode('update_password');setCurrentUser(null);setSessionLoading(false);return;}
+      if(!alive)return;
+      if(event==='PASSWORD_RECOVERY'){
+        ++revision;recovering=true;setAuthFeedback('');setRecoveryToken('active');setAuthPortal('chorister');setAuthMode('update_password');setCurrentUser(null);finishLoading();return;
+      }
       if(event==='SIGNED_OUT'){
+        if(interactiveAuth.current)return;
+        const ticket=++revision, attempt=authAttempt.current;
         setTimeout(async()=>{
-          const {data}=await supabase.auth.getSession();
-          if(!alive||ticket!==revision||data?.session)return;
-          recovering=false;setCurrentUser(null);setStore(INITIAL_DATA);setShowAdminPanel(false);
-          setAuthForm(form=>({...form,password:''}));setSessionLoading(false);
+          const valid=()=>alive&&ticket===revision&&attempt===authAttempt.current&&!interactiveAuth.current;
+          try{
+            if(!valid())return;
+            const {data,error}=await authDeadline(supabase.auth.getSession());
+            if(!valid())return;
+            if(error)throw error;
+            if(data?.session)return;
+            recovering=false;clearUser();
+          }catch(error){
+            if(valid()){
+              recovering=false;clearUser();setAuthFeedback(authErrorMessage(error,'Oturum kontrol edilemedi. Tekrar giriş yapın.'));
+            }
+          }finally{if(valid())finishLoading();}
         },0);
         return;
       }
       if(recovering){
         if(event==='INITIAL_SESSION' && !recoveryHash){
-          setSessionLoading(false);
+          finishLoading();
           if(recoveryError || !session) setAuthFeedback(authErrorMessage(recoveryRedirectError, 'Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.'));
           else setAuthFeedback('Bağlantı doğrulaması bekleniyor. Açılmazsa yeni bağlantı isteyin.');
         }
         return;
       }
-      if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED') setTimeout(async()=>{
-        try {const localSession=event==='INITIAL_SESSION'?session:(await supabase.auth.getSession()).data?.session;const u=localSession?.user?await toUser(localSession.user):null;if(alive&&ticket===revision)setCurrentUser(u);}
-        catch(e){if(alive&&ticket===revision)setAuthFeedback(e.message);}
-        finally{if(alive&&ticket===revision)setSessionLoading(false);}
-      },0);
+      if(event==='INITIAL_SESSION'||event==='SIGNED_IN'||event==='TOKEN_REFRESHED')syncSession(event);
     });
+    // INITIAL_SESSION, SIGNED_IN'den önce veya sonra gelebilir. İkisi de
+    // aynı güvenli akışa girer; SIGNED_IN artık yüklemeyi yarıda bırakmaz.
+    if(!recoveryEntry)syncSession('STARTUP');
     if(recoveryEntry && recoveryHash){
       if(!recoveryVerification){
         window.history.replaceState(null,'',RECOVERY_URL);
         recoveryVerification=supabase.auth.verifyOtp({token_hash:recoveryHash,type:'recovery'});
       }
-      recoveryVerification.then(({data,error})=>{
+      authDeadline(recoveryVerification).then(({data,error})=>{
         if(!alive)return;
-        setSessionLoading(false);
+        finishLoading();
         if(error || !data?.session){setRecoveryToken('');setAuthFeedback(authErrorMessage(error, 'Sıfırlama bağlantısı geçersiz veya süresi dolmuş. Yeni bağlantı isteyin.'));return;}
         setRecoveryToken('active');setAuthFeedback('');setCurrentUser(null);setAuthMode('update_password');
-      }).catch(error=>{if(alive){setSessionLoading(false);setAuthFeedback(authErrorMessage(error, 'Bağlantı doğrulanamadı. Yeni bağlantı isteyin.'));}});
+      }).catch(error=>{if(alive){finishLoading();setAuthFeedback(authErrorMessage(error, 'Bağlantı doğrulanamadı. Yeni bağlantı isteyin.'));}});
     }
-    return ()=>{alive=false;listener.subscription.unsubscribe();};
+    return ()=>{alive=false;clearTimeout(startupTimer);listener.subscription.unsubscribe();};
   },[]);
   useEffect(()=>{
     if(!currentUser){setStore(INITIAL_DATA);return;}
@@ -758,7 +851,10 @@ export default function App() {
     } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { setAuthSubmitting(false); }
   };
   const handleAuthSubmit = async (e) => {
-    e.preventDefault(); setAuthFeedback(''); setAuthSubmitting(true);
+    e.preventDefault();
+    if(interactiveAuth.current)return;
+    interactiveAuth.current=true; ++authAttempt.current;
+    setAuthFeedback(''); setAuthSubmitting(true);
     const email = authForm.email.trim().toLowerCase();
     try {
       if (authMode === 'reset') {
@@ -787,7 +883,7 @@ export default function App() {
       if (user.role !== authPortal) { await supabase.auth.signOut(); throw new Error('Bu hesap seçilen giriş türü için yetkili değil.'); }
       setAuthForm(form=>({...form,password:''}));
       setCurrentUser(user); setActiveTab(user.role === 'conductor' ? 'wall' : 'choirs');
-    } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { setAuthSubmitting(false); }
+    } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { interactiveAuth.current=false;setAuthSubmitting(false); }
   };
   if (showAdminPanel && currentUser?.isAdmin) return <AdminPanel onClose={() => setShowAdminPanel(false)} />;
   if (sessionLoading) return <div className="p-8 text-center">Oturum kontrol ediliyor…</div>;
@@ -1004,6 +1100,7 @@ export default function App() {
 
           {!authPortal ? (
             <div className="p-6 space-y-3">
+              {authFeedback&&<div role="alert" className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-medium">{authFeedback}</div>}
               <p className="text-xs font-semibold uppercase tracking-wider text-slate-400 text-center mb-2">
                 Giriş Türünü Seçin
               </p>
@@ -1257,7 +1354,7 @@ export default function App() {
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5" /></button>}
             <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex flex-1 sm:flex-initial items-center gap-1.5 sm:gap-2 min-w-0 border-r border-slate-200 pr-1.5 sm:pr-0 mr-0.5 sm:mr-0 sm:border-0" onClick={()=>setActiveTab('account')}>
               <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={54} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
-              <span data-revision="sef-profil-v2" className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
+              <span data-revision="mail-dogrulama-v1" className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
                 {headerIdentity(currentUser).map(item=><span key={item.kind} className={'block w-full truncate max-w-[160px] '+(item.kind==='email'?'text-[11px] sm:text-xs font-semibold text-slate-700':item.kind==='name'?'text-xs sm:text-sm font-normal text-slate-600':'text-[11px] sm:text-xs font-normal text-slate-500')} title={item.label}>{item.label}</span>)}
               </span>
             </button>
