@@ -1201,10 +1201,10 @@ export default function App() {
             </div>
           </div>
 
-          <div className="flex items-center justify-center sm:justify-end gap-0.5 sm:gap-2 min-w-0 w-fit max-w-full sm:w-auto sm:flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm px-2 py-1 sm:border-0 sm:shadow-none sm:bg-transparent sm:p-0">
+          <div className="flex items-center justify-between sm:justify-end gap-0.5 sm:gap-2 min-w-0 w-full max-w-full sm:w-auto sm:flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm px-2 py-1 sm:border-0 sm:shadow-none sm:bg-transparent sm:p-0">
             <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>}
-            <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex items-center gap-1.5 sm:gap-2 min-w-0 border-r border-slate-200 pr-1.5 sm:pr-0 mr-0.5 sm:mr-0 sm:border-0" onClick={()=>setActiveTab('account')}>
+            <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex flex-1 sm:flex-initial items-center gap-1.5 sm:gap-2 min-w-0 border-r border-slate-200 pr-1.5 sm:pr-0 mr-0.5 sm:mr-0 sm:border-0" onClick={()=>setActiveTab('account')}>
               <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={54} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
               <span className="flex flex-col items-start gap-0.5 text-left min-w-0"><span className="text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[100px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[100px] sm:max-w-none">@{currentUser.username}</span>}</span>
             </button>
