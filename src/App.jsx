@@ -1177,35 +1177,35 @@ export default function App() {
     <div style={STAFF_BG_STYLE} className="app-shell min-h-screen pb-24">
       {/* ÜST BAŞLIK ÇUBUĞU */}
       <header className="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-slate-200/80">
-        <div className="max-w-3xl mx-auto px-2 sm:px-4 py-2 sm:py-3 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-2">
-          <div className="relative isolate flex flex-col sm:flex-row items-center gap-1 sm:gap-2.5 shrink-0 w-full sm:w-auto">
-            <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none -z-10 sm:hidden" viewBox="0 0 360 125" preserveAspectRatio="none" fill="none">
-              <g stroke="#9f1239" strokeWidth="0.8" opacity="0.10">{[0,1,2,3,4].map(i=><path key={i} d={`M0 ${42+i*7} Q75 ${8+i*7} 180 ${48+i*7} T360 ${42+i*7}`}/>)}</g>
-              <g fill="#9f1239" opacity="0.12"><text x="14" y="91" fontSize="70" fontFamily="serif">𝄞</text><text x="84" y="46" fontSize="29">♪</text><text x="272" y="63" fontSize="35">♫</text><text x="325" y="91" fontSize="28">♪</text></g>
+        <div className="max-w-3xl mx-auto px-2 sm:px-4 py-1 sm:py-3 flex flex-col sm:flex-row items-center justify-between gap-1 sm:gap-2">
+          <div className="relative isolate flex flex-row items-center justify-between sm:justify-start gap-3 sm:gap-2.5 px-5 sm:px-0 shrink-0 w-full sm:w-auto">
+            <svg aria-hidden="true" className="absolute inset-0 w-full h-full pointer-events-none -z-10 sm:hidden" viewBox="0 0 360 78" preserveAspectRatio="none" fill="none">
+              <g stroke="#9f1239" strokeWidth="0.8" opacity="0.10">{[0,1,2,3,4].map(i=><path key={i} d={`M0 ${22+i*6} Q75 ${4+i*6} 180 ${29+i*6} T360 ${22+i*6}`}/>)}</g>
+              <g fill="#9f1239" opacity="0.12"><text x="8" y="70" fontSize="53" fontFamily="serif">𝄞</text><text x="113" y="30" fontSize="23">♪</text><text x="285" y="45" fontSize="29">♫</text><text x="338" y="67" fontSize="20">♪</text></g>
             </svg>
-            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-20 h-20 sm:w-14 sm:h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
+            <button type="button" onClick={() => window.location.reload()} title="Sayfayı Yenile" aria-label="Sayfayı Yenile" className="w-[74px] h-[74px] sm:w-14 sm:h-14 rounded-full border-2 border-slate-200 overflow-hidden shadow-xs bg-white shrink-0 cursor-pointer focus-visible:outline focus-visible:outline-2 focus-visible:outline-red-700">
               <img
                 src="/icons/icon-192.png"
                 alt="REduvar"
                 className="w-full h-full object-cover scale-115"
               />
             </button>
-            <div>
+            <div className="flex-1 min-w-0 sm:flex-none">
               <div className="flex items-center justify-center sm:justify-start gap-1.5">
-                <span className="text-[26px] leading-tight sm:text-xl tracking-tight text-slate-900" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
+                <span className="text-[28px] min-[390px]:text-[30px] leading-tight sm:text-xl tracking-tight text-slate-900 whitespace-nowrap" aria-label="RE.duvar"><span className="font-extrabold">RE</span><span className="text-red-700 font-extrabold">.</span><span className="font-medium">duvar</span></span>
               </div>
-              <div className="text-[13px] sm:text-[11px] text-slate-500 flex items-center justify-center sm:justify-start gap-1">
+              <div className="text-[12px] sm:text-[11px] text-slate-500 flex items-center justify-center sm:justify-start gap-1 whitespace-nowrap">
                 {isOnline ? <Wifi className="w-3 h-3 text-emerald-600" /> : <WifiOff className="w-3 h-3 text-amber-600" />}
                 <span>{isOnline ? 'Çevrimiçi Stüdyo' : 'Çevrimdışı'}</span>
               </div>
             </div>
           </div>
 
-          <div className="flex items-center justify-center sm:justify-end gap-0.5 sm:gap-2 min-w-0 w-fit max-w-full sm:w-auto sm:flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm px-2 py-2 sm:border-0 sm:shadow-none sm:bg-transparent sm:p-0">
+          <div className="flex items-center justify-center sm:justify-end gap-0.5 sm:gap-2 min-w-0 w-fit max-w-full sm:w-auto sm:flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm px-2 py-1 sm:border-0 sm:shadow-none sm:bg-transparent sm:p-0">
             <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>}
-            <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex items-center gap-2 min-w-0 border-r border-slate-200 pr-2 mr-1 sm:border-0 sm:pr-0 sm:mr-0" onClick={()=>setActiveTab('account')}>
-              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={56} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
+            <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex items-center gap-1.5 sm:gap-2 min-w-0 border-r border-slate-200 pr-1.5 sm:pr-0 mr-0.5 sm:mr-0 sm:border-0" onClick={()=>setActiveTab('account')}>
+              <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={54} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
               <span className="flex flex-col items-start gap-0.5 text-left min-w-0"><span className="text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[100px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[100px] sm:max-w-none">@{currentUser.username}</span>}</span>
             </button>
             <button type="button" onClick={()=>{if(!isConductor){const next=accessibleChoirs.find(c=>store.announcements.some(a=>a.choirId===c.id&&(!a.expires_at||Date.parse(a.expires_at)>Date.now())&&!a.readBy?.includes(currentUser.id)));if(next)setSelectedChoirId(next.id);}setActiveTab('announcements');}} title="Duyurular" aria-label={unreadCount ? `Duyurular, ${unreadCount} okunmamış` : 'Duyurular'} aria-pressed={activeTab==='announcements'} className={`relative p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='announcements'?'bg-red-50 text-[#a43b43]':'text-slate-600 hover:bg-slate-100'}`}><Bell className="w-[22px] h-[22px] sm:w-5 sm:h-5"/>{!isConductor&&unreadCount>0&&<span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">{unreadCount>99?'99+':unreadCount}</span>}</button>
@@ -1217,7 +1217,7 @@ export default function App() {
       <nav key="static-navigation-v3" translate="no" className="bg-white/95 border-t border-slate-200">
         <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800;900&display=swap');
 `}</style>
-        <div className={`max-w-3xl mx-auto py-2 px-2 grid ${isConductor ? 'grid-cols-4' : 'grid-cols-3'}`}>
+        <div className={`max-w-3xl mx-auto py-1 sm:py-2 px-2 grid ${isConductor ? 'grid-cols-4' : 'grid-cols-3'}`}>
           {navItems.map((item) => {
             const paths = {wall:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',members:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-4',archive:'M3 6h7l2 3h9v11H3z',announcements:'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9 M10 21h4',apps:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M8 12l3 3 5-6'};
             paths.choirs=paths.members;
@@ -1227,7 +1227,7 @@ export default function App() {
                 key={item.id}
                 type="button" aria-current={active ? "page" : undefined}
                 onClick={() => setActiveTab(item.id)}
-                className={`relative flex flex-1 min-w-0 h-16 sm:h-14 flex-col items-center justify-center pt-1 pb-2 rounded-none transition border-r border-slate-200 last:border-r-0 sm:border-r-0 ${
+                className={`relative flex flex-1 min-w-0 h-12 sm:h-14 flex-col items-center justify-center pt-0.5 sm:pt-1 pb-1 sm:pb-2 rounded-none transition border-r border-slate-200 last:border-r-0 sm:border-r-0 ${
                   active ? 'text-[#a43b43]' : 'text-[#526174] hover:text-[#435267]'
                 }`}
               >
@@ -1239,7 +1239,7 @@ export default function App() {
                     </span>
                   )}
                 </div>
-                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-1 text-[13px] min-[390px]:text-[14px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolar"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
+                <span style={{fontFamily: "'Playfair Display', Georgia, 'Times New Roman', serif", fontStyle: "normal", fontWeight: 900}} className="mt-0.5 sm:mt-1 text-[13px] min-[390px]:text-[14px] sm:text-[15px] leading-tight text-center whitespace-nowrap"><span className="sm:hidden">{(({add:"Ekle",archive:"Arşiv",apps:"Araçlar",choirs:"Korolar"})[item.id] || item.label).toLocaleUpperCase('tr-TR')}</span><span className="hidden sm:inline">{item.label.toLocaleUpperCase('tr-TR')}</span></span>
                 <span aria-hidden="true" className={`absolute bottom-0 inset-x-1 h-[3px] rounded-full ${active ? "bg-[#a43b43]" : "bg-transparent"}`} />
               </button>
             );
