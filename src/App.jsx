@@ -224,11 +224,39 @@ function Avatar({id,name,size=36,version=0}) {
  const initials=(name||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toLocaleUpperCase('tr');
  return <span className="inline-flex rounded-full bg-red-100 text-red-800 font-bold items-center justify-center overflow-hidden shrink-0 align-middle" style={{width:size,height:size}}>{url?<img src={url} alt={name||'Profil'} className="w-full h-full object-cover" onError={()=>setUrl('')}/>:initials}</span>;
 }
+// Şef panelinde aynı kimlik bilgisi ikinci kez gösterilmez.
+const profileIdentityKey = value => String(value || '').trim().replace(/^@/, '').normalize('NFKC').toLowerCase();
+function profileIdentity(user) {
+  const entries = [
+    {kind:'email', label:(user.email || '').split('@')[0]},
+    {kind:'name', label:user.name || ''},
+    {kind:'username', label:user.username ? '@'+String(user.username).replace(/^@/,'') : ''}
+  ].filter(item=>profileIdentityKey(item.label));
+  if(user.role!=='conductor') return entries;
+  const seen=new Set();
+  return entries.filter(item=>{
+    const key=profileIdentityKey(item.label);
+    if(seen.has(key))return false;
+    seen.add(key);return true;
+  });
+}
+// Şef üst menüsü: yalnızca e-posta ön eki ve kullanıcı adı.
+function headerIdentity(user) {
+  if(user.role!=='conductor')return profileIdentity(user);
+  const emailHandle=String(user.email||'').split('@')[0].trim();
+  const username=String(user.username||'').trim().replace(/^@+/,'');
+  const primary=emailHandle || String(user.name||'').trim();
+  const rows=primary?[{kind:emailHandle?'email':'name',label:primary}]:[];
+  if(username && profileIdentityKey(username)!==profileIdentityKey(primary)){
+    rows.push({kind:'username',label:'@'+username});
+  }
+  return rows;
+}
 function ProfilePhoto({user,onChange,version}) {
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const change=async(file)=>{if(!file||busy)return;setBusy(true);setMessage('');let objectUrl;try{if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024)throw new Error('JPG, PNG veya WebP seçin (en fazla 15 MB).');objectUrl=URL.createObjectURL(file);const img=new Image();img.src=objectUrl;await img.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const side=Math.min(img.width,img.height);canvas.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,512,512);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.85));if(!blob)throw new Error('Fotoğraf işlenemedi.');checked(await supabase.storage.from('profile-photos').upload(`${user.id}/avatar.jpg`,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'0'}));onChange();setMessage('Profil fotoğrafı kaydedildi.');}catch(e){setMessage(e.message);}finally{if(objectUrl)URL.revokeObjectURL(objectUrl);setBusy(false);}};
  const remove=async()=>{if(busy||!window.confirm('Profil fotoğrafı kaldırılsın mı?'))return;setBusy(true);try{checked(await supabase.storage.from('profile-photos').remove([`${user.id}/avatar.jpg`]));onChange();setMessage('Fotoğraf kaldırıldı.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
- return <section className="bg-white rounded-3xl p-4 border space-y-3 text-center"><h3 className="font-bold">Profil</h3><Avatar id={user.id} name={user.name} size={100} version={version}/><p className="font-bold">{user.name}</p>{user.email&&<p className="text-sm text-slate-600 break-all">{user.email.split('@')[0]}</p>}{user.username&&<p className="text-xs text-slate-500 break-all">@{user.username}</p>}<label className="block bg-red-700 text-white rounded-xl p-3 cursor-pointer">{busy?'İşleniyor…':'Profil Fotoğrafı Yükle / Değiştir'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';change(file);}}/></label><button disabled={busy} onClick={remove} className="text-sm text-red-700">Fotoğrafı Kaldır</button>{message&&<p role="status" className="text-sm">{message}</p>}</section>;
+ return <section className="bg-white rounded-3xl p-4 border space-y-3 text-center"><h3 className="font-bold">Profil</h3><Avatar id={user.id} name={user.name} size={100} version={version}/>{profileIdentity(user).sort((a,b)=>({name:0,email:1,username:2}[a.kind]-({name:0,email:1,username:2}[b.kind]))).map(item=><p key={item.kind} className={item.kind==='name'?'font-bold break-words':item.kind==='email'?'text-sm text-slate-600 break-all':'text-xs text-slate-500 break-all'}>{item.label}</p>)}<label className="block bg-red-700 text-white rounded-xl p-3 cursor-pointer">{busy?'İşleniyor…':'Profil Fotoğrafı Yükle / Değiştir'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';change(file);}}/></label><button disabled={busy} onClick={remove} className="text-sm text-red-700">Fotoğrafı Kaldır</button>{message&&<p role="status" className="text-sm">{message}</p>}</section>;
 }
 function Attendance({choir,user,users}) {
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
@@ -272,7 +300,7 @@ function ReportAdmin(){
 
 function LegalLinks(){return <section className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3"><h3 className="font-bold text-sm">Yasal Bilgilendirmeler</h3><a className="block py-2 text-sm text-slate-700 underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a><a className="block py-2 text-sm text-slate-700 underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK Aydınlatma Metni</a><a className="block py-2 text-sm text-slate-700 underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a><a className="block py-2 text-sm text-slate-700 underline" href="mailto:burakyol61@gmail.com">İletişim ve Destek</a></section>}
 function DeveloperSignature() {
-  return <footer className="w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
+  return <footer data-revision="sef-profil-v2" translate="no" lang="en" className="notranslate w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
 }
 
 function DeleteAccount({onDeleted}) {
@@ -559,8 +587,10 @@ export default function App() {
     navigator.serviceWorker.addEventListener('controllerchange', onControllerChange);
 
     navigator.serviceWorker
-      .register('/sw.js')
+      .register('/sw.js', {updateViaCache:'none'})
       .then((reg) => {
+        if(!reg)return;
+        reg.update().catch(()=>{});
         if (reg.waiting) {
           setWaitingWorker(reg.waiting);
         }
@@ -1227,10 +1257,8 @@ export default function App() {
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5" /></button>}
             <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex flex-1 sm:flex-initial items-center gap-1.5 sm:gap-2 min-w-0 border-r border-slate-200 pr-1.5 sm:pr-0 mr-0.5 sm:mr-0 sm:border-0" onClick={()=>setActiveTab('account')}>
               <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={54} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
-              <span className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
-                {currentUser.email&&<span className="block w-full text-[11px] sm:text-xs font-semibold text-slate-700 truncate max-w-[160px]" title={currentUser.email.split('@')[0]}>{currentUser.email.split('@')[0]}</span>}
-                <span className="block w-full text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[160px]" title={currentUser.name}>{currentUser.name}</span>
-                {currentUser.username&&<span className="block w-full text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[160px]" title={'@'+currentUser.username}>@{currentUser.username}</span>}
+              <span data-revision="sef-profil-v2" className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
+                {headerIdentity(currentUser).map(item=><span key={item.kind} className={'block w-full truncate max-w-[160px] '+(item.kind==='email'?'text-[11px] sm:text-xs font-semibold text-slate-700':item.kind==='name'?'text-xs sm:text-sm font-normal text-slate-600':'text-[11px] sm:text-xs font-normal text-slate-500')} title={item.label}>{item.label}</span>)}
               </span>
             </button>
             <button type="button" onClick={()=>{if(!isConductor){const next=accessibleChoirs.find(c=>store.announcements.some(a=>a.choirId===c.id&&(!a.expires_at||Date.parse(a.expires_at)>Date.now())&&!a.readBy?.includes(currentUser.id)));if(next)setSelectedChoirId(next.id);}setActiveTab('announcements');}} title="Duyurular" aria-label={unreadCount ? `Duyurular, ${unreadCount} okunmamış` : 'Duyurular'} aria-pressed={activeTab==='announcements'} className={`relative p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='announcements'?'bg-red-50 text-[#a43b43]':'text-slate-600 hover:bg-slate-100'}`}><Bell className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5"/>{!isConductor&&unreadCount>0&&<span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">{unreadCount>99?'99+':unreadCount}</span>}</button>
@@ -1714,11 +1742,8 @@ export default function App() {
               })}
             </div>
 <div className="border-t border-slate-200 pt-4 mt-3"><h3 className="font-bold text-red-800 flex items-center gap-2"><UserPlus className="w-5 h-5"/> Korist Ekle</h3><p className="text-xs text-slate-600 mt-1 mb-3">Eklenecek koro: <strong>{activeChoir.name}</strong></p><form key={activeChoir.id} className="space-y-2" onSubmit={e=>{e.preventDefault();const uid=new FormData(e.currentTarget).get('member');const candidate=store.users.find(u=>u.id===uid&&u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id));if(!candidate||busy)return;if(!window.confirm(`${candidate.name} adlı korist ${activeChoir.name} korosuna eklensin mi?`))return;mutate(async()=>{checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'}));return await notifyChoir({type:'membership_approved',choir_id:activeChoir.id,target_user_id:uid});},'Korist eklendi.');}}><select name="member" required defaultValue="" className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}{u.username?' (@'+u.username+')':''}</option>)}</select><button type="submit" disabled={busy} className="w-full rounded-xl bg-red-700 text-white p-3 text-sm font-bold disabled:opacity-50">Seçili Koroya Ekle</button><p className="text-xs text-slate-500">Yalnızca kayıtlı, bu koroya üye olmayan koristler listelenir. Bekleyen başvurular ayrı bölümden onaylanır.</p></form></div>
-</SettingsAccordion><SettingsAccordion id="members-requests" title={`Katılım Başvuruları (${activeChoir.pendingRequests.length})`} Icon={UserPlus} open={openChoirTool} setOpen={setOpenChoirTool}>            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
-              <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-2">
-                <UserPlus className="w-4 h-4 text-red-700" />
-                Katılım Talepleri ({activeChoir.pendingRequests.length})
-              </h3>
+</SettingsAccordion><SettingsAccordion id="members-requests" title={`Katılım Başvuruları (${activeChoir.pendingRequests.length})`} Icon={UserPlus} open={openChoirTool} setOpen={setOpenChoirTool}>
+            <div className="space-y-2">
               {activeChoir.pendingRequests.length === 0 ? (
                 <p className="text-xs text-slate-400">Bekleyen üyelik talebi bulunmuyor.</p>
               ) : (
