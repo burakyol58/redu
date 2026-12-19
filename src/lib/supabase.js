@@ -1,11 +1,46 @@
 import { createClient } from '@supabase/supabase-js';
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL || 'https://yqwgmgqpjzdzshiiceuz.supabase.co';
-const supabaseAnonKey = import.meta.env.VITE_SUPABASE_ANON_KEY || 'sb_publishable_xJ1UlRgVJFOJOSEoWluhRA_DQyhjTqY';
+// RE.duvar'ın mevcut projesi. Boş, tırnaklı veya hatalı GitHub
+// ortam değişkenlerinin uygulamanın başlangıcını durdurmasını önler.
+const projectUrl = 'https://yqwgmgqpjzdzshiiceuz.supabase.co';
+const projectRef = 'yqwgmgqpjzdzshiiceuz';
+const projectPublishableKey = 'sb_publishable_xJ1UlRgVJFOJOSEoWluhRA_DQyhjTqY';
+
+const clean = value => typeof value === 'string'
+  ? value.trim().replace(/^([\"'])([\s\S]*)\1$/, '$2').trim()
+  : '';
+
+const resolveProjectUrl = value => {
+  const candidate = clean(value);
+  if (!candidate) return projectUrl;
+  try {
+    const parsed = new URL(candidate);
+    // Oturum bilgileri yalnızca bu uygulamanın bilinen projesine gönderilsin.
+    if (parsed.origin === projectUrl && !parsed.username && !parsed.password &&
+        (parsed.pathname === '/' || parsed.pathname === '') && !parsed.search && !parsed.hash) {
+      return projectUrl;
+    }
+  } catch { /* Geçersiz yapılandırmada bilinen proje adresini kullan. */ }
+  return projectUrl;
+};
+
+const supabaseUrl = resolveProjectUrl(import.meta.env.VITE_SUPABASE_URL);
+const configuredKey = clean(import.meta.env.VITE_SUPABASE_ANON_KEY);
+const isPublicKey = key => {
+  if (/^sb_publishable_[A-Za-z0-9_-]+$/.test(key)) return true;
+  // Eski tip anon JWT kabul edilir, service_role ve secret anahtarlar kullanılmaz.
+  try {
+    const parts = key.split('.');
+    if (parts.length !== 3) return false;
+    const claims = JSON.parse(atob(parts[1].replace(/-/g, '+').replace(/_/g, '/')));
+    return claims.role === 'anon' && claims.ref === projectRef;
+  } catch { return false; }
+};
+const supabaseAnonKey = isPublicKey(configuredKey) ? configuredKey : projectPublishableKey;
 
 // Yalnızca Supabase oturum verisi saklanır; parola saklanmaz.
 // Eski sürümden kalan geçerli kalıcı oturumlar korunur.
-const storageKey = `sb-${new URL(supabaseUrl).hostname.split('.')[0]}-auth-token`;
+const storageKey = `sb-${projectRef}-auth-token`;
 const preferenceKey = `${storageKey}-remember`;
 const tabPreferenceKey = `${storageKey}-tab-only`;
 const memory = { localStorage: new Map(), sessionStorage: new Map() };
