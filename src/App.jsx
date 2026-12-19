@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
-import { supabase } from './lib/supabase';
+import { supabase, getRememberSession, setRememberSession } from './lib/supabase';
 import AdminPanel from './components/AdminPanel';
 import {
   Music, Users, Bell, Settings, Plus, Home, LogOut, Check, X,
@@ -228,7 +228,7 @@ function ProfilePhoto({user,onChange,version}) {
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
  const change=async(file)=>{if(!file||busy)return;setBusy(true);setMessage('');let objectUrl;try{if(!['image/jpeg','image/png','image/webp'].includes(file.type)||file.size>15*1024*1024)throw new Error('JPG, PNG veya WebP seçin (en fazla 15 MB).');objectUrl=URL.createObjectURL(file);const img=new Image();img.src=objectUrl;await img.decode();const canvas=document.createElement('canvas');canvas.width=canvas.height=512;const side=Math.min(img.width,img.height);canvas.getContext('2d').drawImage(img,(img.width-side)/2,(img.height-side)/2,side,side,0,0,512,512);const blob=await new Promise(resolve=>canvas.toBlob(resolve,'image/jpeg',0.85));if(!blob)throw new Error('Fotoğraf işlenemedi.');checked(await supabase.storage.from('profile-photos').upload(`${user.id}/avatar.jpg`,blob,{upsert:true,contentType:'image/jpeg',cacheControl:'0'}));onChange();setMessage('Profil fotoğrafı kaydedildi.');}catch(e){setMessage(e.message);}finally{if(objectUrl)URL.revokeObjectURL(objectUrl);setBusy(false);}};
  const remove=async()=>{if(busy||!window.confirm('Profil fotoğrafı kaldırılsın mı?'))return;setBusy(true);try{checked(await supabase.storage.from('profile-photos').remove([`${user.id}/avatar.jpg`]));onChange();setMessage('Fotoğraf kaldırıldı.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
- return <section className="bg-white rounded-3xl p-4 border space-y-3 text-center"><h3 className="font-bold">Profil</h3><Avatar id={user.id} name={user.name} size={100} version={version}/><p className="font-bold">{user.name}</p>{user.username&&<p className="text-xs text-slate-500">@{user.username}</p>}<label className="block bg-red-700 text-white rounded-xl p-3 cursor-pointer">{busy?'İşleniyor…':'Profil Fotoğrafı Yükle / Değiştir'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';change(file);}}/></label><button disabled={busy} onClick={remove} className="text-sm text-red-700">Fotoğrafı Kaldır</button>{message&&<p role="status" className="text-sm">{message}</p>}</section>;
+ return <section className="bg-white rounded-3xl p-4 border space-y-3 text-center"><h3 className="font-bold">Profil</h3><Avatar id={user.id} name={user.name} size={100} version={version}/><p className="font-bold">{user.name}</p>{user.email&&<p className="text-sm text-slate-600 break-all">{user.email.split('@')[0]}</p>}{user.username&&<p className="text-xs text-slate-500 break-all">@{user.username}</p>}<label className="block bg-red-700 text-white rounded-xl p-3 cursor-pointer">{busy?'İşleniyor…':'Profil Fotoğrafı Yükle / Değiştir'}<input type="file" accept="image/jpeg,image/png,image/webp" className="sr-only" disabled={busy} onChange={e=>{const file=e.target.files?.[0];e.target.value='';change(file);}}/></label><button disabled={busy} onClick={remove} className="text-sm text-red-700">Fotoğrafı Kaldır</button>{message&&<p role="status" className="text-sm">{message}</p>}</section>;
 }
 function Attendance({choir,user,users}) {
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
@@ -413,6 +413,7 @@ export default function App() {
   const [authMode, setAuthMode] = useState(recoveryEntry ? 'update_password' : 'login');
   const [authForm, setAuthForm] = useState({ name: '', email: '', password: '' });
   const [authFeedback, setAuthFeedback] = useState('');
+  const [rememberSession, setRememberSessionOption] = useState(getRememberSession);
 
   const [activeTab, setActiveTab] = useState('wall');
   const [openSetting,setOpenSetting]=useState('');
@@ -452,7 +453,15 @@ export default function App() {
     const {data:listener}=supabase.auth.onAuthStateChange((event,session)=>{
       const ticket=++revision;
       if(event==='PASSWORD_RECOVERY'){recovering=true;setAuthFeedback('');setRecoveryToken('active');setAuthPortal('chorister');setAuthMode('update_password');setCurrentUser(null);setSessionLoading(false);return;}
-      if(event==='SIGNED_OUT'){recovering=false;setCurrentUser(null);setStore(INITIAL_DATA);setShowAdminPanel(false);setSessionLoading(false);return;}
+      if(event==='SIGNED_OUT'){
+        setTimeout(async()=>{
+          const {data}=await supabase.auth.getSession();
+          if(!alive||ticket!==revision||data?.session)return;
+          recovering=false;setCurrentUser(null);setStore(INITIAL_DATA);setShowAdminPanel(false);
+          setAuthForm(form=>({...form,password:''}));setSessionLoading(false);
+        },0);
+        return;
+      }
       if(recovering){
         if(event==='INITIAL_SESSION' && !recoveryHash){
           setSessionLoading(false);
@@ -462,7 +471,7 @@ export default function App() {
         return;
       }
       if(event==='INITIAL_SESSION'||event==='TOKEN_REFRESHED') setTimeout(async()=>{
-        try {const u=session?.user?await toUser(session.user):null;if(alive&&ticket===revision)setCurrentUser(u);}
+        try {const localSession=event==='INITIAL_SESSION'?session:(await supabase.auth.getSession()).data?.session;const u=localSession?.user?await toUser(localSession.user):null;if(alive&&ticket===revision)setCurrentUser(u);}
         catch(e){if(alive&&ticket===revision)setAuthFeedback(e.message);}
         finally{if(alive&&ticket===revision)setSessionLoading(false);}
       },0);
@@ -734,6 +743,7 @@ export default function App() {
         if (data.session) await supabase.auth.signOut();
         setAuthMode('login'); setAuthFeedback(authPortal === 'conductor' ? 'Şef hesabı için yönetici onayı gerekir.' : 'E-posta doğrulamasından sonra giriş yapabilirsiniz.'); return;
       }
+      setRememberSession(rememberSession);
       const { data, error } = await supabase.auth.signInWithPassword({ email, password: authForm.password });
       if (error) {
         if (error.code === 'invalid_credentials' || /invalid login credentials/i.test(error.message || '')) {
@@ -745,6 +755,7 @@ export default function App() {
       if(authPortal==='conductor' && user.conductorRequest==='pending'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz yönetici onayı bekliyor.');}
       if(authPortal==='conductor' && user.conductorRequest==='rejected'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz reddedildi.');}
       if (user.role !== authPortal) { await supabase.auth.signOut(); throw new Error('Bu hesap seçilen giriş türü için yetkili değil.'); }
+      setAuthForm(form=>({...form,password:''}));
       setCurrentUser(user); setActiveTab(user.role === 'conductor' ? 'wall' : 'choirs');
     } catch (err) { setAuthFeedback(authErrorMessage(err)); } finally { setAuthSubmitting(false); }
   };
@@ -1068,8 +1079,11 @@ export default function App() {
                   )}
 
                   <div>
-                    <label className="block text-xs font-semibold text-slate-600 mb-1">E-posta</label>
+                    <label htmlFor="auth-email" className="block text-xs font-semibold text-slate-600 mb-1">E-posta</label>
                     <input
+                      id="auth-email"
+                      name="email"
+                      autoComplete={authMode==='login'?'username':'email'}
                       type="email"
                       required
                       value={authForm.email}
@@ -1081,9 +1095,11 @@ export default function App() {
 
                   {authMode !== 'reset' ? (
                     <div>
-                      <label className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
+                      <label htmlFor="auth-password" className="block text-xs font-semibold text-slate-600 mb-1">Şifre</label>
                       <PasswordInput
-                        
+                        id="auth-password"
+                        name="password"
+                        autoComplete={authMode==='login'?'current-password':'new-password'}
                         required
                         value={authForm.password}
                         onChange={(e) => setAuthForm({ ...authForm, password: e.target.value })}
@@ -1098,6 +1114,11 @@ export default function App() {
                   )}
                 </>
               )}
+
+              {authMode==='login'&&<label className="flex items-center gap-2.5 cursor-pointer text-sm text-slate-700">
+                <input type="checkbox" checked={rememberSession} onChange={e=>setRememberSessionOption(e.target.checked)} disabled={authSubmitting} className="h-4 w-4 shrink-0 accent-red-700"/>
+                <span><span className="font-semibold">Şifremi hatırla</span><span className="block text-[11px] text-slate-500">Bu cihazda oturumumu açık tut.</span></span>
+              </label>}
 
               {authFeedback && (
                 <div className="p-3 rounded-xl bg-red-50 text-red-800 text-xs font-medium">
@@ -1202,15 +1223,19 @@ export default function App() {
           </div>
 
           <div className="flex items-center justify-between sm:justify-end gap-0.5 sm:gap-2 min-w-0 w-full max-w-full sm:w-auto sm:flex-1 rounded-2xl border border-slate-200 bg-white shadow-sm px-2 py-1 sm:border-0 sm:shadow-none sm:bg-transparent sm:p-0">
-            <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
-            {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>}
+            <button type="button" onClick={handleInstallPwa} title="Uygulamayı Yükle" aria-label="Uygulamayı Yükle" className="p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl text-slate-600 hover:bg-slate-100 shrink-0"><Download className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5" /></button>
+            {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5" /></button>}
             <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex flex-1 sm:flex-initial items-center gap-1.5 sm:gap-2 min-w-0 border-r border-slate-200 pr-1.5 sm:pr-0 mr-0.5 sm:mr-0 sm:border-0" onClick={()=>setActiveTab('account')}>
               <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={54} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
-              <span className="flex flex-col items-start gap-0.5 text-left min-w-0"><span className="text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[100px] sm:max-w-none">{currentUser.name}</span>{currentUser.username&&<span className="text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[100px] sm:max-w-none">@{currentUser.username}</span>}</span>
+              <span className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
+                {currentUser.email&&<span className="block w-full text-[11px] sm:text-xs font-semibold text-slate-700 truncate max-w-[160px]" title={currentUser.email.split('@')[0]}>{currentUser.email.split('@')[0]}</span>}
+                <span className="block w-full text-xs sm:text-sm font-normal text-slate-600 truncate max-w-[160px]" title={currentUser.name}>{currentUser.name}</span>
+                {currentUser.username&&<span className="block w-full text-[11px] sm:text-xs font-normal text-slate-500 truncate max-w-[160px]" title={'@'+currentUser.username}>@{currentUser.username}</span>}
+              </span>
             </button>
-            <button type="button" onClick={()=>{if(!isConductor){const next=accessibleChoirs.find(c=>store.announcements.some(a=>a.choirId===c.id&&(!a.expires_at||Date.parse(a.expires_at)>Date.now())&&!a.readBy?.includes(currentUser.id)));if(next)setSelectedChoirId(next.id);}setActiveTab('announcements');}} title="Duyurular" aria-label={unreadCount ? `Duyurular, ${unreadCount} okunmamış` : 'Duyurular'} aria-pressed={activeTab==='announcements'} className={`relative p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='announcements'?'bg-red-50 text-[#a43b43]':'text-slate-600 hover:bg-slate-100'}`}><Bell className="w-[22px] h-[22px] sm:w-5 sm:h-5"/>{!isConductor&&unreadCount>0&&<span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">{unreadCount>99?'99+':unreadCount}</span>}</button>
-            <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
-            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-[22px] h-[22px] sm:w-5 sm:h-5" /></button>
+            <button type="button" onClick={()=>{if(!isConductor){const next=accessibleChoirs.find(c=>store.announcements.some(a=>a.choirId===c.id&&(!a.expires_at||Date.parse(a.expires_at)>Date.now())&&!a.readBy?.includes(currentUser.id)));if(next)setSelectedChoirId(next.id);}setActiveTab('announcements');}} title="Duyurular" aria-label={unreadCount ? `Duyurular, ${unreadCount} okunmamış` : 'Duyurular'} aria-pressed={activeTab==='announcements'} className={`relative p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='announcements'?'bg-red-50 text-[#a43b43]':'text-slate-600 hover:bg-slate-100'}`}><Bell className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5"/>{!isConductor&&unreadCount>0&&<span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">{unreadCount>99?'99+':unreadCount}</span>}</button>
+            <button type="button" onClick={()=>setActiveTab('settings')} title="Ayarlar" aria-label="Ayarlar" aria-pressed={activeTab==='settings'} className={`p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='settings'?'bg-red-50 text-red-700':'text-slate-600 hover:bg-slate-100'}`}><Settings className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5" /></button>
+            <button type="button" onClick={async () => { const { error } = await supabase.auth.signOut(); if (error) showToast(error.message); else setCurrentUser(null); }} title="Çıkış Yap" aria-label="Çıkış Yap" className="p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 transition shrink-0"><LogOut className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5" /></button>
           </div>
         </div>
 
