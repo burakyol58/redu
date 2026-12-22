@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useState, useRef } from 'react';
+import { Music, Folder, Pencil, Trash2, ArrowUp, ArrowDown, Archive, Copy } from 'lucide-react';
 import { supabase, isSupabaseConfigured } from '../lib/supabase';
 import { roleStatus, roleLabel } from '../lib/accountRole';
 import {
@@ -22,6 +23,7 @@ const EMPTY_FORM = {
 };
 
 const assistantAuditLabels={
+  admin_song_save:'Yönetici: eser bilgileri düzenlendi',admin_song_media:'Yönetici: eser medyası düzenlendi',admin_song_copy:'Yönetici: eser kopyalandı',admin_song_delete:'Yönetici: eser silindi',admin_song_archive:'Yönetici: eser arşivlendi',admin_song_restore:'Yönetici: eser arşivden çıkarıldı',
   assistant_assign:'Şef yardımcısı atandı',assistant_revoke:'Şef yardımcılığı kaldırıldı',
   assistant_member_approve:'Yardımcı: katılım başvurusu onaylandı',
   assistant_song_order:'Yardımcı: eser sırası düzenlendi',
@@ -32,6 +34,7 @@ const assistantAuditLabels={
 };
 export default function AdminPanel({ onClose, onDataChange }) {
   const [isAdmin,setIsAdmin]=useState(null);
+  const [songsTab,setSongsTab]=useState(false);
   const [users,setUsers]=useState([]);
   const [session, setSession] = useState(null);
   const [authLoading, setAuthLoading] = useState(true);
@@ -341,7 +344,7 @@ export default function AdminPanel({ onClose, onDataChange }) {
   }
 
   return (
-    <><ManagementCenter actor={session?.user?.id}/><div className="min-h-screen bg-slate-50 pb-12 text-slate-900">
+    <><div className="min-h-screen bg-slate-50 pb-12 text-slate-900">
       {/* Üst Bar */}
       <header className="sticky top-0 z-20 border-b border-red-900/10 bg-red-700 text-white shadow-sm">
         <div className="mx-auto flex max-w-4xl items-center justify-between px-4 py-3">
@@ -373,7 +376,8 @@ export default function AdminPanel({ onClose, onDataChange }) {
         </div>
       </header>
 
-      <main className="mx-auto max-w-4xl space-y-6 px-4 pt-5">
+      <ManagementCenter actor={session?.user?.id} onTabChange={tab=>setSongsTab(tab==='songs')}/>
+      {!songsTab&&<main className="mx-auto max-w-4xl space-y-6 px-4 pt-5">
         {statusMsg && (
           <div className="rounded-xl border border-emerald-200 bg-emerald-50 px-4 py-3 text-sm font-medium text-emerald-800">
             {statusMsg}
@@ -641,7 +645,7 @@ export default function AdminPanel({ onClose, onDataChange }) {
             </div>
           )}
         </section>
-      </main>
+      </main>}
     </div>
 </>
   );
@@ -652,7 +656,7 @@ function Avatar({id,name,size=36,version=0}) {
  const initials=(name||'?').trim().split(/\s+/).slice(0,2).map(x=>x[0]).join('').toLocaleUpperCase('tr');
  return <span className="inline-flex rounded-full bg-red-100 text-red-800 font-bold items-center justify-center overflow-hidden shrink-0 align-middle" style={{width:size,height:size}}>{url?<img src={url} alt={name||'Profil'} className="w-full h-full object-cover" onError={()=>setUrl('')}/>:initials}</span>;
 }
-function ManagementCenter({actor}) {
+function ManagementCenter({actor,onTabChange}) {
  const [memberOpen,setMemberOpen]=useState({}),[memberTarget,setMemberTarget]=useState({});
  const [query,setQuery]=useState(''),[details,setDetails]=useState(null),[targets,setTargets]=useState({});
  const [data,setData]=useState(null),[tab,setTab]=useState('users'),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[title,setTitle]=useState(''),[body,setBody]=useState('');
@@ -664,9 +668,9 @@ function ManagementCenter({actor}) {
  const users=data?.users||[],choirs=data?.choirs||[];
  return <section className="max-w-4xl mx-auto p-4 space-y-4 bg-slate-50"><h2 className="text-xl font-bold text-red-700">Sistem Yönetim Merkezi</h2>
  <div className="grid grid-cols-2 gap-2">{[['Şef',users.filter(u=>roleStatus(u)==='conductor').length],['Korist',users.filter(u=>roleStatus(u)==='chorister').length],['Koro',choirs.length],['Bekleyen şef adayı',users.filter(u=>roleStatus(u)==='pending').length],['Reddedilen başvuru',users.filter(u=>roleStatus(u)==='rejected').length]].map(([k,v])=><div key={k} className="bg-white border rounded-xl p-3">{k}<div className="text-2xl font-bold">{data?v:'—'}</div></div>)}</div>
- <div className="flex flex-wrap gap-2">{[['users','Kullanıcılar'],['choirs','Korolar'],['requests','Şeflik Başvuruları'],['admins','Yöneticiler'],['announcement','Genel Duyuru'],['audit','İşlem Geçmişi']].map(([k,v])=><button key={k} className={btn+(tab===k?' !bg-red-700 text-white':'')} onClick={()=>setTab(k)}>{v}</button>)}<button className={btn} onClick={()=>refresh().catch(e=>setMessage(e.message))}>Yenile</button></div>
+ <div className="flex flex-wrap gap-2">{[['users','Kullanıcılar'],['choirs','Korolar'],['songs','Eser Yönetimi'],['requests','Şeflik Başvuruları'],['admins','Yöneticiler'],['announcement','Genel Duyuru'],['audit','İşlem Geçmişi']].map(([k,v])=><button key={k} className={btn+(tab===k?' !bg-red-700 text-white':'')} onClick={()=>{setTab(k);onTabChange?.(k);}}>{v}</button>)}<button className={btn} onClick={()=>refresh().catch(e=>setMessage(e.message))}>Yenile</button></div>
  {message&&<p role="status" className="p-3 bg-white border rounded">{message}</p>}
- {!data?<p>Veriler yükleniyor veya bağlantı bekleniyor.</p>:<>
+ {tab==='songs'?<AdminSongManager onAuditChange={()=>refresh().catch(()=>{})}/>:!data?<p>Veriler yükleniyor veya bağlantı bekleniyor.</p>:<>
  {['users','admins','requests'].includes(tab)&&users.filter(u=>tab==='requests'?roleStatus(u)==='pending':true).map(u=><div key={u.id} className="p-3 bg-white border rounded-xl space-y-2"><Avatar id={u.id} name={u.full_name}/> <b>{u.full_name}</b> <span className="text-xs">{u.email} · {roleLabel(u)} {u.is_admin?'· Yönetici':''} {u.suspended?'· Askıda':''} {u.email_confirmed===true?'· E-posta doğrulandı':u.email_confirmed===false?'· E-posta doğrulanmadı':''}</span><div className="flex flex-wrap gap-2">
  {tab==='users'&&!u.is_admin&&u.id!==actor&&roleStatus(u)!=='pending'&&<><button disabled={busy} className={btn} onClick={()=>run('role',u.id,u.role==='conductor'?'chorister':'conductor')}>Rol değiştir</button><button disabled={busy} className={btn} onClick={()=>run(u.suspended?'restore':'suspend',u.id)}>{u.suspended?'Etkinleştir':'Askıya al'}</button><button disabled={busy} className={btn+' text-red-700'} onClick={()=>run('delete',u.id)}>Hesabı sil</button></>}
  {tab==='admins'&&u.id!==actor&&<button disabled={busy} className={btn} onClick={()=>run('admin',u.id,!u.is_admin)}>{u.is_admin?'Yetkiyi kaldır':'Yönetici yap'}</button>}
@@ -680,4 +684,185 @@ function ManagementCenter({actor}) {
  {tab==='announcement'&&<div className="space-y-2"><input className="w-full border rounded p-2" placeholder="Başlık" value={title} maxLength={200} onChange={e=>setTitle(e.target.value)}/><textarea className="w-full border rounded p-2" placeholder="Duyuru" value={body} maxLength={10000} onChange={e=>setBody(e.target.value)}/><button className={btn} disabled={busy||!title.trim()||!body.trim()} onClick={()=>run('announcement')}>Tüm korolara yayınla</button></div>}
  {tab==='audit'&&data.audit.map(a=><div key={a.id} className="bg-white border rounded p-2 text-sm">{new Date(a.created_at).toLocaleString('tr-TR')} · {users.find(u=>u.id===a.actor)?.full_name||a.actor} · {assistantAuditLabels[a.action]||a.action} · {a.detail} · {a.target}</div>)}
  </> }</section>;
+}
+
+// Koro eserleri, ortak repertuvar kataloğundan bağımsız yönetilir.
+const SONG_GROUPS=[
+ {key:'sheets',label:'Nota sayfaları',bucket:'choir-sheets',accept:'.pdf,.jpg,.jpeg,.png,.webp,.gif'},
+ {key:'vocal_records',label:'Ses kayıtları',bucket:'choir-media',accept:'audio/*,.mp3,.wav,.m4a,.aac,.ogg,.flac,.opus'},
+ {key:'instrument_records',label:'Saz kayıtları ve videolar',bucket:'choir-media',accept:'audio/*,video/*,.mp3,.wav,.m4a,.aac,.mp4,.mov,.webm'}
+];
+const adminRecords=(s,k)=>Array.isArray(s?.[k])?s[k]:[];
+const adminCheck=({data,error})=>{if(error)throw new Error(error.message||'İşlem tamamlanamadı');return data;};
+const songRpc=async(name,body)=>adminCheck(await supabase.rpc(name,body));
+const smallBtn='inline-flex items-center justify-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-2 text-xs font-semibold text-slate-700 hover:bg-slate-50 disabled:opacity-40';
+const redBtn='inline-flex items-center justify-center gap-1.5 rounded-lg bg-red-700 px-3 py-2 text-xs font-semibold text-white hover:bg-red-800 disabled:opacity-40';
+const inputClass='w-full min-w-0 rounded-xl border border-slate-200 bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:border-red-600';
+const safeWebUrl=raw=>{try{const u=new URL(raw);return u.protocol==='https:'&&!u.username&&!u.password?u.href:'';}catch{return '';}};
+function adminVideoLink(raw){
+ try{
+  const u=new URL(raw.trim());if(u.protocol!=='https:'||u.username||u.password||u.port)return null;
+  const p=u.pathname.split('/').filter(Boolean);let id;
+  if(u.hostname==='youtu.be')id=p[0];
+  else if(['youtube.com','www.youtube.com','m.youtube.com'].includes(u.hostname))id=p[0]==='watch'?u.searchParams.get('v'):['shorts','live','embed'].includes(p[0])?p[1]:null;
+  if(id&&/^[A-Za-z0-9_-]{11}$/.test(id))return {provider:'youtube',videoId:id,externalUrl:'https://www.youtube.com/watch?v='+id,mediaType:'external',title:'YouTube Videosu'};
+  if(['instagram.com','www.instagram.com'].includes(u.hostname)&&['reel','reels','p','tv'].includes(p[0])&&/^[A-Za-z0-9_-]+$/.test(p[1]||''))return {provider:'instagram',externalUrl:'https://www.instagram.com/'+(p[0]==='reels'?'reel':p[0])+'/'+p[1]+'/',mediaType:'external',title:'Instagram Videosu'};
+ }catch{}return null;
+}
+function adminFileRecord(file,group,choir){
+ if(!file.size||file.size>50000000)throw new Error('Dosya boş olmamalı ve 50 MB sınırını aşmamalı.');
+ const audio=/^audio\//i.test(file.type)||/\.(mp3|wav|m4a|aac|ogg|flac|opus|wma|aiff|amr)$/i.test(file.name);
+ const video=/^video\//i.test(file.type)||/\.(mp4|webm|mov|mkv|avi|m4v|3gp)$/i.test(file.name);
+ const sheet=/\.(pdf|jpe?g|png|webp|gif)$/i.test(file.name);
+ if(!(group.key==='sheets'?sheet:group.key==='vocal_records'?audio:audio||video))throw new Error('Desteklenmeyen dosya biçimi.');
+ const id=crypto.randomUUID(),ext=(file.name.split('.').pop()||'bin').replace(/[^A-Za-z0-9]/g,'')||'bin',path=choir+'/'+id+'.'+ext;
+ return group.key==='sheets'?{id,path,name:file.name,mimeType:/\.pdf$/i.test(file.name)?'application/pdf':file.type}:{id,path,title:file.name,ext,part:'Tümü',duration:'Kayıt',mediaType:group.key==='instrument_records'&&video?'video':'audio'};
+}
+async function adminCleanup(files){
+ // Sadece kaydı artık hiçbir eserde kullanılmayan dosyaları Storage API ile kaldır.
+ let warnings=0;
+ for(const {bucket,path} of files){
+  if(!path)continue;
+  try{
+   const safe=await songRpc('admin_song_unreferenced',{p_bucket:bucket,p_path:path});
+   if(!safe)continue; // Başka bir eser kullanıyor veya yetki artık yok.
+   const removed=adminCheck(await supabase.storage.from(bucket).remove([path]));
+   if(!removed?.length)warnings++;
+  }catch{warnings++;}
+ }
+ return warnings;
+}
+function SongMediaPreview({record,group}){
+ const [url,setUrl]=useState(''),[error,setError]=useState(''),[loading,setLoading]=useState(false);
+ const external=record.mediaType==='external'&&adminVideoLink(record.externalUrl||'');
+ const open=async()=>{setLoading(true);setError('');try{
+  const next=record.path?adminCheck(await supabase.storage.from(group.bucket).createSignedUrl(record.path,3600)).signedUrl:safeWebUrl(record.url);
+  if(!next)throw new Error('Dosya bağlantısı bulunamadı.');setUrl(next);
+ }catch(e){setError(e.message);}finally{setLoading(false);}};
+ if(external)return <a className="text-xs font-semibold text-red-700 underline" href={external.externalUrl} target="_blank" rel="noopener noreferrer">Videoyu aç</a>;
+ if(!url)return <div><button type="button" className={smallBtn} onClick={open} disabled={loading}>{loading?'Açılıyor…':'Dosyayı aç'}</button>{error&&<p role="alert" className="mt-1 text-xs text-red-700 break-words">{error}</p>}</div>;
+ const pdf=record.mimeType==='application/pdf'||/\.pdf$/i.test(record.name||record.path||'');
+ return <div className="w-full space-y-2">
+  {group.key==='sheets'?(pdf?<iframe title={record.name||'Nota PDF'} src={url} className="h-80 w-full rounded border"/>:<img alt={record.name||'Nota'} src={url} className="w-full max-h-[70vh] object-contain rounded border"/>):record.mediaType==='video'?<video controls playsInline preload="metadata" src={url} className="w-full rounded"/>:<audio controls preload="metadata" src={url} className="w-full max-w-full"/>}
+  <div className="flex flex-wrap gap-2"><a className={smallBtn} href={url} target="_blank" rel="noopener noreferrer">Yeni sekmede aç</a><button type="button" className={smallBtn} onClick={()=>setUrl('')}>Kapat</button></div>
+ </div>;
+}
+
+function AdminSongManager({onAuditChange}){
+ const [catalog,setCatalog]=useState({choirs:[],songs:[],total:0}),[query,setQuery]=useState(''),[choir,setChoir]=useState(''),[filter,setFilter]=useState('all'),[offset,setOffset]=useState(0),[refresh,setRefresh]=useState(0);
+ const [loading,setLoading]=useState(true),[error,setError]=useState(''),[message,setMessage]=useState(''),[selected,setSelected]=useState(null),[busy,setBusy]=useState(false);
+ const lock=useRef(false),editorRef=useRef(null);
+ useEffect(()=>{if(selected?.song?.id)editorRef.current?.scrollIntoView({block:'start',behavior:'smooth'});},[selected?.song?.id]);
+ useEffect(()=>{let alive=true;setLoading(true);setError('');
+  songRpc('admin_song_list',{p_choir:choir||null,p_query:query,p_filter:filter,p_offset:offset}).then(d=>{if(alive){setCatalog(d);setLoading(false);}}).catch(e=>{if(alive){setError(e.message);setLoading(false);}});
+  return()=>{alive=false;};
+ },[choir,query,filter,offset,refresh]);
+ const updateList=()=>{setRefresh(x=>x+1);onAuditChange?.();};
+ const run=async fn=>{if(lock.current)return;lock.current=true;setBusy(true);setMessage('');setError('');try{await fn();}catch(e){setError(e.message||'İşlem başarısız.');}finally{setBusy(false);lock.current=false;}};
+ const open=id=>run(async()=>{setSelected(await songRpc('admin_song_get',{p_song:id}));});
+ const mutate=(snapshot,action,payload={},target=null)=>songRpc('admin_song_mutate',{p_song:snapshot.song.id,p_version:snapshot.version,p_action:action,p_payload:payload,p_target:target});
+ const commit=async(action,payload,target)=>{const next=await mutate(selected,action,payload,target);if(action==='delete')setSelected(null);else if(action!=='copy')setSelected(next);updateList();return next;};
+ const info=selected?.song;
+ return <section className="space-y-3">
+  <div className="rounded-2xl border bg-white p-4 space-y-3">
+   <div className="flex items-center justify-between gap-2"><h3 className="font-bold text-red-800 flex items-center gap-2"><Music className="w-5 h-5"/>Eser Yönetimi</h3><button className={smallBtn} disabled={busy||loading} onClick={()=>{setSelected(null);setRefresh(x=>x+1);}}>Yenile</button></div>
+   <div className="grid grid-cols-2 gap-2"><div className="rounded-xl bg-slate-50 p-3 text-xs text-slate-600">Aktif eser <strong className="block mt-1 text-xl text-slate-900">{catalog.choirs.reduce((n,c)=>n+Number(c.active_count||0),0)}</strong></div><div className="rounded-xl bg-red-50 p-3 text-xs text-red-700">Arşivde <strong className="block mt-1 text-xl">{catalog.choirs.reduce((n,c)=>n+Number(c.archived_count||0),0)}</strong></div></div>
+   <fieldset disabled={busy} className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+    <input aria-label="Eser, koro veya şef ara" className={inputClass+' sm:col-span-2'} placeholder="Eser, koro veya şef ara…" value={query} maxLength={200} onChange={e=>{setQuery(e.target.value);setOffset(0);setSelected(null);}}/>
+    <select aria-label="Koro filtresi" className={inputClass} value={choir} onChange={e=>{setChoir(e.target.value);setOffset(0);setSelected(null);}}><option value="">Tüm korolar</option>{catalog.choirs.map(c=><option key={c.id} value={c.id}>{c.name}{c.suspended?' (Askıda)':''}</option>)}</select>
+    <select aria-label="Arşiv filtresi" className={inputClass} value={filter} onChange={e=>{setFilter(e.target.value);setOffset(0);setSelected(null);}}><option value="all">Tüm eserler</option><option value="active">Aktif eserler</option><option value="archived">Arşivlenmiş eserler</option></select>
+   </fieldset>
+  </div>
+  {error&&<p role="alert" className="rounded-xl border border-red-200 bg-red-50 p-3 text-sm text-red-800 break-words">{error}</p>}
+  {message&&<p role="status" className="rounded-xl border border-emerald-200 bg-emerald-50 p-3 text-sm text-emerald-800 break-words">{message}</p>}
+  {info&&<div ref={editorRef} className="scroll-mt-20"><AdminSongEditor key={info.id} snapshot={selected} catalog={catalog.choirs} busy={busy} run={run} commit={commit} reload={()=>open(info.id)} close={()=>setSelected(null)} notify={setMessage}/></div>}
+  {loading?<p className="p-3 text-sm text-slate-500">Eserler yükleniyor…</p>:!catalog.songs.length?<p className="rounded-xl border bg-white p-4 text-sm text-slate-500">Eşleşen eser bulunamadı.</p>:catalog.choirs.filter(c=>catalog.songs.some(s=>s.choir_id===c.id)).map(c=><article key={c.id} className="rounded-2xl bg-white border overflow-hidden">
+   <div className="flex items-start gap-3 p-3 bg-slate-50 border-b"><Folder className="w-5 h-5 text-red-700 shrink-0 mt-0.5"/><div className="min-w-0"><h4 className="font-bold break-words text-slate-900">{c.name}{c.suspended&&<span className="ml-2 text-xs text-red-700">Askıda</span>}</h4><p className="text-xs text-slate-500 break-words">{c.conductor||'Şef belirtilmedi'} · {c.active_count} aktif · {c.archived_count} arşiv</p></div></div>
+   {catalog.songs.filter(s=>s.choir_id===c.id).map(s=><div key={s.id} className="flex items-center justify-between gap-2 px-3 py-3 border-b last:border-b-0">
+    <div className="min-w-0 flex-1"><h5 className="text-sm font-semibold break-words">{s.title} {s.archived_at&&<span className="inline-block text-[10px] font-semibold text-red-700 bg-red-50 px-1.5 py-0.5 rounded">Arşivde</span>}</h5><p className="text-xs text-slate-500 mt-1">{s.sheets_count} nota · {s.vocal_count} ses · {s.instrument_count} saz/video</p></div>
+    <button className={smallBtn+' shrink-0'} disabled={busy} aria-label={s.title+' düzenle'} onClick={()=>open(s.id)}><Pencil className="w-3.5 h-3.5"/>Düzenle</button>
+   </div>)}
+  </article>)}
+  {!loading&&catalog.total>50&&<div className="flex flex-wrap justify-between items-center gap-2"><button className={smallBtn} disabled={busy||offset===0} onClick={()=>{setOffset(v=>Math.max(0,v-50));setSelected(null);}}>Önceki</button><span className="text-xs">{offset+1}–{Math.min(offset+50,catalog.total)} / {catalog.total}</span><button className={smallBtn} disabled={busy||offset+50>=catalog.total} onClick={()=>{setOffset(v=>v+50);setSelected(null);}}>Sonraki</button></div>}
+ </section>;
+}
+
+function AdminSongEditor({snapshot,catalog,busy,run,commit,reload,close,notify}){
+ const s=snapshot.song;
+ const fields=[['title','Eser adı'],['region','Yöre'],['tone_tempo','Ton / tempo'],['status','Durum'],['note','Şef notları']];
+ const values=()=>Object.fromEntries(fields.map(([k])=>[k,s[k]??'']));
+ const [draft,setDraft]=useState(values),[copyTarget,setCopyTarget]=useState(''),[video,setVideo]=useState('');
+ useEffect(()=>setDraft(values()),[s.title,s.region,s.tone_tempo,s.status,s.note]);
+ const dirty=fields.some(([k])=>draft[k]!==String(s[k]??''));
+ const saveMedia=(group,records)=>commit('media',{column:group.key,records});
+ const fileList=group=>adminRecords(s,group.key);
+ const upload=(group,file)=>run(async()=>{
+  const record=adminFileRecord(file,group,s.choir_id);const options={upsert:false,...(/\.aac$/i.test(file.name)?{contentType:'audio/aac'}:record.mimeType?{contentType:record.mimeType}:file.type?{contentType:file.type}:{})};
+  adminCheck(await supabase.storage.from(group.bucket).upload(record.path,file,options));
+  try{await saveMedia(group,[...fileList(group),record]);}catch(e){await adminCleanup([{bucket:group.bucket,path:record.path}]);throw e;}
+  notify('Dosya esere eklendi.');
+ });
+ const remove=(group,index)=>{if(!window.confirm('Bu dosya eser içinden silinsin mi?'))return;run(async()=>{
+  const r=fileList(group)[index];await saveMedia(group,fileList(group).filter((_,i)=>i!==index));
+  const warnings=await adminCleanup([{bucket:group.bucket,path:r.path}]);notify('Dosya eserden kaldırıldı.'+(warnings?' Depolama temizliği tamamlanamadı.':''));
+ });};
+ const reorder=(group,i,direction)=>run(async()=>{const records=[...fileList(group)];const j=i+direction;if(j<0||j>=records.length)return;[records[i],records[j]]=[records[j],records[i]];await saveMedia(group,records);notify('Nota sırası kaydedildi.');});
+ const addOrEditVideo=(index,raw)=>run(async()=>{
+  const link=adminVideoLink(raw);if(!link)throw new Error('Geçerli HTTPS YouTube veya Instagram video bağlantısı girin.');
+  const group=SONG_GROUPS[2],records=[...fileList(group)];
+  if(records.some((r,i)=>i!==index&&r.externalUrl===link.externalUrl))throw new Error('Bu bağlantı zaten mevcut.');
+  const record={...link,id:index<0?crypto.randomUUID():records[index].id||crypto.randomUUID()};
+  if(index<0)records.push(record);else records[index]=record;
+  await saveMedia(group,records);setVideo('');notify('Video bağlantısı kaydedildi.');
+ });
+ const copy=()=>{if(!copyTarget||!window.confirm('Eser notaları ve kayıtlarıyla birlikte seçilen koroya aktif eser olarak kopyalansın mı?'))return;run(async()=>{
+  const uploaded=[];let saved=false;
+  try{
+   const payload={};
+   for(const group of SONG_GROUPS){payload[group.key]=[];for(const r of fileList(group)){
+    const {url,...meta}=r,id=crypto.randomUUID();
+    if(!r.path){const link=adminVideoLink(r.externalUrl||'');if(!link)throw new Error('Eski bir dosya yoluna erişilemiyor; kopyalama iptal edildi. Kaynak eser değişmedi.');payload[group.key].push({...meta,...link,id});continue;}
+    const ext=(r.path.split('.').pop()||'bin').replace(/[^A-Za-z0-9]/g,'').slice(0,10)||'bin',path=copyTarget+'/'+id+'.'+ext;
+    const blob=adminCheck(await supabase.storage.from(group.bucket).download(r.path));
+    adminCheck(await supabase.storage.from(group.bucket).upload(path,blob,{upsert:false,...(blob.type?{contentType:blob.type}:{})}));uploaded.push({bucket:group.bucket,path});
+    payload[group.key].push({...meta,id,path});
+   }}
+   await commit('copy',payload,copyTarget);saved=true;notify('Eser seçilen koroya kopyalandı. Kaynak eser korundu.');setCopyTarget('');
+  }finally{if(!saved)await adminCleanup(uploaded);}
+ });};
+ const del=()=>{if(!window.confirm('Bu eseri ve kullanılmayan dosyalarını kalıcı olarak silmek istediğinize emin misiniz?'))return;run(async()=>{
+  const paths=SONG_GROUPS.flatMap(g=>fileList(g).map(r=>({bucket:g.bucket,path:r.path})));await commit('delete');const warnings=await adminCleanup(paths);notify('Eser silindi.'+(warnings?' Depolamadaki bazı dosyalar temizlenemedi.':''));
+ });};
+ return <article className="rounded-2xl border border-red-200 bg-white p-3 sm:p-5 space-y-4">
+  <div className="flex justify-between items-start gap-2"><div className="min-w-0"><h4 className="font-bold text-red-800 break-words">{s.title}</h4><p className="text-xs text-slate-500 break-words">{catalog.find(c=>c.id===s.choir_id)?.name||'Koro'} · {s.archived_at?'Arşivde':'Aktif'}</p></div><button className={smallBtn+' shrink-0'} disabled={busy} onClick={()=>{if(!dirty||window.confirm('Kaydedilmemiş değişiklikler kapatılsın mı?'))close();}}>Kapat</button></div>
+  <form onSubmit={e=>{e.preventDefault();run(async()=>{await commit('save',draft);notify('Eser bilgileri kaydedildi.');});}} className="space-y-3">
+   <fieldset disabled={busy} className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+    {fields.map(([k,label])=><label key={k} className={'block text-xs font-semibold text-slate-600 '+(k==='title'||k==='note'?'sm:col-span-2':'')}>{label}
+     {k==='note'?<textarea rows={3} className={inputClass+' mt-1'} value={draft[k]} onChange={e=>setDraft(v=>({...v,[k]:e.target.value}))}/>:k==='status'?<select className={inputClass+' mt-1'} value={draft[k]} onChange={e=>setDraft(v=>({...v,[k]:e.target.value}))}>{[...new Set(['Bu Hafta Çalışılacaklar','Konser Repertuvarı','Arşiv',draft[k]])].map(x=><option key={x}>{x}</option>)}</select>:<input className={inputClass+' mt-1'} value={draft[k]} required={k==='title'} maxLength={k==='title'?300:undefined} onChange={e=>setDraft(v=>({...v,[k]:e.target.value}))}/>}
+    </label>)}
+   </fieldset>
+   <div className="flex flex-wrap gap-2"><button className={redBtn} disabled={busy||!dirty||!draft.title.trim()} type="submit">Bilgileri kaydet</button><button type="button" className={smallBtn} disabled={busy} onClick={()=>{if(!dirty||window.confirm('Kaydedilmemiş bilgiler yenilensin mi?')){setDraft(values());reload();}}}>Eseri yenile</button></div>
+  </form>
+  {SONG_GROUPS.map(group=><section className="border-t border-slate-200 pt-3 space-y-2" key={group.key}>
+   <div className="flex flex-wrap items-center justify-between gap-2"><h5 className="text-sm font-bold">{group.label} ({fileList(group).length})</h5><label className={smallBtn+' cursor-pointer '+(busy?'opacity-40':'')}>+ Dosya ekle<input aria-label={group.label+' ekle'} type="file" className="sr-only" disabled={busy} accept={group.accept} onChange={e=>{const file=e.target.files?.[0];e.target.value='';if(file)upload(group,file);}}/></label></div>
+   {!fileList(group).length&&<p className="text-xs text-slate-500">Henüz dosya yok.</p>}
+   {fileList(group).map((r,i)=><div key={(r.id||r.path||'record')+'-'+i} className="rounded-xl bg-slate-50 border p-2 space-y-2">
+    <p className="text-xs font-semibold break-words">{group.key==='sheets'?(i+1)+'. ':''}{r.name||r.title||'Dosya'}</p>
+    <SongMediaPreview record={r} group={group}/>
+    <div className="flex flex-wrap gap-2">
+     {group.key==='sheets'&&<><button className={smallBtn} disabled={busy||i===0} onClick={()=>reorder(group,i,-1)} aria-label={(i+1)+'. notayı yukarı taşı'}><ArrowUp className="w-4 h-4"/></button><button className={smallBtn} disabled={busy||i===fileList(group).length-1} onClick={()=>reorder(group,i,1)} aria-label={(i+1)+'. notayı aşağı taşı'}><ArrowDown className="w-4 h-4"/></button></>}
+     {r.mediaType==='external'&&<button className={smallBtn} disabled={busy} onClick={()=>{const url=window.prompt('YouTube veya Instagram bağlantısı',r.externalUrl||'');if(url!==null)addOrEditVideo(i,url);}}>Bağlantıyı düzenle</button>}
+     <button className={smallBtn+' text-red-700'} disabled={busy} onClick={()=>remove(group,i)}><Trash2 className="w-3.5 h-3.5"/>Sil</button>
+    </div>
+   </div>)}
+   {group.key==='instrument_records'&&<div className="flex flex-col sm:flex-row gap-2"><input className={inputClass} aria-label="Video bağlantısı" placeholder="YouTube veya Instagram bağlantısı" value={video} disabled={busy} onChange={e=>setVideo(e.target.value)}/><button className={smallBtn+' shrink-0'} disabled={busy||!video.trim()} onClick={()=>addOrEditVideo(-1,video)}>Bağlantı ekle</button></div>}
+  </section>)}
+  <section className="border-t pt-3 space-y-3">
+   <div className="flex flex-wrap gap-2"><button className={smallBtn} disabled={busy} onClick={()=>{if(window.confirm(s.archived_at?'Eser arşivden çıkarılsın mı?':'Eser arşivlensin mi?'))run(async()=>{await commit(s.archived_at?'restore':'archive');notify(s.archived_at?'Eser aktif repertuvara alındı.':'Eser arşivlendi.');});}}><Archive className="w-4 h-4"/>{s.archived_at?'Arşivden getir':'Arşivle'}</button><button className={smallBtn+' text-red-700'} disabled={busy} onClick={del}><Trash2 className="w-4 h-4"/>Eseri sil</button></div>
+   <label className="block text-xs font-bold text-slate-600">Başka koroya kopyala<select aria-label="Başka koroya kopyala" className={inputClass+' mt-1'} disabled={busy} value={copyTarget} onChange={e=>setCopyTarget(e.target.value)}><option value="">Hedef koro seç</option>{catalog.filter(c=>c.id!==s.choir_id).map(c=><option key={c.id} value={c.id}>{c.name}{c.suspended?' (Askıda)':''}</option>)}</select></label>
+   <button className={redBtn} disabled={busy||!copyTarget} onClick={copy}><Copy className="w-4 h-4"/>Koroya kopyala</button>
+   {dirty&&<p className="text-xs text-amber-700">Kaydedilmemiş eser bilgileri var. Kopyalama son kaydedilen bilgileri kullanır.</p>}
+  </section>
+  {busy&&<p role="status" className="text-xs font-semibold text-red-700">İşlem sürüyor, lütfen bekleyin…</p>}
+ </article>;
 }
