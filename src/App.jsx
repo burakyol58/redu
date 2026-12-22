@@ -2,6 +2,7 @@ import React, { useState, useEffect, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { supabase, getRememberSession, setRememberSession } from './lib/supabase';
 import AdminPanel from './components/AdminPanel';
+import { loginIssue, roleStatus } from './lib/accountRole';
 import {
   Music, Users, Bell, Settings, Plus, Home, LogOut, Check, X,
   Download, Trash2, Search, ZoomIn, ZoomOut,
@@ -10,7 +11,7 @@ import {
 } from 'lucide-react';
 
 // Tek sayfalı nota defteri; tam ekran görünümü aynı sayfa seçimini korur.
-function SheetBook({sheets,canEdit,onDownload,onDelete,onReorder}) {
+function SheetBook({sheets,canEdit,canDelete=canEdit,onDownload,onDelete,onReorder}) {
   const [index,setIndex]=useState(0), [zoom,setZoom]=useState(1), [full,setFull]=useState(false);
   const touch=React.useRef(null), suppressTap=React.useRef(0);
   const [draft,setDraft]=useState(null), [saving,setSaving]=useState(false), [orderError,setOrderError]=useState('');
@@ -33,7 +34,7 @@ function SheetBook({sheets,canEdit,onDownload,onDelete,onReorder}) {
         <button type="button" aria-label={full?'Tam ekranı kapat':'Tam ekran'} className="shrink-0 p-1 sm:p-2" onClick={()=>setFull(v=>!v)}>{full?<X size={19}/>:<span className="text-xl">⛶</span>}</button>
         <button type="button" aria-label="Notayı indir" className="shrink-0 p-1 sm:p-2" onClick={()=>onDownload(sh)}><Download size={17}/></button>
         {canEdit&&sheets.length>1&&<button type="button" disabled={saving} className="shrink-0 px-1 py-2 text-[10px] sm:text-xs font-bold text-red-800" onClick={()=>{setDraft(draft?null:[...sheets]);setOrderError('');}}>Sırala</button>}
-        {canEdit&&!draft&&<button type="button" aria-label="Notayı sil" className="shrink-0 p-1 sm:p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
+        {canDelete&&!draft&&<button type="button" aria-label="Notayı sil" className="shrink-0 p-1 sm:p-2 text-red-700" onClick={()=>onDelete(sh)}><Trash2 size={17}/></button>}
       </div>
       <span className="shrink-0 whitespace-nowrap px-1 sm:px-2 text-[10px] sm:text-xs font-bold text-red-800 tabular-nums" aria-label="Sayfa numarası">{page+1}/{sheets.length}</span>
     </div>
@@ -174,13 +175,21 @@ const toUser = async (user) => {
   return {id:p.id,name:p.full_name,username:p.username,email:user.email,role:p.role,isAdmin:p.is_admin,conductorRequest:p.conductor_request};
 };
 const mediaUrl = async (r,bucket) => r.path ? {...r,url:checked(await supabase.storage.from(bucket).createSignedUrl(r.path,3600)).signedUrl} : r;
+const isChoirOwner=(choir,user)=>!!(choir&&!choir.suspended&&user?.role==='conductor'&&choir.conductorId===user.id);
+const isChoirAssistant=(choir,user)=>!!(choir&&!choir.suspended&&user?.role==='chorister'&&choir.memberIds?.includes(user.id)&&choir.assistantIds?.includes(user.id));
+const canManageChoir=(choir,user)=>isChoirOwner(choir,user)||isChoirAssistant(choir,user);
+const AssistantBadge=()=> <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 text-red-900 border border-red-100 text-[10px] font-bold whitespace-nowrap"><ShieldCheck className="w-3 h-3"/> ŞEF YARDIMCISI</span>;
 async function loadStore(){
  const [users,choirs,members,songs,anns] = (await Promise.all([
  supabase.from('profiles').select('id,full_name,role,is_admin,username'),supabase.from('choirs').select('*'),supabase.from('choir_members').select('*'),supabase.from('songs').select('*').order('created_at',{ascending:false}),supabase.from('announcements').select('*').order('created_at',{ascending:false}) ])).map(checked);
  const {data:counts}=await supabase.rpc('approved_choir_counts');
+ const assistantResult=await supabase.from('choir_assistants').select('choir_id,user_id');
+ // Eski veritabanında SQL henüz kurulmadıysa mevcut ekranlar çalışmaya devam eder.
+ if(assistantResult.error&&!['42P01','PGRST205'].includes(assistantResult.error.code))throw assistantResult.error;
+ const assistants=assistantResult.data||[];
  const countMap=new Map((counts||[]).map(r=>[r.choir_id,Number(r.member_count)]));
  const name=id=>users.find(u=>u.id===id)?.full_name||'Kullanıcı';
- return {users:users.map(u=>({...u,name:u.full_name})),choirs:choirs.map(c=>({...c,approvedCount:countMap.get(c.id),conductorId:c.conductor_id,conductorName:name(c.conductor_id),memberIds:members.filter(m=>m.choir_id===c.id&&m.status==='approved').map(m=>m.user_id),pendingRequests:members.filter(m=>m.choir_id===c.id&&m.status==='pending').map(m=>({userId:m.user_id,userName:name(m.user_id),date:new Date(m.created_at).toLocaleDateString('tr-TR')}))})),songs:await Promise.all(songs.map(async r=>({...r,choirId:r.choir_id,toneTempo:r.tone_tempo||'',region:r.region||'',sheets:await Promise.all((r.sheets||[]).map(x=>mediaUrl(x,'choir-sheets'))),vocalRecords:await Promise.all((r.vocal_records||[]).map(x=>mediaUrl(x,'choir-media'))),instrumentRecords:await Promise.all((r.instrument_records||[]).map(x=>mediaUrl(x,'choir-media')))}))),announcements:anns.map(a=>({...a,choirId:a.choir_id,readBy:a.read_by||[],createdAt:new Date(a.created_at).toLocaleString('tr-TR')}))};
+ return {users:users.map(u=>({...u,name:u.full_name})),choirs:choirs.map(c=>({...c,approvedCount:countMap.get(c.id),conductorId:c.conductor_id,conductorName:name(c.conductor_id),assistantIds:assistants.filter(a=>a.choir_id===c.id).map(a=>a.user_id),memberIds:members.filter(m=>m.choir_id===c.id&&m.status==='approved').map(m=>m.user_id),pendingRequests:members.filter(m=>m.choir_id===c.id&&m.status==='pending').map(m=>({userId:m.user_id,userName:name(m.user_id),date:new Date(m.created_at).toLocaleDateString('tr-TR')}))})),songs:await Promise.all(songs.map(async r=>({...r,choirId:r.choir_id,toneTempo:r.tone_tempo||'',region:r.region||'',sheets:await Promise.all((r.sheets||[]).map(x=>mediaUrl(x,'choir-sheets'))),vocalRecords:await Promise.all((r.vocal_records||[]).map(x=>mediaUrl(x,'choir-media'))),instrumentRecords:await Promise.all((r.instrument_records||[]).map(x=>mediaUrl(x,'choir-media')))}))),announcements:anns.map(a=>({...a,choirId:a.choir_id,readBy:a.read_by||[],createdAt:new Date(a.created_at).toLocaleString('tr-TR')}))};
 }
 
 const toolButton = 'px-3 py-2 rounded-lg bg-red-50 text-red-800 text-xs font-bold disabled:opacity-40';
@@ -276,7 +285,7 @@ function ProfilePhoto({user,onChange,version}) {
 function Attendance({choir,user,users}) {
  const today=()=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Istanbul'}).format(new Date());
  const [date,setDate]=useState(today),[rows,setRows]=useState(null),[draft,setDraft]=useState({}),[message,setMessage]=useState(''),[busy,setBusy]=useState(false),[schedule,setSchedule]=useState(null),[form,setForm]=useState({mode:'weekly',weekdays:[2],starts_on:today(),rehearsal_time:'19:30',custom_dates:[],extra_dates:[],cancelled_dates:[]}),[open,setOpen]=useState(false),[exception,setException]=useState(today);
- const edit=choir.conductorId===user.id, ids=choir.memberIds||[], statuses=['Var','Yok','İzinli'];
+ const edit=canManageChoir(choir,user), ids=choir.memberIds||[], statuses=['Var','Yok','İzinli'];
  const load=async()=>{let all=[];for(let offset=0;;offset+=500){const page=checked(await supabase.from('choir_attendance').select('*').eq('choir_id',choir.id).order('rehearsal_date').order('user_id').range(offset,offset+499));all.push(...page);if(page.length<500)return all;}};
  useEffect(()=>{let alive=true;Promise.all([load(),supabase.from('choir_rehearsal_schedule').select('*').eq('choir_id',choir.id).maybeSingle().then(checked)]).then(([r,s])=>{if(alive){setRows(r);setSchedule(s);if(s)setForm(s);}}).catch(e=>{if(alive)setMessage(e.message);});return()=>{alive=false;};},[choir.id]);
  useEffect(()=>{setDraft(Object.fromEntries((rows||[]).filter(r=>r.rehearsal_date===date).map(r=>[r.user_id,r.status])));},[rows,date]);
@@ -287,9 +296,9 @@ function Attendance({choir,user,users}) {
  const count=(id,status)=>new Set((rows||[]).filter(r=>r.user_id===id&&r.status===status).map(r=>r.rehearsal_date)).size;
  const next=(()=>{if(!schedule)return '';const base=new Date(today()+'T12:00:00Z');for(let i=0;i<370;i++){const d=new Date(base.getTime()+i*86400000).toISOString().slice(0,10);if(planned(d))return d;}return [...schedule.custom_dates,...schedule.extra_dates].filter(d=>d>=today()&&planned(d)).sort()[0]||'';})();
  const fmt=d=>new Date(d+'T12:00:00Z').toLocaleDateString('tr-TR',{dateStyle:'full',timeZone:'Europe/Istanbul'});
- const saveSchedule=async()=>{if(!form.starts_on||!form.rehearsal_time||(form.mode==='weekly'&&!form.weekdays.length)||(form.mode==='custom'&&!form.custom_dates.length)){setMessage('Prova günlerini ve saatini seçin.');return;}setBusy(true);try{const s=checked(await supabase.from('choir_rehearsal_schedule').upsert({...form,choir_id:choir.id},{onConflict:'choir_id'}).select().single());setSchedule(s);setForm(s);setOpen(false);setMessage('Prova düzeni kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
+ const saveSchedule=async()=>{if(!edit)return;if(!form.starts_on||!form.rehearsal_time||(form.mode==='weekly'&&!form.weekdays.length)||(form.mode==='custom'&&!form.custom_dates.length)){setMessage('Prova günlerini ve saatini seçin.');return;}setBusy(true);try{const s=checked(await supabase.from('choir_rehearsal_schedule').upsert({...form,choir_id:choir.id},{onConflict:'choir_id'}).select().single());setSchedule(s);setForm(s);setOpen(false);setMessage('Prova düzeni kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
  const changeDates=(key,d)=>{if(!d)return;setForm(f=>({...f,[key]:f[key].includes(d)?f[key].filter(x=>x!==d):[...f[key],d].sort(),...(key==='extra_dates'?{cancelled_dates:f.cancelled_dates.filter(x=>x!==d)}:key==='cancelled_dates'?{extra_dates:f.extra_dates.filter(x=>x!==d)}:{})}));};
- const save=async()=>{if(!allowed||ids.some(id=>!draft[id]))return;setBusy(true);try{checked(await supabase.from('choir_attendance').upsert(ids.map(id=>({choir_id:choir.id,user_id:id,rehearsal_date:date,status:draft[id]})),{onConflict:'choir_id,rehearsal_date,user_id'}));setRows(await load());setMessage('Yoklama kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
+ const save=async()=>{if(!edit||!allowed||ids.some(id=>!draft[id]))return;setBusy(true);try{checked(await supabase.from('choir_attendance').upsert(ids.map(id=>({choir_id:choir.id,user_id:id,rehearsal_date:date,status:draft[id]})),{onConflict:'choir_id,rehearsal_date,user_id'}));setRows(await load());setMessage('Yoklama kaydedildi.');}catch(e){setMessage(e.message);}finally{setBusy(false);}};
  return <section className="bg-white rounded-2xl p-4 space-y-4"><h2 className="font-bold text-red-800">Prova ve Yoklama</h2><p className="text-sm text-slate-600">{choir.name}</p>{message&&<p role="status" className="text-sm">{message}</p>}{rows===null?<p>Veriler yükleniyor…</p>:<>
  <div className="rounded-xl border border-slate-200 p-3"><p className="text-xs text-slate-500">Yaklaşan prova</p><p className="font-semibold">{next?`${fmt(next)} · ${schedule.rehearsal_time.slice(0,5)}`:'Planlanan prova yok'}</p></div>
  {edit?<><button className="w-full text-left font-semibold text-red-800 border border-slate-200 rounded-xl p-3" onClick={()=>setOpen(v=>!v)}>Prova Takvimi <span className="float-right">{open?'−':'+'}</span></button>{open&&<fieldset disabled={busy} className="space-y-3"><label className="block text-sm">Prova sıklığı<select className="w-full rounded-lg border p-2" value={form.mode} onChange={e=>setForm(f=>({...f,mode:e.target.value}))}><option value="daily">Her gün</option><option value="weekly">Her hafta belirli günlerde</option><option value="custom">Belirli tarihlerde</option></select></label>
@@ -315,7 +324,7 @@ function ReportAdmin(){
 
 function LegalLinks(){return <section className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3"><h3 className="font-bold text-sm">Yasal Bilgilendirmeler</h3><a className="block py-2 text-sm text-slate-700 underline" href="/gizlilik.html" target="_blank" rel="noopener noreferrer">Gizlilik Politikası</a><a className="block py-2 text-sm text-slate-700 underline" href="/kvkk.html" target="_blank" rel="noopener noreferrer">KVKK Aydınlatma Metni</a><a className="block py-2 text-sm text-slate-700 underline" href="/kosullar.html" target="_blank" rel="noopener noreferrer">Kullanım Koşulları</a><a className="block py-2 text-sm text-slate-700 underline" href="mailto:burakyol61@gmail.com">İletişim ve Destek</a></section>}
 function DeveloperSignature() {
-  return <footer data-revision="eposta-tekrar-v1" translate="no" lang="en" className="notranslate w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
+  return <footer data-revision="sef-yardimcisi-v1" translate="no" lang="en" className="notranslate w-full text-center py-4 text-xs text-slate-500">built <span className="italic font-medium text-slate-700">b<span className="text-red-700">.</span>yolcu</span></footer>;
 }
 
 function DeleteAccount({onDeleted}) {
@@ -494,7 +503,7 @@ export default function App() {
   const [annForm, setAnnForm] = useState({ title: '', body: '', pinned: false, expires: '' });
 
   useEffect(() => {
-    let alive=true, revision=0, recovering=recoveryEntry, booting=true;
+    let alive=true, revision=0, recovering=recoveryEntry, booting=true, confirming=emailConfirmationEntry;
     const finishLoading=()=>{
       booting=false;
       clearTimeout(startupTimer);
@@ -543,14 +552,15 @@ export default function App() {
             }
           }
           if(!valid())return;
-          if(!['conductor','chorister'].includes(user.role)){
-            clearUser();setAuthFeedback('Hesabınız için geçerli bir giriş yetkisi bulunamadı.');return;
-          }
-          // E-posta doğrulaması da manuel şef girişiyle aynı onay kuralına uyar.
-          if(user.role==='conductor'&&['pending','rejected'].includes(user.conductorRequest)){
+          // Doğrulama, yenileme ve manuel giriş aynı profil/onay kuralını kullanır.
+          const issue=loginIssue(user, !confirming && roleStatus(user)==='rejected' && user.role==='chorister' ? 'chorister' : null);
+          confirming=false;
+          if(issue){
             clearUser();
-            setAuthPortal('conductor');setAuthMode('login');
-            setAuthFeedback(user.conductorRequest==='pending'?'Şeflik başvurunuz yönetici onayı bekliyor.':'Şeflik başvurunuz reddedildi.');
+            setAuthPortal(['pending','rejected'].includes(roleStatus(user))?'conductor':null);
+            setAuthMode('login');
+            setAuthForm(form=>({...form,email:user.email||form.email,password:''}));
+            setAuthFeedback(issue);
             finishLoading();
             await authDeadline(supabase.auth.signOut({scope:'local'}));
             return;
@@ -744,6 +754,18 @@ export default function App() {
     [accessibleChoirs, selectedChoirId]
   );
 
+  const isConductor=currentUser?.role==='conductor';
+  const ownsActiveChoir=isChoirOwner(activeChoir,currentUser);
+  const managesActiveChoir=canManageChoir(activeChoir,currentUser);
+  const assistsActiveChoir=isChoirAssistant(activeChoir,currentUser);
+  const hasAssistantChoirs=accessibleChoirs.some(c=>isChoirAssistant(c,currentUser));
+  const hasManagementAccess=isConductor||hasAssistantChoirs;
+  useEffect(()=>{
+    if(!currentUser)return;
+    if(activeTab==='add'&&!managesActiveChoir)setActiveTab('wall');
+    if(activeTab==='members'&&!isConductor&&!assistsActiveChoir)setActiveTab('choirs');
+    if(activeTab==='archive'&&!hasManagementAccess)setActiveTab('wall');
+  },[currentUser?.id,activeTab,managesActiveChoir,isConductor,assistsActiveChoir,hasManagementAccess]);
   const dragSong = React.useRef(null);
   const [dragTarget,setDragTarget]=useState(null);
   const [dragging,setDragging]=useState(null);
@@ -896,6 +918,7 @@ export default function App() {
         setAuthFeedback('Şifre sıfırlama bağlantısı için e-postanızı kontrol edin.'); return;
       }
       if (authMode === 'register') {
+        if (!['conductor','chorister'].includes(authPortal)) throw new Error('Önce kayıt türünü seçin.');
         if (!authForm.name.trim() || authForm.password.length < 8) throw new Error('Adınızı girin; şifre en az 8 karakter olmalı.');
         const { data, error } = await supabase.auth.signUp({ email, password: authForm.password, options: { emailRedirectTo: REDIRECT_URL, data: { full_name: authForm.name.trim(), requested_role: authPortal } } });
         if (error) throw error;
@@ -914,9 +937,12 @@ export default function App() {
         throw error;
       }
       let user; try { user = await toUser(data.user); } catch(e) { await supabase.auth.signOut(); throw e; }
-      if(authPortal==='conductor' && user.conductorRequest==='pending'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz yönetici onayı bekliyor.');}
-      if(authPortal==='conductor' && user.conductorRequest==='rejected'){await supabase.auth.signOut();throw new Error('Şeflik başvurunuz reddedildi.');}
-      if (user.role !== authPortal) { await supabase.auth.signOut(); throw new Error('Bu hesap seçilen giriş türü için yetkili değil.'); }
+      const issue=loginIssue(user,authPortal);
+      if(issue){
+        await supabase.auth.signOut({scope:'local'});
+        if(roleStatus(user)==='pending')setAuthPortal('conductor');
+        throw new Error(issue);
+      }
       setAuthForm(form=>({...form,password:''}));
       setCurrentUser(user); setActiveTab(user.role === 'conductor' ? 'wall' : 'choirs');
     } catch (err) {
@@ -943,11 +969,11 @@ export default function App() {
   };
   // Koro İşlemleri
   const saveSongOrder=(from,to)=>{
-    if(busy||!activeChoir||activeChoir.conductorId!==currentUser?.id||from===to)return;
+    if(busy||!activeChoir||!managesActiveChoir||from===to)return;
     const ids=orderedSongs.map(s=>s.id), a=ids.indexOf(from), b=ids.indexOf(to);
     if(a<0||b<0)return;
     ids.splice(a,1);ids.splice(b,0,from);
-    mutate(async()=>checked(await supabase.from('choirs').update({song_order:ids}).eq('id',activeChoir.id).select('id').single()),'Eser sırası kaydedildi.');
+    mutate(async()=>ownsActiveChoir?checked(await supabase.from('choirs').update({song_order:ids}).eq('id',activeChoir.id).select('id').single()):checked(await supabase.rpc('assistant_save_song_order',{p_choir:activeChoir.id,p_song_ids:ids})),'Eser sırası kaydedildi.');
   };
   const finishSongDrag=(e,cancel=false)=>{
     const d=dragSong.current;if(!d||d.pointer!==e.pointerId)return;
@@ -985,14 +1011,29 @@ export default function App() {
   };
   const requestTransfer=(choirId,receiver)=>performTransfer('request_choir_transfer',{p_choir:choirId,p_receiver:receiver},'Devir talebi gönderildi.');
   const decideTransfer=(row,decision)=>performTransfer('resolve_choir_transfer',{p_request:row.id,p_decision:decision},decision==='accept'?'Koro devralındı.':decision==='reject'?'Devir talebi reddedildi.':'Devir talebi iptal edildi.',decision==='accept'?row.choir_id:null);
-  const handleCreateChoir=e=>{e.preventDefault();if(!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');setShowCreateChoir(false);},'Koro oluşturuldu.');};
-  const handleDeleteChoir=id=>{if(window.confirm('Koro silinsin mi?'))mutate(async()=>checked(await supabase.from('choirs').delete().eq('id',id).select().single()),'Koro silindi.');};
+  const handleCreateChoir=e=>{e.preventDefault();if(!isConductor||!newChoirName.trim())return;mutate(async()=>{const c=checked(await supabase.from('choirs').insert({name:newChoirName.trim(),description:newChoirDesc.trim(),conductor_id:currentUser.id}).select().single());setSelectedChoirId(c.id);setNewChoirName('');setNewChoirDesc('');setShowCreateChoir(false);},'Koro oluşturuldu.');};
+  const handleDeleteChoir=id=>{if(!isChoirOwner(accessibleChoirs.find(c=>c.id===id),currentUser))return;if(window.confirm('Koro silinsin mi?'))mutate(async()=>checked(await supabase.from('choirs').delete().eq('id',id).select().single()),'Koro silindi.');};
   const handleJoinRequest=id=>mutate(async()=>checked(await supabase.from('choir_members').insert({choir_id:id,user_id:currentUser.id,status:'pending'})),'Katılım talebi gönderildi.');
-  const handleRequestDecision=(id,uid,approve)=>mutate(async()=>{checked(await (approve?supabase.from('choir_members').update({status:'approved'}):supabase.from('choir_members').delete()).eq('choir_id',id).eq('user_id',uid).eq('status','pending').select().single());if(approve)return await notifyChoir({type:'membership_approved',choir_id:id,target_user_id:uid});},approve?'Korist onaylandı.':'Talep reddedildi.');
-  const handleRemoveMember=(id,uid)=>mutate(async()=>checked(await supabase.from('choir_members').delete().eq('choir_id',id).eq('user_id',uid).select().single()),'Üye çıkarıldı.');
+  const handleRequestDecision=(id,uid,approve)=>{
+    const choir=accessibleChoirs.find(c=>c.id===id);
+    const owner=isChoirOwner(choir,currentUser);
+    if(!owner&&(!approve||!isChoirAssistant(choir,currentUser)))return;
+    mutate(async()=>{
+      if(owner)checked(await (approve?supabase.from('choir_members').update({status:'approved'}):supabase.from('choir_members').delete()).eq('choir_id',id).eq('user_id',uid).eq('status','pending').select().single());
+      else checked(await supabase.rpc('assistant_approve_member',{p_choir:id,p_user:uid}));
+      if(approve)return await notifyChoir({type:'membership_approved',choir_id:id,target_user_id:uid});
+    },approve?'Korist onaylandı.':'Talep reddedildi.');
+  };
+  const handleAssistant=(choir,uid,enabled)=>{
+    if(!isChoirOwner(choir,currentUser)||!choir.memberIds.includes(uid)||busy)return;
+    const name=store.users.find(u=>u.id===uid)?.name||'Bu korist';
+    if(!window.confirm(enabled?name+' şef yardımcısı olarak atansın mı?':name+' adlı koristin şef yardımcılığı kaldırılsın mı?'))return;
+    mutate(async()=>checked(await supabase.rpc('set_choir_assistant',{p_choir:choir.id,p_user:uid,p_enabled:enabled})),enabled?'Şef yardımcısı atandı.':'Şef yardımcılığı kaldırıldı.');
+  };
+  const handleRemoveMember=(id,uid)=>{if(uid!==currentUser?.id&&!isChoirOwner(accessibleChoirs.find(c=>c.id===id),currentUser))return;return mutate(async()=>checked(await supabase.from('choir_members').delete().eq('choir_id',id).eq('user_id',uid).select().single()),'Üye çıkarıldı.');};
   const appendSongFile = (song, category, event) => {
     const file=event.target.files?.[0]; event.target.value='';
-    if(!file || busy || activeChoir?.conductorId!==currentUser.id || song.choirId!==activeChoir.id)return;
+    if(!file || busy || !managesActiveChoir || song.choirId!==activeChoir.id)return;
     const warning=fileIssue(file,category); if(warning){setFileWarnings([warning]);return;}
     const column=category==='sheet'?'sheets':category==='vocal'?'vocal_records':'instrument_records';
     const bucket=category==='sheet'?'choir-sheets':'choir-media';
@@ -1008,7 +1049,7 @@ export default function App() {
     },'Dosya esere eklendi.');
   };
   const saveVoice=async(song,file)=>{
-    if(busy||activeChoir?.conductorId!==currentUser.id||song.choirId!==activeChoir.id)throw new Error('İşlem şu anda yapılamıyor.');
+    if(busy||!managesActiveChoir||song.choirId!==activeChoir.id)throw new Error('İşlem şu anda yapılamıyor.');
     const warning=fileIssue(file,'vocal');if(warning)throw new Error(warning.message);
     setBusy(true);try{const latest=checked(await supabase.from('songs').select('vocal_records').eq('id',song.id).single());const id=crypto.randomUUID(),ext=file.name.split('.').pop(),path=`${song.choirId}/${id}.${ext}`;
     checked(await supabase.storage.from('choir-media').upload(path,file,{contentType:file.type}));
@@ -1017,14 +1058,15 @@ export default function App() {
     }finally{setBusy(false);}
   };
   const addExistingVideo = song => {
+    if(!managesActiveChoir||song.choirId!==activeChoir.id)return;
     const raw=window.prompt('YouTube veya Instagram bağlantısı'); if(!raw)return;
     const link=parseVideoLink(raw); if(!link){showToast('Geçersiz video bağlantısı.');return;}
     mutate(async()=>{const latest=checked(await supabase.from('songs').select('instrument_records').eq('id',song.id).single());const records=latest.instrument_records||[];if(records.some(r=>r.externalUrl===link.externalUrl))throw new Error('Bağlantı zaten mevcut.');checked(await supabase.from('songs').update({instrument_records:[...records,{...link,id:crypto.randomUUID(),mediaType:'external',title:link.provider==='youtube'?'YouTube Videosu':'Instagram Videosu'}]}).eq('id',song.id).select('id').single());return await notifyChoir({type:'instrument_record',choir_id:song.choirId,song_id:song.id});},'Video bağlantısı eklendi.');
   };
-  const editSongField=(song,column,value)=>{const next=window.prompt(column==='note'?'Şefin notları':'Eser adı',value||'');if(next===null||(column==='title'&&!next.trim()))return;mutate(async()=>checked(await supabase.from('songs').update({[column]:next.trim()}).eq('id',song.id).select('id').single()),'Eser güncellendi.');};
-  const archiveSong=(song,restore=false)=>{if(!window.confirm(restore?'Eser aktif repertuvara geri alınsın mı?':'Eser arşive kaldırılsın mı?'))return;mutate(async()=>{checked(await supabase.from('songs').update({archived_at:restore?null:new Date().toISOString()}).eq('id',song.id).select('id').single());setOpenSong(null);},restore?'Eser geri getirildi.':'Eser arşivlendi.');};
-  const copyArchivedSong=(song,target)=>{if(!accessibleChoirs.some(c=>c.id===target&&c.conductorId===currentUser.id)||target===song.choirId)return;if(!window.confirm('Eser seçilen koroya kopyalansın mı?'))return;mutate(async()=>{const uploaded=[];let committed=false;try{const source=checked(await supabase.from('songs').select('*').eq('id',song.id).single());if(!source.archived_at)throw new Error('Eser artık arşivde değil.');const copy=async(records,bucket)=>{const out=[];for(const record of records||[]){const {url,...meta}=record;if(!meta.path){out.push({...meta,id:crypto.randomUUID()});continue;}const path=`${target}/${crypto.randomUUID()}-${meta.path.split('/').pop()}`;const blob=checked(await supabase.storage.from(bucket).download(meta.path));checked(await supabase.storage.from(bucket).upload(path,blob));uploaded.push({bucket,path});out.push({...meta,id:crypto.randomUUID(),path});}return out;};const sheets=await copy(source.sheets,'choir-sheets');const vocals=await copy(source.vocal_records,'choir-media');const instruments=await copy(source.instrument_records,'choir-media');checked(await supabase.from('songs').insert({choir_id:target,title:source.title,region:source.region,tone_tempo:source.tone_tempo,status:source.status,note:source.note,sheets,vocal_records:vocals,instrument_records:instruments,created_by:currentUser.id}).select('id').single());committed=true;}finally{if(!committed)for(const {bucket,path} of uploaded)await supabase.storage.from(bucket).remove([path]);}},'Eser koroya kopyalandı.');};
-  const deleteExistingSong=song=>{if(!window.confirm('Bu eser ve içerikleri silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('songs').delete().eq('id',song.id).select('id').single());for(const [bucket,records] of [['choir-sheets',song.sheets],['choir-media',[...song.vocalRecords,...song.instrumentRecords]]]){const paths=records.map(r=>r.path).filter(Boolean);if(paths.length)checked(await supabase.storage.from(bucket).remove(paths));}setOpenSong(null);},'Eser silindi.');};
+  const editSongField=(song,column,value)=>{if(!canManageChoir(accessibleChoirs.find(c=>c.id===song.choirId),currentUser))return;const next=window.prompt(column==='note'?'Şefin notları':'Eser adı',value||'');if(next===null||(column==='title'&&!next.trim()))return;mutate(async()=>checked(await supabase.from('songs').update({[column]:next.trim()}).eq('id',song.id).select('id').single()),'Eser güncellendi.');};
+  const archiveSong=(song,restore=false)=>{if(!canManageChoir(accessibleChoirs.find(c=>c.id===song.choirId),currentUser))return;if(!window.confirm(restore?'Eser aktif repertuvara geri alınsın mı?':'Eser arşive kaldırılsın mı?'))return;mutate(async()=>{checked(await supabase.from('songs').update({archived_at:restore?null:new Date().toISOString()}).eq('id',song.id).select('id').single());setOpenSong(null);},restore?'Eser geri getirildi.':'Eser arşivlendi.');};
+  const copyArchivedSong=(song,target)=>{if(!isChoirOwner(accessibleChoirs.find(c=>c.id===song.choirId),currentUser))return;if(!accessibleChoirs.some(c=>c.id===target&&c.conductorId===currentUser.id)||target===song.choirId)return;if(!window.confirm('Eser seçilen koroya kopyalansın mı?'))return;mutate(async()=>{const uploaded=[];let committed=false;try{const source=checked(await supabase.from('songs').select('*').eq('id',song.id).single());if(!source.archived_at)throw new Error('Eser artık arşivde değil.');const copy=async(records,bucket)=>{const out=[];for(const record of records||[]){const {url,...meta}=record;if(!meta.path){out.push({...meta,id:crypto.randomUUID()});continue;}const path=`${target}/${crypto.randomUUID()}-${meta.path.split('/').pop()}`;const blob=checked(await supabase.storage.from(bucket).download(meta.path));checked(await supabase.storage.from(bucket).upload(path,blob));uploaded.push({bucket,path});out.push({...meta,id:crypto.randomUUID(),path});}return out;};const sheets=await copy(source.sheets,'choir-sheets');const vocals=await copy(source.vocal_records,'choir-media');const instruments=await copy(source.instrument_records,'choir-media');checked(await supabase.from('songs').insert({choir_id:target,title:source.title,region:source.region,tone_tempo:source.tone_tempo,status:source.status,note:source.note,sheets,vocal_records:vocals,instrument_records:instruments,created_by:currentUser.id}).select('id').single());committed=true;}finally{if(!committed)for(const {bucket,path} of uploaded)await supabase.storage.from(bucket).remove([path]);}},'Eser koroya kopyalandı.');};
+  const deleteExistingSong=song=>{if(!isChoirOwner(accessibleChoirs.find(c=>c.id===song.choirId),currentUser))return;if(!window.confirm('Bu eser ve içerikleri silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('songs').delete().eq('id',song.id).select('id').single());for(const [bucket,records] of [['choir-sheets',song.sheets],['choir-media',[...song.vocalRecords,...song.instrumentRecords]]]){const paths=records.map(r=>r.path).filter(Boolean);if(paths.length)checked(await supabase.storage.from(bucket).remove(paths));}setOpenSong(null);},'Eser silindi.');};
   const handleSheetUpload=e=>{
     const files=Array.from(e.target.files||[]); e.target.value='';
     if(busy || publishing)return;
@@ -1034,7 +1076,7 @@ export default function App() {
     setNewSong(p=>({...p,sheets:[...p.sheets,...valid.map(file=>({id:crypto.randomUUID(),name:file.name,mimeType:/\.pdf$/i.test(file.name)?'application/pdf':file.type,file,url:URL.createObjectURL(file)}))]}));
   };
   const handleReorderSheets=async(song,ordered)=>{
-    if(busy)throw new Error('Başka bir işlem devam ediyor.');
+    if(busy||!managesActiveChoir||song.choirId!==activeChoir.id)throw new Error('Bu işlem yapılamıyor.');
     setBusy(true);
     try{
       const latest=checked(await supabase.from('songs').select('sheets').eq('id',song.id).single());
@@ -1048,7 +1090,7 @@ export default function App() {
       setStore(await loadStore());showToast('Nota sıralaması kaydedildi.');
     }finally{setBusy(false);}
   };
-  const handleDeleteSheet=(song,sh)=>{if(!window.confirm('Nota dosyası silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('songs').update({sheets:song.sheets.filter(r=>r.id!==sh.id).map(({url,...r})=>r)}).eq('id',song.id).select().single());if(sh.path)checked(await supabase.storage.from('choir-sheets').remove([sh.path]));},'Nota silindi.');};
+  const handleDeleteSheet=(song,sh)=>{if(!ownsActiveChoir||song.choirId!==activeChoir.id)return;if(!window.confirm('Nota dosyası silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('songs').update({sheets:song.sheets.filter(r=>r.id!==sh.id).map(({url,...r})=>r)}).eq('id',song.id).select().single());if(sh.path)checked(await supabase.storage.from('choir-sheets').remove([sh.path]));},'Nota silindi.');};
   const downloadSheet=async sh=>{try{const blob=sh.path?checked(await supabase.storage.from('choir-sheets').download(sh.path)):await (await fetch(sh.url)).blob();const url=URL.createObjectURL(blob);const a=document.createElement('a');a.href=url;a.download=sh.name||'nota';a.click();setTimeout(()=>URL.revokeObjectURL(url),30000);}catch(e){showToast(e.message||'Nota indirilemedi.');}};
   const handleAudioUpload=(e,category)=>{
     const file=e.target.files?.[0]; e.target.value=''; if(!file||busy||publishing)return;
@@ -1065,7 +1107,7 @@ export default function App() {
     setVideoLink('');
   };
   const handlePublishSong=async e=>{
-    e.preventDefault(); if(busy||publishing||!activeChoir||!newSong.title.trim())return;
+    e.preventDefault(); if(busy||publishing||!managesActiveChoir||!newSong.title.trim())return;
     const groups=[[newSong.sheets,'sheet'],[newSong.vocalRecords,'vocal'],[newSong.instrumentRecords,'instrument']];
     const warnings=groups.flatMap(([records,category])=>records.filter(r=>r.mediaType!=='external').map(r=>fileIssue(r.file,category)).filter(Boolean));
     if(warnings.length){setFileWarnings(warnings);return;}
@@ -1097,8 +1139,8 @@ export default function App() {
       setFileWarnings([{title:committed?'Eser Kaydedildi':'Yükleme Başarısız!',message:committed?'Eser kaydedildi ancak liste yenilenemedi. Sayfayı yenileyiniz.':`Dosyalar yayınlanamadı. ${err.message||'Bağlantınızı kontrol edip tekrar deneyiniz.'}`}]);
     }finally{setPublishing(false);setBusy(false);setUploadProgress('');}
   };
-  const handleDeleteSongRecord=(id,category,rid)=>mutate(async()=>{const song=store.songs.find(s=>s.id===id);const key=category==='vocal'?'vocalRecords':'instrumentRecords';const column=category==='vocal'?'vocal_records':'instrument_records';const rec=song[key].find(r=>r.id===rid);checked(await supabase.from('songs').update({[column]:song[key].filter(r=>r.id!==rid).map(({url,...r})=>r)}).eq('id',id).select().single());if(rec?.path)checked(await supabase.storage.from('choir-media').remove([rec.path]));},'Kayıt silindi.');
-  const handlePublishAnnouncement=e=>{e.preventDefault();if(!activeChoir||!annForm.title.trim()||!annForm.body.trim())return;const expires=annForm.expires?new Date(annForm.expires+'+03:00'):null;if(expires&&(!Number.isFinite(expires.getTime())||expires.getTime()<=Date.now())){showToast('Bitiş tarihi gelecekte olmalıdır.');return;}mutate(async()=>{const ann=checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,expires_at:expires?expires.toISOString():null,created_by:currentUser.id}).select('id').single());setAnnForm({title:'',body:'',pinned:false,expires:''});return await notifyChoir({type:'announcement',choir_id:activeChoir.id,announcement_id:ann.id});},'Duyuru yayınlandı.');};
+  const handleDeleteSongRecord=(id,category,rid)=>{const target=store.songs.find(s=>s.id===id);if(!ownsActiveChoir||target?.choirId!==activeChoir.id)return;return mutate(async()=>{const song=store.songs.find(s=>s.id===id);const key=category==='vocal'?'vocalRecords':'instrumentRecords';const column=category==='vocal'?'vocal_records':'instrument_records';const rec=song[key].find(r=>r.id===rid);checked(await supabase.from('songs').update({[column]:song[key].filter(r=>r.id!==rid).map(({url,...r})=>r)}).eq('id',id).select().single());if(rec?.path)checked(await supabase.storage.from('choir-media').remove([rec.path]));},'Kayıt silindi.');};
+  const handlePublishAnnouncement=e=>{e.preventDefault();if(!managesActiveChoir||!annForm.title.trim()||!annForm.body.trim())return;const expires=annForm.expires?new Date(annForm.expires+'+03:00'):null;if(expires&&(!Number.isFinite(expires.getTime())||expires.getTime()<=Date.now())){showToast('Bitiş tarihi gelecekte olmalıdır.');return;}mutate(async()=>{const ann=checked(await supabase.from('announcements').insert({choir_id:activeChoir.id,title:annForm.title.trim(),body:annForm.body.trim(),pinned:annForm.pinned,expires_at:expires?expires.toISOString():null,created_by:currentUser.id}).select('id').single());setAnnForm({title:'',body:'',pinned:false,expires:''});return await notifyChoir({type:'announcement',choir_id:activeChoir.id,announcement_id:ann.id});},'Duyuru yayınlandı.');};
   const handleDeleteAnnouncement=ann=>{if(!isConductor||activeChoir?.conductorId!==currentUser.id||ann.choirId!==activeChoir.id)return;if(!window.confirm('Bu duyuru kalıcı olarak silinsin mi?'))return;mutate(async()=>{checked(await supabase.from('announcements').delete().eq('id',ann.id).eq('choir_id',activeChoir.id).select('id').single());},'Duyuru silindi.');};
   const handleMarkAnnRead=id=>mutate(async()=>checked(await supabase.rpc('mark_announcement_read',{p_announcement_id:id})));
 
@@ -1351,7 +1393,6 @@ export default function App() {
     );
   }
 
-  const isConductor = currentUser.role === 'conductor';
 
   const navItems = isConductor
     ? [
@@ -1362,7 +1403,8 @@ export default function App() {
       ]
     : [
         { id: 'wall', label: 'Duvar', icon: Home },
-        { id: 'choirs', label: 'Korolarım', icon: Users },
+        { id: 'choirs', label: 'Korolarım', icon: Users, badge:accessibleChoirs.filter(c=>isChoirAssistant(c,currentUser)).reduce((n,c)=>n+c.pendingRequests.length,0) },
+        ...(hasAssistantChoirs?[{id:'archive',label:'Eser Arşivi',icon:Folder}]:[]),
         { id: 'apps', label: 'Uygulamalar', icon: CheckCircle2 }
       ];
 
@@ -1399,8 +1441,9 @@ export default function App() {
             {currentUser.isAdmin && <button type="button" onClick={() => setShowAdminPanel(true)} title="Yönetim Paneli" aria-label="Yönetim Paneli" className="p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl text-red-700 hover:bg-red-50 shrink-0"><ShieldCheck className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5" /></button>}
             <button type="button" title="Hesabım" aria-label="Hesabım" className="order-first sm:order-none flex flex-1 sm:flex-initial items-center gap-1.5 sm:gap-2 min-w-0 border-r border-slate-200 pr-1.5 sm:pr-0 mr-0.5 sm:mr-0 sm:border-0" onClick={()=>setActiveTab('account')}>
               <span className="sm:hidden shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={54} version={avatarVersion}/></span><span className="hidden sm:inline-flex shrink-0"><Avatar id={currentUser.id} name={currentUser.name} size={48} version={avatarVersion}/></span>
-              <span data-revision="eposta-tekrar-v1" className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
+              <span data-revision="sef-yardimcisi-v1" className="flex flex-col items-start gap-0.5 text-left min-w-0 max-w-full leading-tight">
                 {headerIdentity(currentUser).map(item=><span key={item.kind} className={'block w-full truncate max-w-[160px] '+(item.kind==='email'?'text-[11px] sm:text-xs font-semibold text-slate-700':item.kind==='name'?'text-xs sm:text-sm font-normal text-slate-600':'text-[11px] sm:text-xs font-normal text-slate-500')} title={item.label}>{item.label}</span>)}
+                {assistsActiveChoir&&<span className="text-[9px] sm:text-[10px] text-red-900 font-bold truncate max-w-full">ŞEF YARDIMCISI</span>}
               </span>
             </button>
             <button type="button" onClick={()=>{if(!isConductor){const next=accessibleChoirs.find(c=>store.announcements.some(a=>a.choirId===c.id&&(!a.expires_at||Date.parse(a.expires_at)>Date.now())&&!a.readBy?.includes(currentUser.id)));if(next)setSelectedChoirId(next.id);}setActiveTab('announcements');}} title="Duyurular" aria-label={unreadCount ? `Duyurular, ${unreadCount} okunmamış` : 'Duyurular'} aria-pressed={activeTab==='announcements'} className={`relative p-1 min-[360px]:p-1.5 sm:p-2 rounded-xl shrink-0 ${activeTab==='announcements'?'bg-red-50 text-[#a43b43]':'text-slate-600 hover:bg-slate-100'}`}><Bell className="w-5 h-5 min-[360px]:w-[22px] min-[360px]:h-[22px] sm:w-5 sm:h-5"/>{!isConductor&&unreadCount>0&&<span className="absolute -top-1 -right-1 min-w-4 h-4 px-1 rounded-full bg-[#a43b43] text-white text-[10px] font-bold flex items-center justify-center">{unreadCount>99?'99+':unreadCount}</span>}</button>
@@ -1412,11 +1455,11 @@ export default function App() {
       <nav key="static-navigation-v3" translate="no" className="bg-white/95 border-t border-slate-200">
         <style>{`@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@800;900&display=swap');
 `}</style>
-        <div className={`max-w-3xl mx-auto py-1 sm:py-2 px-2 grid ${isConductor ? 'grid-cols-4' : 'grid-cols-3'}`}>
+        <div className={`max-w-3xl mx-auto py-1 sm:py-2 px-2 grid ${navItems.length===4 ? 'grid-cols-4' : 'grid-cols-3'}`}>
           {navItems.map((item) => {
             const paths = {wall:'M3 10l9-7 9 7v11h-6v-7H9v7H3z',members:'M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2 M9 11a4 4 0 1 0 0-8 4 4 0 0 0 0 8 M17 4a4 4 0 0 1 0 8 M22 21v-2a4 4 0 0 0-3-4',archive:'M3 6h7l2 3h9v11H3z',announcements:'M18 8a6 6 0 0 0-12 0c0 7-3 8-3 9h18c0-1-3-2-3-9 M10 21h4',apps:'M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20 M8 12l3 3 5-6'};
             paths.choirs=paths.members;
-            const active = activeTab === item.id;
+            const active = activeTab === item.id || (item.id==='choirs'&&activeTab==='members');
             return (
               <button
                 key={item.id}
@@ -1488,7 +1531,7 @@ export default function App() {
             <div className="flex-1 min-w-0">
               <div className="text-xs text-slate-500">Seçili koro</div>
               <div className="text-sm font-bold text-red-800 break-words">{activeChoir?.name || 'Koro seçin'}</div>
-              {!isConductor && activeChoir && <div className="mt-1 text-xs text-slate-600 break-words">Şef: {activeChoir.conductorName}</div>}
+              {!isConductor && activeChoir && <div className="mt-1 text-xs text-slate-600 break-words">Şef: {activeChoir.conductorName}</div>}{assistsActiveChoir&&<div className="mt-1"><AssistantBadge/></div>}
             </div>
             <ChevronDown className="w-5 h-5 shrink-0 text-slate-500" />
             <select aria-label="Seçili koro" value={selectedChoirId} onChange={e=>setSelectedChoirId(e.target.value)} className="absolute inset-0 w-full h-full opacity-0 cursor-pointer" style={{fontSize:16}}>
@@ -1520,11 +1563,11 @@ export default function App() {
               <>
                 <div className="space-y-3">
                 {accessibleChoirs.map(c => {
-                  const expanded = choirOpen && activeChoir.id === c.id;
+                  const expanded = choirOpen && activeChoir?.id === c.id;
                   return <section key={c.id} className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
                     <button type="button" aria-expanded={expanded} onClick={()=>{setSelectedChoirId(c.id);setChoirOpen(!expanded);setSortChoir(null);setOpenSong(null);setSearchQuery('');setStatusFilter('Tümü');}} className="w-full flex items-center gap-3 p-4 text-left">
                       <span className="w-11 h-11 rounded-xl bg-red-700 text-white shrink-0 flex items-center justify-center">{expanded ? <FolderOpen className="w-5 h-5"/> : <Folder className="w-5 h-5"/>}</span>
-                      <span className="flex-1 min-w-0"><span className="block font-bold text-red-800 break-words">{c.name}</span><span className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-slate-500"><Music className="w-3 h-3"/>{store.songs.filter(s=>s.choirId===c.id&&!s.archived_at).length} eser <span>·</span><Users className="w-3 h-3"/>{c.approvedCount ?? '—'} korist</span></span>
+                      <span className="flex-1 min-w-0"><span className="block font-bold text-red-800 break-words">{c.name}</span>{isChoirAssistant(c,currentUser)&&<span className="block mt-1"><AssistantBadge/></span>}<span className="flex flex-wrap items-center gap-1.5 mt-1 text-xs text-slate-500"><Music className="w-3 h-3"/>{store.songs.filter(s=>s.choirId===c.id&&!s.archived_at).length} eser <span>·</span><Users className="w-3 h-3"/>{c.approvedCount ?? '—'} korist</span></span>
                       <ChevronDown className={`w-4 h-4 text-red-700 ${expanded?'rotate-180':'-rotate-90'}`}/>
                     </button>
                     {expanded && <div className="re-folder-enter mx-2 sm:mx-4 mb-3 divide-y divide-slate-100">
@@ -1537,7 +1580,7 @@ export default function App() {
                 ) : (
                   choirSongs.map((song,index) => {
                     const filteredVocals = song.vocalRecords;
-                    const canEdit=isConductor && activeChoir.conductorId===currentUser.id;
+                    const canEdit=canManageChoir(c,currentUser);const canDelete=isChoirOwner(c,currentUser);
                     const uploadControl=(category,accept)=>canEdit&&<label className="text-xs font-bold text-red-700 cursor-pointer ml-2">+ Ekle<input type="file" className="sr-only" disabled={busy} accept={accept} onChange={e=>appendSongFile(song,category,e)}/></label>;
                     return (
                       <article key={song.id} data-song-order={song.id} className={dragTarget===song.id&&dragging!==song.id?'bg-red-50 ring-2 ring-inset ring-red-300':dragging===song.id?'opacity-50':''}>
@@ -1555,7 +1598,7 @@ export default function App() {
                         <div className="p-4 border-b border-slate-100">
                           <div className="flex justify-between text-xs font-bold mb-2"><span>NOTA ({song.sheets.length})</span>{uploadControl('sheet','.pdf,.jpg,.jpeg,.png,.webp,.gif')}</div>
                           {!song.sheets.length&&<p className="text-xs text-slate-400">Henüz nota eklenmedi.</p>}
-                            {!!song.sheets.length && <SheetBook sheets={song.sheets} canEdit={canEdit} onDownload={downloadSheet} onDelete={sh=>handleDeleteSheet(song,sh)} onReorder={ordered=>handleReorderSheets(song,ordered)} />}
+                            {!!song.sheets.length && <SheetBook sheets={song.sheets} canEdit={canEdit} canDelete={canDelete} onDownload={downloadSheet} onDelete={sh=>handleDeleteSheet(song,sh)} onReorder={ordered=>handleReorderSheets(song,ordered)} />}
 
                           </div>
 
@@ -1603,7 +1646,7 @@ export default function App() {
                                           <Download className="w-4 h-4" />
                                         </a>
                                       )}
-                                      {isConductor && (
+                                      {canDelete && (
                                         <button
                                           onClick={() => handleDeleteSongRecord(song.id, 'vocal', rec.id)}
                                           className="p-1.5 rounded-lg hover:bg-red-100 text-red-700"
@@ -1667,7 +1710,7 @@ export default function App() {
                                             <Download className="w-4 h-4" />
                                           </a>
                                         )}
-                                        {isConductor && (
+                                        {canDelete && (
                                           <button
                                             onClick={() => handleDeleteSongRecord(song.id, 'instrument', rec.id)}
                                             className="p-1.5 rounded-lg hover:bg-red-100 text-red-700"
@@ -1685,16 +1728,16 @@ export default function App() {
                           </div>
                         <div className="border-t pt-3 space-y-2"><div className="flex justify-between text-xs font-bold"><span>VİDEO BAĞLANTILARI</span>{canEdit&&<button onClick={()=>addExistingVideo(song)}>+ Ekle</button>}</div>
                         {!song.instrumentRecords.some(r=>r.mediaType==='external')&&<p className="text-xs text-slate-400">Henüz bağlantı eklenmedi.</p>}
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{song.instrumentRecords.filter(r=>r.mediaType==='external').map(r=><VideoPreview key={`${r.id}-${r.externalUrl}`} record={r} onDelete={canEdit?()=>handleDeleteSongRecord(song.id,'instrument',r.id):undefined}/>)}</div></div>
+                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">{song.instrumentRecords.filter(r=>r.mediaType==='external').map(r=><VideoPreview key={`${r.id}-${r.externalUrl}`} record={r} onDelete={canDelete?()=>handleDeleteSongRecord(song.id,'instrument',r.id):undefined}/>)}</div></div>
                         <ReportContent choirId={c.id} targetId={song.id} targetType="song"/>
-                        {canEdit&&<div className="flex justify-end gap-4 border-t pt-3 text-xs font-bold"><button onClick={()=>editSongField(song,'title',song.title)}>Düzenle</button><button disabled={busy} onClick={()=>archiveSong(song)}>Arşivle</button><button className="text-red-700" onClick={()=>deleteExistingSong(song)}>Eseri sil</button></div>}
+                        {canEdit&&<div className="flex justify-end gap-4 border-t pt-3 text-xs font-bold"><button onClick={()=>editSongField(song,'title',song.title)}>Düzenle</button><button disabled={busy} onClick={()=>archiveSong(song)}>Arşivle</button>{canDelete&&<button className="text-red-700" onClick={()=>deleteExistingSong(song)}>Eseri sil</button>}</div>}
                         </div>
                         </div>}
                       </article>
                     );
                   })
                 )}
-                    {isConductor&&c.conductorId===currentUser.id&&<div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2"><button className="flex items-center gap-1 text-red-700 p-2 text-sm" style={{fontFamily:'Georgia, serif',fontStyle:'italic'}} onClick={()=>{setSelectedChoirId(c.id);setActiveTab('add');}}><Plus className="w-4 h-4"/>Yeni Eser Ekle</button><button type="button" aria-pressed={sortChoir===c.id} disabled={busy||!!dragging} className={`px-3 py-2 rounded-lg text-xs ${sortChoir===c.id?'bg-red-50 text-red-800':'text-slate-600'}`} onClick={()=>{setSortChoir(sortChoir===c.id?null:c.id);setOpenSong(null);}}>↕ {sortChoir===c.id?'Bitir':'Sırala'}</button></div>}
+                    {canManageChoir(c,currentUser)&&<div className="flex flex-wrap items-center justify-between gap-2 px-2 py-2"><button className="flex items-center gap-1 text-red-700 p-2 text-sm" style={{fontFamily:'Georgia, serif',fontStyle:'italic'}} onClick={()=>{setSelectedChoirId(c.id);setActiveTab('add');}}><Plus className="w-4 h-4"/>Yeni Eser Ekle</button><button type="button" aria-pressed={sortChoir===c.id} disabled={busy||!!dragging} className={`px-3 py-2 rounded-lg text-xs ${sortChoir===c.id?'bg-red-50 text-red-800':'text-slate-600'}`} onClick={()=>{setSortChoir(sortChoir===c.id?null:c.id);setOpenSong(null);}}>↕ {sortChoir===c.id?'Bitir':'Sırala'}</button></div>}
                     </div>}
                   </section>;
                 })}
@@ -1705,9 +1748,9 @@ export default function App() {
         )}
 
         {/* 2. YENİ ESER EKLE (ŞEF) */}
-        {activeTab==='archive' && isConductor && <section className="bg-white rounded-2xl border p-4 space-y-3"><h2 className="font-bold text-red-800">Eser Arşivi</h2><input className="w-full border rounded-xl p-3 text-sm" placeholder="Eser veya yöre ara…" value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/>{store.songs.filter(s=>s.archived_at&&accessibleChoirs.some(c=>c.id===s.choirId&&c.conductorId===currentUser.id)&&`${s.title} ${s.region}`.toLocaleLowerCase('tr').includes(archiveSearch.toLocaleLowerCase('tr'))).map(song=><article key={song.id} className="border rounded-xl p-3 space-y-2"><h3 className="font-bold">{song.title}</h3><p className="text-xs text-slate-500">{accessibleChoirs.find(c=>c.id===song.choirId)?.name} · {song.region}</p><p className="text-xs">{song.sheets.length} nota · {song.vocalRecords.length} ses · {song.instrumentRecords.length} saz/video</p><div className="flex flex-wrap gap-2"><button disabled={busy} className={toolButton} onClick={()=>archiveSong(song,true)}>Arşivden Getir</button><button disabled={busy} className={toolButton} onClick={()=>deleteExistingSong(song)}>Arşivden Sil</button></div><select className="w-full border rounded p-2 text-sm" value={archiveTargets[song.id]||''} onChange={e=>setArchiveTargets(v=>({...v,[song.id]:e.target.value}))}><option value="">Başka koro seç</option>{accessibleChoirs.filter(c=>c.conductorId===currentUser.id&&c.id!==song.choirId).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button className={toolButton} disabled={busy||!archiveTargets[song.id]} onClick={()=>copyArchivedSong(song,archiveTargets[song.id])}>Koroya Aktar</button></article>)}{!store.songs.some(s=>s.archived_at&&accessibleChoirs.some(c=>c.id===s.choirId&&c.conductorId===currentUser.id))&&<p className="text-sm text-slate-500">Henüz arşivlenmiş eser yok.</p>}</section>}
+        {activeTab==='archive' && hasManagementAccess && <section className="bg-white rounded-2xl border p-4 space-y-3"><h2 className="font-bold text-red-800">Eser Arşivi</h2><input className="w-full border rounded-xl p-3 text-sm" placeholder="Eser veya yöre ara…" value={archiveSearch} onChange={e=>setArchiveSearch(e.target.value)}/>{store.songs.filter(s=>s.archived_at&&accessibleChoirs.some(c=>c.id===s.choirId&&canManageChoir(c,currentUser))&&`${s.title} ${s.region}`.toLocaleLowerCase('tr').includes(archiveSearch.toLocaleLowerCase('tr'))).map(song=><article key={song.id} className="border rounded-xl p-3 space-y-2"><h3 className="font-bold">{song.title}</h3><p className="text-xs text-slate-500">{accessibleChoirs.find(c=>c.id===song.choirId)?.name} · {song.region}</p><p className="text-xs">{song.sheets.length} nota · {song.vocalRecords.length} ses · {song.instrumentRecords.length} saz/video</p><div className="flex flex-wrap gap-2"><button disabled={busy} className={toolButton} onClick={()=>archiveSong(song,true)}>Arşivden Getir</button>{isChoirOwner(accessibleChoirs.find(c=>c.id===song.choirId),currentUser)&&<button disabled={busy} className={toolButton} onClick={()=>deleteExistingSong(song)}>Arşivden Sil</button>}</div>{isChoirOwner(accessibleChoirs.find(c=>c.id===song.choirId),currentUser)&&<><select className="w-full border rounded p-2 text-sm" value={archiveTargets[song.id]||''} onChange={e=>setArchiveTargets(v=>({...v,[song.id]:e.target.value}))}><option value="">Başka koro seç</option>{accessibleChoirs.filter(c=>c.conductorId===currentUser.id&&c.id!==song.choirId).map(c=><option key={c.id} value={c.id}>{c.name}</option>)}</select><button className={toolButton} disabled={busy||!archiveTargets[song.id]} onClick={()=>copyArchivedSong(song,archiveTargets[song.id])}>Koroya Aktar</button></>}</article>)}{!store.songs.some(s=>s.archived_at&&accessibleChoirs.some(c=>c.id===s.choirId&&canManageChoir(c,currentUser)))&&<p className="text-sm text-slate-500">Henüz arşivlenmiş eser yok.</p>}</section>}
         {activeTab === 'apps' && (activeChoir ? <Attendance key={currentUser.id+activeChoir.id} choir={activeChoir} user={currentUser} users={store.users}/> : <p>Önce bir koroya katılın.</p>)}
-        {activeTab === 'add' && isConductor && (
+        {activeTab === 'add' && managesActiveChoir && (
           <form onSubmit={handlePublishSong} className="bg-white rounded-3xl p-5 border border-slate-200 shadow-xs space-y-4">
             <fieldset disabled={publishing} className="space-y-4 min-w-0">
             <div className="flex items-center gap-2 border-b border-slate-100 pb-3">
@@ -1836,10 +1879,10 @@ export default function App() {
           </form>
         )}
 
-        {activeTab === 'members' && isConductor && (
+        {activeTab === 'members' && (isConductor||assistsActiveChoir) && (
           <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2"><h2 className="font-bold text-lg text-red-800">Korolarım</h2><button type="button" onClick={()=>setShowCreateChoir(v=>!v)} aria-expanded={showCreateChoir} className="rounded-xl bg-red-700 text-white px-3 py-2 text-sm font-bold">{showCreateChoir?'Vazgeç':'+ Yeni Koro Kur'}</button></div>
-            {showCreateChoir && <div className="bg-white border border-slate-200 rounded-2xl p-4 re-folder-enter"><form onSubmit={handleCreateChoir} className="space-y-2">
+            <div className="flex items-center justify-between gap-2"><h2 className="font-bold text-lg text-red-800">{isConductor?'Korolarım':'Koro yönetimi'}</h2>{isConductor&&<button type="button" onClick={()=>setShowCreateChoir(v=>!v)} aria-expanded={showCreateChoir} className="rounded-xl bg-red-700 text-white px-3 py-2 text-sm font-bold">{showCreateChoir?'Vazgeç':'+ Yeni Koro Kur'}</button>}{!isConductor&&<button className={toolButton} onClick={()=>setActiveTab('choirs')}>Korolarıma dön</button>}</div>
+            {isConductor&&showCreateChoir && <div className="bg-white border border-slate-200 rounded-2xl p-4 re-folder-enter"><form onSubmit={handleCreateChoir} className="space-y-2">
                   <input
                     required
                     value={newChoirName}
@@ -1857,9 +1900,9 @@ export default function App() {
                     Yeni Koro Kur
                   </button>
                 </form></div>}
-            <ChoirTransferInbox key={currentUser.id} rows={transfers.rows} userId={currentUser.id} error={!activeChoir||transfers.rows.some(r=>r.status==='pending'&&r.to_user_id===currentUser.id)?transfers.error:''} disabled={busy||transferBusy} onDecision={decideTransfer} onRefresh={transfers.reload}/>
+            {isConductor&&<ChoirTransferInbox key={currentUser.id} rows={transfers.rows} userId={currentUser.id} error={!activeChoir||transfers.rows.some(r=>r.status==='pending'&&r.to_user_id===currentUser.id)?transfers.error:''} disabled={busy||transferBusy} onDecision={decideTransfer} onRefresh={transfers.reload}/>}
             {!activeChoir && <p className="bg-white rounded-xl p-4 text-sm text-slate-600">Henüz koronuz yok. Yeni Koro Kur ile başlayabilirsiniz.</p>}
-            {activeChoir && <div key={activeChoir.id} className="space-y-3">
+            {managesActiveChoir && <div key={activeChoir.id} className="space-y-3">
               <div className="bg-white rounded-2xl border border-slate-200 p-3 text-sm text-slate-600">{store.songs.filter(s=>s.choirId===activeChoir.id&&!s.archived_at).length} eser · {activeChoir.memberIds.length} korist</div>
 <SettingsAccordion id="members-list" title="Koro Üyeleri" Icon={Users} open={openChoirTool} setOpen={setOpenChoirTool}>            <div className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
               <h3 className="font-extrabold text-sm text-slate-900">
@@ -1868,22 +1911,20 @@ export default function App() {
               {activeChoir.memberIds.map((mId) => {
                 const u = store.users.find((usr) => usr.id === mId);
                 return (
-                  <div key={mId} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex items-center justify-between">
-                    <div>
+                  <div key={mId} className="p-3 rounded-2xl bg-slate-50 border border-slate-200/80 flex flex-wrap items-center justify-between gap-2">
+                    <div className="min-w-0 break-words flex-1">
                       <div className="text-xs font-bold text-slate-900"><Avatar id={mId} name={u?.name}/> {u?.name || mId}</div>
-                      <div className="text-[11px] text-slate-500">{u?.email || 'Koro Üyesi'}</div>
+                      <div className="text-[11px] text-slate-500">{u?.username?'@'+u.username:'Koro Üyesi'}</div>{activeChoir.assistantIds?.includes(mId)&&<div className="mt-1"><AssistantBadge/></div>}
                     </div>
-                    <button
-                      onClick={() => handleRemoveMember(activeChoir.id, mId)}
-                      className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold"
-                    >
-                      Çıkar
-                    </button>
+                    {ownsActiveChoir&&<div className="flex flex-col items-end gap-2 shrink-0 ml-2">
+                      {(u?.role==='chorister'||activeChoir.assistantIds?.includes(mId))&&<button type="button" disabled={busy} className={toolButton} onClick={()=>handleAssistant(activeChoir,mId,!activeChoir.assistantIds?.includes(mId))}>{activeChoir.assistantIds?.includes(mId)?'Yardımcılığı kaldır':'Şef yardımcısı ata'}</button>}
+                      <button type="button" disabled={busy} onClick={() => handleRemoveMember(activeChoir.id, mId)} className="px-2.5 py-1 rounded-lg bg-red-50 hover:bg-red-100 text-red-700 text-xs font-bold">Çıkar</button>
+                    </div>}
                   </div>
                 );
               })}
             </div>
-<div className="border-t border-slate-200 pt-4 mt-3"><h3 className="font-bold text-red-800 flex items-center gap-2"><UserPlus className="w-5 h-5"/> Korist Ekle</h3><p className="text-xs text-slate-600 mt-1 mb-3">Eklenecek koro: <strong>{activeChoir.name}</strong></p><form key={activeChoir.id} className="space-y-2" onSubmit={e=>{e.preventDefault();const uid=new FormData(e.currentTarget).get('member');const candidate=store.users.find(u=>u.id===uid&&u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id));if(!candidate||busy)return;if(!window.confirm(`${candidate.name} adlı korist ${activeChoir.name} korosuna eklensin mi?`))return;mutate(async()=>{checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'}));return await notifyChoir({type:'membership_approved',choir_id:activeChoir.id,target_user_id:uid});},'Korist eklendi.');}}><select name="member" required defaultValue="" className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}{u.username?' (@'+u.username+')':''}</option>)}</select><button type="submit" disabled={busy} className="w-full rounded-xl bg-red-700 text-white p-3 text-sm font-bold disabled:opacity-50">Seçili Koroya Ekle</button><p className="text-xs text-slate-500">Yalnızca kayıtlı, bu koroya üye olmayan koristler listelenir. Bekleyen başvurular ayrı bölümden onaylanır.</p></form></div>
+{ownsActiveChoir&&<div className="border-t border-slate-200 pt-4 mt-3"><h3 className="font-bold text-red-800 flex items-center gap-2"><UserPlus className="w-5 h-5"/> Korist Ekle</h3><p className="text-xs text-slate-600 mt-1 mb-3">Eklenecek koro: <strong>{activeChoir.name}</strong></p><form key={activeChoir.id} className="space-y-2" onSubmit={e=>{e.preventDefault();const uid=new FormData(e.currentTarget).get('member');const candidate=store.users.find(u=>u.id===uid&&u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id));if(!candidate||busy)return;if(!window.confirm(`${candidate.name} adlı korist ${activeChoir.name} korosuna eklensin mi?`))return;mutate(async()=>{checked(await supabase.from('choir_members').insert({choir_id:activeChoir.id,user_id:uid,status:'approved'}));return await notifyChoir({type:'membership_approved',choir_id:activeChoir.id,target_user_id:uid});},'Korist eklendi.');}}><select name="member" required defaultValue="" className="w-full rounded-xl border border-slate-200 bg-white p-3 text-sm"><option value="">Korist seçin</option>{store.users.filter(u=>u.role==='chorister'&&!activeChoir.memberIds.includes(u.id)&&!activeChoir.pendingRequests.some(r=>r.userId===u.id)).map(u=><option key={u.id} value={u.id}>{u.name}{u.username?' (@'+u.username+')':''}</option>)}</select><button type="submit" disabled={busy} className="w-full rounded-xl bg-red-700 text-white p-3 text-sm font-bold disabled:opacity-50">Seçili Koroya Ekle</button><p className="text-xs text-slate-500">Yalnızca kayıtlı, bu koroya üye olmayan koristler listelenir. Bekleyen başvurular ayrı bölümden onaylanır.</p></form></div>}
 </SettingsAccordion><SettingsAccordion id="members-requests" title={`Katılım Başvuruları (${activeChoir.pendingRequests.length})`} Icon={UserPlus} open={openChoirTool} setOpen={setOpenChoirTool}>
             <div className="space-y-2">
               {activeChoir.pendingRequests.length === 0 ? (
@@ -1902,21 +1943,21 @@ export default function App() {
                       >
                         <Check className="w-3.5 h-3.5" /> Onayla
                       </button>
-                      <button
+                      {ownsActiveChoir&&<button
                         onClick={() => handleRequestDecision(activeChoir.id, req.userId, false)}
                         className="px-3 py-1.5 rounded-xl bg-red-100 text-red-700 text-xs font-bold flex items-center gap-1"
                       >
                         <X className="w-3.5 h-3.5" /> Reddet
-                      </button>
+                      </button>}
                     </div>
                   </div>
                 ))
               )}
             </div>
 
-</SettingsAccordion><SettingsAccordion id="choir-edit" title="Koro Ayarları" Icon={Folder} open={openChoirTool} setOpen={setOpenChoirTool}><form key={activeChoir.id} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const name=String(data.get('name')||'').trim();if(!name)return;mutate(async()=>checked(await supabase.from('choirs').update({name,description:String(data.get('description')||'').trim()}).eq('id',activeChoir.id).eq('conductor_id',currentUser.id).select().single()),'Koro güncellendi.');}} className="space-y-3"><label className="block text-sm">Koro adı<input name="name" required defaultValue={activeChoir.name} className="w-full border border-slate-200 rounded-xl p-3"/></label><label className="block text-sm">Açıklama<textarea name="description" defaultValue={activeChoir.description||''} className="w-full border border-slate-200 rounded-xl p-3"/></label><button disabled={busy} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold">Kaydet</button></form>
+</SettingsAccordion>{ownsActiveChoir&&<SettingsAccordion id="choir-edit" title="Koro Ayarları" Icon={Folder} open={openChoirTool} setOpen={setOpenChoirTool}><form key={activeChoir.id} onSubmit={e=>{e.preventDefault();const data=new FormData(e.currentTarget);const name=String(data.get('name')||'').trim();if(!name)return;mutate(async()=>checked(await supabase.from('choirs').update({name,description:String(data.get('description')||'').trim()}).eq('id',activeChoir.id).eq('conductor_id',currentUser.id).select().single()),'Koro güncellendi.');}} className="space-y-3"><label className="block text-sm">Koro adı<input name="name" required defaultValue={activeChoir.name} className="w-full border border-slate-200 rounded-xl p-3"/></label><label className="block text-sm">Açıklama<textarea name="description" defaultValue={activeChoir.description||''} className="w-full border border-slate-200 rounded-xl p-3"/></label><button disabled={busy} className="w-full bg-red-700 text-white rounded-xl p-3 font-bold">Kaydet</button></form>
 <ChoirTransferForm key={activeChoir.id} choirId={activeChoir.id} choirName={activeChoir.name} pending={transfers.rows.find(r=>r.choir_id===activeChoir.id&&r.status==='pending'&&r.from_user_id===currentUser.id)} disabled={busy||transferBusy||transfers.loading||!!transfers.error} listError={transfers.error} onRefresh={transfers.reload} onRequest={requestTransfer} onDecision={decideTransfer}/>
-</SettingsAccordion>{accessibleChoirs.length>1 && <button disabled={busy} onClick={()=>handleDeleteChoir(activeChoir.id)} className="w-full rounded-xl border border-red-200 bg-white text-red-700 p-3 text-sm font-bold">Koroyu Sil</button>}
+</SettingsAccordion>}{ownsActiveChoir&&accessibleChoirs.length>1 && <button disabled={busy} onClick={()=>handleDeleteChoir(activeChoir.id)} className="w-full rounded-xl border border-red-200 bg-white text-red-700 p-3 text-sm font-bold">Koroyu Sil</button>}
             </div>}
           </div>
         )}
@@ -1939,7 +1980,7 @@ export default function App() {
                     <p className="text-xs text-slate-500 mt-0.5">{choir.description}</p>
                   </div>
                   {isMember ? (
-                    <div className="shrink-0 space-y-2"><span className="text-emerald-700 text-xs font-bold">Üyesiniz</span><button disabled={busy} onClick={()=>{if(window.confirm("Bu korodan ayrılmak istediğinize emin misiniz?"))handleRemoveMember(choir.id,currentUser.id);}} className="block text-xs text-red-700 border border-red-200 rounded-lg p-2">Korodan Ayrıl</button></div>
+                    <div className="shrink-0 space-y-2"><span className="text-emerald-700 text-xs font-bold">Üyesiniz</span>{isChoirAssistant(choir,currentUser)&&<><div><AssistantBadge/></div><button type="button" className={toolButton} onClick={()=>{setSelectedChoirId(choir.id);setActiveTab('members');setOpenChoirTool('members-requests');}}>Koroyu Yönet</button></>}<button disabled={busy} onClick={()=>{if(window.confirm("Bu korodan ayrılmak istediğinize emin misiniz?"))handleRemoveMember(choir.id,currentUser.id);}} className="block text-xs text-red-700 border border-red-200 rounded-lg p-2">Korodan Ayrıl</button></div>
                   ) : isPending ? (
                     <span className="px-3 py-1.5 rounded-xl bg-amber-50 text-amber-700 text-xs font-bold flex items-center gap-1 shrink-0">
                       <Clock className="w-3.5 h-3.5" /> Onay Bekliyor
@@ -1961,7 +2002,7 @@ export default function App() {
         {/* 4. DUYURULAR & BİLDİRİMLER */}
         {activeTab === 'announcements' && (
           <div className="space-y-4">
-            {isConductor && activeChoir && (
+            {managesActiveChoir && (
               <form onSubmit={handlePublishAnnouncement} className="bg-white rounded-3xl p-4 border border-slate-200 space-y-3">
                 <h3 className="font-extrabold text-sm text-slate-900 flex items-center gap-1.5">
                   <Bell className="w-4 h-4 text-red-700" /> Yeni Duyuru Yayınla
