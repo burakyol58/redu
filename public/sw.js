@@ -1,5 +1,5 @@
 // Her dağıtımda güncel HTML. Eski RE.duvar önbelleklerini temizle.
-const CACHE_NAME = 'reduvar-pwa-v14';
+const CACHE_NAME = 'reduvar-pwa-v15';
 self.addEventListener('install', event => {
   event.waitUntil(self.skipWaiting());
 });
